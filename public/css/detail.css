@@ -1,0 +1,438 @@
+.back-link{display:inline-block;margin:24px 0 14px;color:#1d4fb8;font-size:10px}
+.d-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--navy);color:#fff;border-radius:10px;padding:18px 14px;margin-bottom:16px}
+.d-crumb{color:var(--yellow);font-size:9px}
+.d-hero h1{margin:6px 0 4px;font-size:17px;font-weight:600}
+.d-hero p{margin:0;font-size:9px;opacity:.85}
+.d-pill{background:#fff3c4;color:#6a4b00;font-size:9px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+
+.d-layout{display:grid;grid-template-columns:1fr 264px;gap:16px;align-items:start}
+.d-main .card,.d-side .card{margin-bottom:16px}
+.d-desc{font-size:11px;margin:16px 0}
+table.spec{min-width:520px}
+table.spec tbody td{padding:14px 8px}
+table.spec td b{font-size:10px}
+
+.checklist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px;font-size:10.5px}
+.checklist li{display:flex;gap:10px;align-items:flex-start}
+.tick{color:#177a43;font-weight:700;font-size:11px}
+
+.info-box{display:flex;gap:10px;background:#eaf1fc;border-radius:6px;padding:14px;margin-top:14px;font-size:10px}
+.info-box b{display:block;font-size:10.5px;margin-bottom:2px}
+.info-box p{margin:0;color:var(--muted)}
+.info-box-blue{margin-top:0}
+.info-icon{flex:0 0 14px;height:14px;border:1.5px solid var(--navy);border-radius:50%;font-size:9px;font-weight:700;display:grid;place-items:center;color:var(--navy)}
+
+.timeline{margin:14px 0 0}
+.timeline dt{font-size:9px;color:var(--muted);margin-top:12px}
+.timeline dd{margin:2px 0 0;font-size:10px;font-weight:700}
+.btn-block{display:block;text-align:center;width:100%;margin-top:8px}
+.d-side .btn-yellow{margin-top:14px}
+.d-side .btn-outline{padding:9px 11px}
+
+@media (max-width:860px){
+  .d-layout{grid-template-columns:1fr}
+  .d-hero{flex-direction:column;align-items:flex-start}
+}
+
+
+/* ==========================================
+   RESPONSIVE HALAMAN DETAIL SIMPEL
+   DESKTOP, TABLET, DAN MOBILE
+========================================== */
+
+/* TABLET DAN MOBILE */
+@media screen and (max-width: 768px) {
+
+    html,
+    body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden !important;
+    }
+
+    body {
+        min-width: 0 !important;
+    }
+
+    /* Kontainer halaman */
+    main.container,
+    .container {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 16px !important;
+        margin: 0 auto !important;
+    }
+
+    /* Tombol kembali */
+    .back-link {
+        display: inline-block;
+        max-width: 100%;
+        margin-bottom: 14px;
+        font-size: 13px;
+    }
+
+    /* Header paket */
+    .d-hero {
+        width: 100%;
+        min-width: 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .d-hero h1 {
+        font-size: 21px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .d-hero p {
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .d-pill {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    /* Layout utama menjadi satu kolom */
+    .d-layout {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        gap: 14px;
+    }
+
+    .d-main,
+    .d-side {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Kartu */
+    .d-main .card,
+    .d-side .card {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 16px !important;
+        margin-bottom: 14px;
+        border-radius: 12px;
+    }
+
+    /* Judul kartu */
+    .d-main .card h3,
+    .d-side .card h3 {
+        font-size: 17px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    /* Deskripsi paket */
+    .d-desc {
+        width: 100%;
+        max-width: 100%;
+        font-size: 14px;
+        line-height: 1.7;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+
+    /* Informasi paket */
+    .muted-sm {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        line-height: 1.6;
+    }
+
+    /* Tabel spesifikasi */
+    .table-wrap {
+        display: block;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-wrap table.spec {
+        width: 580px !important;
+        min-width: 580px !important;
+        max-width: none !important;
+        border-collapse: collapse;
+    }
+
+    .table-wrap table.spec th,
+    .table-wrap table.spec td {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        padding: 12px 10px;
+        vertical-align: top;
+    }
+
+    /* Persyaratan */
+    .checklist {
+        width: 100%;
+        max-width: 100%;
+        padding: 0;
+        margin: 14px 0 0;
+        list-style: none;
+    }
+
+    .checklist li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 14px;
+        font-size: 13px;
+        line-height: 1.7;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+
+    .checklist .tick {
+        flex: 0 0 18px;
+        margin-top: 2px;
+    }
+
+    /* Jadwal pengadaan */
+    .timeline {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .timeline dt,
+    .timeline dd {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    /* Informasi publik */
+    .info-box {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .info-box > div {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .info-box p {
+        font-size: 13px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+
+    /* Tombol keikutsertaan */
+    .d-side .btn-block {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-height: 42px;
+        padding: 11px 12px;
+        text-align: center;
+        white-space: normal;
+        margin-top: 10px;
+    }
+
+    /* Footer */
+    .footer {
+        width: 100%;
+        height: auto;
+        min-height: 88px;
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+}
+
+/* HP KECIL */
+@media screen and (max-width: 480px) {
+
+    main.container,
+    .container {
+        padding: 12px !important;
+    }
+
+    .d-hero {
+        padding: 17px;
+        border-radius: 11px;
+    }
+
+    .d-hero h1 {
+        font-size: 19px;
+    }
+
+    .d-main .card,
+    .d-side .card {
+        padding: 14px !important;
+    }
+
+    .d-main .card h3,
+    .d-side .card h3 {
+        font-size: 16px;
+    }
+
+    .d-desc {
+        font-size: 13px;
+    }
+
+    .checklist li {
+        font-size: 12px;
+        gap: 8px;
+    }
+
+    .table-wrap table.spec {
+        min-width: 540px !important;
+        width: 540px !important;
+    }
+}
+
+
+/* ==========================================
+   PERAPIAN TABEL SPESIFIKASI MOBILE
+========================================== */
+
+@media screen and (max-width: 768px) {
+
+    .table-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+    }
+
+    .table-wrap table.spec {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse;
+    }
+
+    /* Pembagian lebar setiap kolom */
+    .table-wrap table.spec th:nth-child(1),
+    .table-wrap table.spec td:nth-child(1) {
+        width: 36%;
+    }
+
+    .table-wrap table.spec th:nth-child(2),
+    .table-wrap table.spec td:nth-child(2) {
+        width: 24%;
+    }
+
+    .table-wrap table.spec th:nth-child(3),
+    .table-wrap table.spec td:nth-child(3) {
+        width: 40%;
+    }
+
+    /* Perataan teks */
+    .table-wrap table.spec th,
+    .table-wrap table.spec td {
+        text-align: left !important;
+        vertical-align: middle;
+        padding: 12px 7px !important;
+        font-size: 11px;
+        line-height: 1.5;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+
+    /* Nama kebutuhan */
+    .table-wrap table.spec td b {
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    /* Volume dan spesifikasi */
+    .table-wrap table.spec td.muted {
+        color: #6b7488;
+        text-align: left !important;
+    }
+}
+
+@media screen and (max-width: 480px) {
+
+    .table-wrap table.spec th,
+    .table-wrap table.spec td {
+        padding: 10px 5px !important;
+        font-size: 10px;
+    }
+
+    .table-wrap table.spec td b {
+        font-size: 10px;
+    }
+}
+
+
+/* ==========================================
+   PERBAIKAN TABEL SPESIFIKASI DESKTOP
+========================================== */
+
+@media screen and (min-width: 769px) {
+
+    .table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .table-wrap table.spec {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+        border-collapse: collapse;
+    }
+
+    /* Pembagian lebar kolom desktop */
+    .table-wrap table.spec th:nth-child(1),
+    .table-wrap table.spec td:nth-child(1) {
+        width: 32%;
+    }
+
+    .table-wrap table.spec th:nth-child(2),
+    .table-wrap table.spec td:nth-child(2) {
+        width: 14%;
+    }
+
+    .table-wrap table.spec th:nth-child(3),
+    .table-wrap table.spec td:nth-child(3) {
+        width: 54%;
+    }
+
+    /* Samakan posisi judul dan isi kolom */
+    .table-wrap table.spec th,
+    .table-wrap table.spec td {
+        text-align: left !important;
+        vertical-align: middle;
+        padding: 14px 12px !important;
+        white-space: normal;
+        overflow-wrap: break-word;
+        line-height: 1.5;
+    }
+
+    .table-wrap table.spec td b {
+        font-weight: 700;
+    }
+}
