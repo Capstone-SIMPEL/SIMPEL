@@ -5,98 +5,183 @@
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/detail.css') }}">
 @endpush
+
 @section('content')
-@php
-    \Carbon\Carbon::setLocale('id');
-@endphp
+    @php
+        $metaParts = array_filter([
+            $package->kode,
+            $package->metode,
+            $package->published_at ? 'Tahun ' . $package->published_at->format('Y') : null,
+        ]);
 
-<a href="{{ route('procurement.index') }}" class="back-link">← Kembali ke informasi pengadaan</a>
+        $crumbDetails = array_filter([
+            $package->jenis,
+            $package->kategori,
+        ]);
+    @endphp
 
-<section class="d-hero">
-    <div>
-        <div class="d-crumb">{{ $package->kode }} &nbsp;/&nbsp; {{ $package->jenis }} · {{ $package->kategori }}</div>
-        <h1>{{ $package->nama }}</h1>
-        <p>Fakultas Psikologi Universitas Indonesia · {{ $package->published_at->timezone('Asia/Jakarta')->translatedFormat('j F Y') }}</p>
-    </div>
-    <span class="d-pill">{{ $package->status_judul }}</span>
-</section>
+    <a href="{{ route('procurement.index') }}" class="back-link">
+        &larr; Kembali ke informasi pengadaan
+    </a>
 
-<div class="d-layout">
-    <div class="d-main">
-        <section class="card">
-            <h3>Deskripsi &amp; spesifikasi</h3>
-            <p class="muted-sm">{{ $package->kode }} · {{ $package->metode }} · Tahun {{ $package->published_at->format('Y') }}</p>
-            <p class="d-desc">{{ $package->deskripsi }}</p>
-
-            <div class="table-wrap">
-                <table class="spec">
-                    <thead><tr><th>Kebutuhan</th><th>Volume</th><th>Spesifikasi utama</th></tr></thead>
-                    <tbody>
-                    @foreach ($package->kebutuhan ?? [] as $k)
-                        <tr>
-                            <td><b>{{ $k['nama'] }}</b></td>
-                            <td class="muted">{{ $k['volume'] }}</td>
-                            <td class="muted">{{ $k['spesifikasi'] }}</td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+    <section class="d-hero">
+        <div class="d-hero-content">
+            <div class="d-crumb">
+                {{ $package->kode }}
+                @if (! empty($crumbDetails))
+                    &nbsp;/&nbsp; {{ implode(' · ', $crumbDetails) }}
+                @endif
             </div>
-        </section>
+            <h1>{{ $package->nama }}</h1>
+            <p>
+                Fakultas Psikologi Universitas Indonesia
+                @if ($package->published_at)
+                    · {{ $package->published_at->translatedFormat('j F Y') }}
+                @endif
+            </p>
+        </div>
 
-        <section class="card">
-            <h3>Persyaratan keikutsertaan</h3>
-            <ul class="checklist">
-                @foreach ($package->persyaratan ?? [] as $r)
-                    <li><span class="tick" aria-hidden="true">✓</span>{{ $r }}</li>
-                @endforeach
-            </ul>
-        </section>
+        <span class="d-pill badge-{{ $package->tahap }}">
+            {{ $package->status_judul }}
+        </span>
+    </section>
 
-        <section class="card">
-            <h3>Pengumuman hasil publik</h3>
-            <p class="muted-sm">Informasi yang ditampilkan hanya hasil yang telah dipublikasikan.</p>
-            <div class="info-box">
+    <div class="d-layout">
+        <div class="d-main">
+            <section class="card">
+                <h3>Deskripsi &amp; spesifikasi</h3>
+                <p class="muted-sm">{{ implode(' · ', $metaParts) }}</p>
+
+                @if ($package->deskripsi)
+                    <p class="d-desc">{{ $package->deskripsi }}</p>
+                @endif
+
+                <div class="spec-table-wrap">
+                    <table class="spec-table">
+                        <colgroup>
+                            <col class="col-item">
+                            <col class="col-volume">
+                            <col class="col-spec">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Kebutuhan</th>
+                                <th>Volume</th>
+                                <th>Spesifikasi utama</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($package->kebutuhan ?? [] as $item)
+                                <tr>
+                                    <td class="spec-item">
+                                        <strong>{{ $item['nama'] ?? '-' }}</strong>
+                                    </td>
+                                    <td class="spec-volume">
+                                        {{ $item['volume'] ?? '-' }}
+                                    </td>
+                                    <td class="spec-detail">
+                                        {{ $item['spesifikasi'] ?? '-' }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="3" class="empty-package">
+                                        Rincian kebutuhan belum tersedia.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <h3>Persyaratan keikutsertaan</h3>
+                @if (! empty($package->persyaratan))
+                    <ul class="checklist">
+                        @foreach ($package->persyaratan as $requirement)
+                            <li>
+                                <span class="tick" aria-hidden="true">&#10003;</span>
+                                <span>{{ $requirement }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="muted-sm">Persyaratan keikutsertaan akan diumumkan pada dokumen paket.</p>
+                @endif
+            </section>
+
+            <section class="card">
+                <h3>Pengumuman hasil publik</h3>
+                <p class="muted-sm">Informasi yang ditampilkan hanya hasil yang telah dipublikasikan secara resmi.</p>
+
+                <div class="info-box">
+                    <span class="info-icon" aria-hidden="true">i</span>
+                    <div>
+                        @if ($package->is_selesai)
+                            <strong>Hasil telah dipublikasikan</strong>
+                            <p>Paket ini telah selesai. Ringkasan hasil penetapan resmi ditampilkan pada bagian ini.</p>
+                        @else
+                            <strong>Hasil belum dipublikasikan</strong>
+                            <p>
+                                Paket masih berada pada tahap {{ strtolower($package->tahap_label) }}.
+                                Pengumuman resmi akan tersedia setelah proses penetapan selesai.
+                            </p>
+                        @endif
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="d-side">
+            <section class="card">
+                <h3>Jadwal pengadaan</h3>
+                <p class="muted-sm">Seluruh waktu dalam WIB (UTC+7)</p>
+
+                @if (! empty($package->jadwal))
+                    <dl class="timeline">
+                        @foreach ($package->jadwal as $schedule)
+                            <div class="timeline-item">
+                                <dt>{{ $schedule['label'] ?? '-' }}</dt>
+                                <dd>{{ $schedule['nilai'] ?? '-' }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @else
+                    <p class="card-body-text">Jadwal rinci belum tersedia.</p>
+                @endif
+            </section>
+
+            <section class="card">
+                <h3>Ikuti pengadaan</h3>
+                @auth
+                    <p class="card-body-text">
+                        Anda masuk sebagai <strong>{{ auth()->user()->display_name }}</strong>.
+                        Pastikan profil dan dokumen legalitas perusahaan sudah lengkap sebelum mendaftar pada paket ini.
+                    </p>
+                @else
+                    <p class="card-body-text">
+                        Masuk ke akun vendor untuk mengunduh dokumen paket dan mendaftarkan keikutsertaan.
+                    </p>
+
+                    <div class="side-actions">
+                        <a href="{{ route('login') }}" class="btn btn-yellow btn-block">
+                            Masuk untuk mengikuti
+                        </a>
+                        <a href="{{ route('vendor.register') }}" class="btn btn-outline btn-block">
+                            Belum punya akun? Daftar
+                        </a>
+                    </div>
+                @endauth
+            </section>
+
+            <div class="info-box info-box-standalone">
                 <span class="info-icon" aria-hidden="true">i</span>
                 <div>
-                    @if ($package->tahap === 'selesai')
-                        <b>Hasil telah dipublikasikan</b>
-                        <p>Paket ini telah selesai. Ringkasan hasil resmi ditampilkan di bagian ini.</p>
-                    @else
-                        <b>Hasil belum dipublikasikan</b>
-                        <p>Paket masih berada pada tahap {{ strtolower($package->tahap_label) }}. Pengumuman resmi akan tersedia di bagian ini setelah penetapan.</p>
-                    @endif
+                    <strong>Akses informasi publik</strong>
+                    <p>Daftar peserta dan informasi harga internal tidak ditampilkan pada halaman publik.</p>
                 </div>
             </div>
-        </section>
+        </aside>
     </div>
-
-    <aside class="d-side">
-        <section class="card">
-            <h3>Jadwal pengadaan</h3>
-            <p class="muted-sm">Seluruh waktu dalam WIB (UTC+7)</p>
-            <dl class="timeline">
-                @foreach ($package->jadwal ?? [] as $j)
-                    <dt>{{ $j['label'] }}</dt>
-                    <dd>{{ $j['nilai'] }}</dd>
-                @endforeach
-            </dl>
-        </section>
-
-        <section class="card">
-            <h3>Ikuti pengadaan</h3>
-            <p class="body">Masuk ke akun vendor untuk mengunduh dokumen paket dan mendaftarkan keikutsertaan.</p>
-            <a href="{{ route('login') }}" class="btn btn-yellow btn-sm btn-block">Masuk untuk mengikuti</a>
-            <a href="{{ route('vendor.register') }}" class="btn btn-outline btn-block">Belum punya akun? Daftar</a>
-        </section>
-
-        <div class="info-box info-box-blue">
-            <span class="info-icon" aria-hidden="true">i</span>
-            <div>
-                <b>Akses informasi publik</b>
-                <p>Daftar peserta dan informasi harga internal tidak ditampilkan pada halaman publik.</p>
-            </div>
-        </div>
-    </aside>
-</div>
 @endsection
