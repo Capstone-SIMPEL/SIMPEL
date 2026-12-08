@@ -20,12 +20,24 @@ class AuditLog extends Model
 
     public const ACTION_VENDOR_UPDATED = 'vendor.updated';
 
+    public const ACTION_MASTER_CATEGORY = 'master.category';
+
+    public const ACTION_MASTER_DOCUMENT = 'master.document';
+
+    public const ACTION_MASTER_ASPECT = 'master.aspect';
+
+    public const ACTION_SETTINGS_UPDATED = 'settings.updated';
+
     public const ACTION_LABELS = [
         self::ACTION_USER_CREATED => 'Tambah pengguna',
         self::ACTION_USER_UPDATED => 'Ubah hak akses',
         self::ACTION_USER_DEACTIVATED => 'Nonaktifkan akun',
         self::ACTION_USER_ACTIVATED => 'Aktifkan akun',
         self::ACTION_VENDOR_UPDATED => 'Ubah data vendor',
+        self::ACTION_MASTER_CATEGORY => 'Kelola kategori pengadaan',
+        self::ACTION_MASTER_DOCUMENT => 'Kelola jenis dokumen',
+        self::ACTION_MASTER_ASPECT => 'Kelola aspek penilaian',
+        self::ACTION_SETTINGS_UPDATED => 'Ubah pengaturan sistem',
     ];
 
     /**

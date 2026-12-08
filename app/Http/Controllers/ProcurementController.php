@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Announcement;
 use App\Models\Package;
+use App\Models\ProcurementCategory;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,14 +28,19 @@ class ProcurementController extends Controller
         $publishedSummary = Package::published();
         $latestUpdate = (clone $publishedSummary)->max('updated_at');
 
+        $masterCategories = ProcurementCategory::activeNames();
+        $categories = $masterCategories->isNotEmpty()
+            ? $masterCategories
+            : (clone $publishedSummary)
+                ->distinct()
+                ->orderBy('kategori')
+                ->pluck('kategori');
+
         return view('procurement.index', [
             'packages' => $packages,
             'totalCount' => (clone $publishedSummary)->count(),
             'updatedAt' => $latestUpdate ? Carbon::parse($latestUpdate) : null,
-            'categories' => (clone $publishedSummary)
-                ->distinct()
-                ->orderBy('kategori')
-                ->pluck('kategori'),
+            'categories' => $categories,
             'statuses' => Package::TAHAP,
             'announcement' => Announcement::published()
                 ->latest('published_at')

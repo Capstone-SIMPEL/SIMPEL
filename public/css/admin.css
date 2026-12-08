@@ -560,6 +560,306 @@ body.admin-body {
     line-height: 1.5;
 }
 
+/* --------------------------------------------------------------------------
+   3B. Master Data & Pengaturan
+   -------------------------------------------------------------------------- */
+.master-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 20px;
+}
+
+.master-bottom-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr);
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 20px;
+}
+
+.master-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.master-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.master-card-top .admin-card-head {
+    margin-bottom: 0;
+}
+
+.master-inline-editor {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.master-inline-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.master-inline-row > .admin-input,
+.master-inline-row > .custom-select {
+    flex: 1;
+    min-width: 0;
+}
+
+.master-inline-row > .master-inline-status {
+    flex: 0 0 118px;
+}
+
+.master-inline-row > .btn {
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.master-hint {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.master-params-card {
+    margin-bottom: 20px;
+}
+
+.master-warning-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    background: #fff9e0;
+    border: 1px solid #f7e49c;
+    border-radius: 10px;
+}
+
+.master-warning-box .info-circle {
+    flex: 0 0 20px;
+    height: 20px;
+    margin-top: 1px;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.master-warning-box strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--ink);
+    font-size: 13.5px;
+}
+
+.master-warning-box p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.master-form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+}
+
+.master-form-grid-3 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+    gap: 0 18px;
+}
+
+.input-with-suffix {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-with-suffix .admin-input {
+    padding-right: 44px;
+}
+
+.input-suffix {
+    position: absolute;
+    right: 12px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.admin-input-readonly {
+    background: var(--surface-subtle);
+    color: var(--ink-soft);
+    cursor: default;
+}
+
+/* Format Upload Chip Picker */
+.format-chips-box {
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.format-chips-active,
+.format-chips-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.format-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--line);
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.format-chip button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1;
+}
+
+.format-chip button:hover {
+    color: #c81e1e;
+}
+
+.format-add-btn {
+    padding: 2px 8px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    transition: border-color var(--transition), color var(--transition);
+}
+
+.format-add-btn:hover {
+    border-color: var(--info);
+    color: var(--info);
+}
+
+/* Notification Channels Box */
+.notif-channels-box {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.notif-check-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.notif-check-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--navy);
+    cursor: pointer;
+}
+
+/* Immutable System Rules Card */
+.locked-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    margin-bottom: 14px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.locked-pill svg {
+    width: 13px;
+    height: 13px;
+}
+
+.immutable-rules-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.immutable-rules-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.immutable-rules-list .rule-check {
+    color: var(--success);
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.master-save-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.master-save-bar .btn {
+    min-height: 42px;
+    padding: 0 20px;
+}
+
 .admin-card {
     background: #ffffff;
     border: 1px solid var(--line);
@@ -1090,7 +1390,11 @@ body.admin-body {
     }
 
     .admin-users-grid,
-    .admin-vendors-grid {
+    .admin-vendors-grid,
+    .master-grid-2,
+    .master-bottom-grid,
+    .master-form-grid-2,
+    .master-form-grid-3 {
         grid-template-columns: 1fr;
     }
 
@@ -1189,8 +1493,24 @@ body.admin-body {
         align-items: stretch;
     }
 
-    .vendor-submit-row .btn {
+    .vendor-submit-row .btn,
+    .master-save-bar .btn {
         width: 100%;
+    }
+
+    .master-inline-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .master-inline-row > .master-inline-status {
+        flex: none;
+        width: 100%;
+    }
+
+    .master-save-bar {
+        flex-direction: column-reverse;
+        align-items: stretch;
     }
 
     .admin-modal-foot {

@@ -6,9 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SuperAdmin\StoreUserRequest;
 use App\Http\Requests\SuperAdmin\UpdateUserRequest;
 use App\Models\AuditLog;
-use App\Models\Package;
 use App\Models\User;
-use App\Models\Vendor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -220,16 +218,6 @@ class UserManagementController extends Controller
         return redirect()
             ->route('superadmin.users.index', ['edit' => $user->id])
             ->with('status', $message);
-    }
-
-    public function settings(): View
-    {
-        return view('superadmin.settings.index', [
-            'businessTypes' => Vendor::BENTUK_BADAN_USAHA,
-            'businessCategories' => Vendor::KATEGORI_USAHA,
-            'packageStages' => Package::TAHAP,
-            'rolePermissions' => User::ROLE_PERMISSIONS,
-        ]);
     }
 
     public function auditLogs(): View

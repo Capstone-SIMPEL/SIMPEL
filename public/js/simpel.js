@@ -656,6 +656,85 @@ function initAdminWorkspace() {
         });
     }
 
+    // Format unggah chip picker (Master data & pengaturan)
+    const formatPicker = document.querySelector('[data-format-picker]');
+    if (formatPicker) {
+        const activeWrap = formatPicker.querySelector('[data-format-active]');
+        const poolWrap = formatPicker.querySelector('[data-format-pool]');
+
+        const syncPoolButton = (fmt, isActive) => {
+            const btn = poolWrap?.querySelector(`[data-format-add="${fmt}"]`);
+            if (btn) {
+                btn.style.display = isActive ? 'none' : '';
+            }
+        };
+
+        const addChip = (fmt) => {
+            if (!activeWrap || activeWrap.querySelector(`[data-format-chip="${fmt}"]`)) {
+                return;
+            }
+            const chip = document.createElement('span');
+            chip.className = 'format-chip';
+            chip.setAttribute('data-format-chip', fmt);
+            chip.innerHTML = `${fmt} <button type="button" data-format-remove="${fmt}" aria-label="Hapus format ${fmt}">&times;</button><input type="hidden" name="format_unggah[]" value="${fmt}">`;
+            activeWrap.appendChild(chip);
+            syncPoolButton(fmt, true);
+        };
+
+        formatPicker.addEventListener('click', (event) => {
+            const removeBtn = event.target.closest('[data-format-remove]');
+            if (removeBtn) {
+                const fmt = removeBtn.getAttribute('data-format-remove');
+                const chips = activeWrap?.querySelectorAll('[data-format-chip]') || [];
+                if (chips.length <= 1) {
+                    window.SimpelToast?.show('error', 'Minimal satu format unggah harus tetap aktif.');
+                    return;
+                }
+                removeBtn.closest('[data-format-chip]')?.remove();
+                if (fmt) {
+                    syncPoolButton(fmt, false);
+                }
+                return;
+            }
+
+            const addBtn = event.target.closest('[data-format-add]');
+            if (addBtn) {
+                const fmt = addBtn.getAttribute('data-format-add');
+                if (fmt) {
+                    addChip(fmt);
+                }
+            }
+        });
+    }
+
+    // Edit evaluation aspect modal (Master data & pengaturan)
+    const editAspectModal = document.getElementById('edit-aspect-modal');
+    const editAspectForm = document.getElementById('edit-aspect-form');
+    if (editAspectModal && editAspectForm) {
+        document.querySelectorAll('[data-aspect-edit]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                editAspectForm.setAttribute('action', btn.getAttribute('data-aspect-action') || '#');
+                const nameInput = document.getElementById('edit-aspect-name');
+                const reqSelect = document.getElementById('edit-aspect-required');
+                const statusSelect = document.getElementById('edit-aspect-status');
+
+                if (nameInput) {
+                    nameInput.value = btn.getAttribute('data-aspect-name') || '';
+                }
+                if (reqSelect) {
+                    reqSelect.value = btn.getAttribute('data-aspect-required') || '1';
+                }
+                if (statusSelect) {
+                    statusSelect.value = btn.getAttribute('data-aspect-status') || 'aktif';
+                }
+
+                editAspectModal.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+                nameInput?.focus();
+            });
+        });
+    }
+
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') {
             return;
