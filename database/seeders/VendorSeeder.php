@@ -13,27 +13,60 @@ class VendorSeeder extends Seeder
      */
     public function run(): void
     {
-        $user = User::updateOrCreate(
-            ['email' => 'vendor@gmail.com'],
+        $vendors = [
             [
+                'email' => 'vendor@gmail.com',
                 'name' => 'Dimas Pratama',
-                'role' => User::ROLE_VENDOR,
-                'password' => 'password123',
-                'email_verified_at' => now(),
-            ]
-        );
-
-        Vendor::updateOrCreate(
-            ['user_id' => $user->id],
+                'status' => User::STATUS_AKTIF,
+                'company' => 'PT Cakra Teknologi Nusantara',
+                'type' => 'Perseroan Terbatas (PT)',
+                'category' => 'Teknologi informasi',
+                'phone' => '0812-0000-0140',
+            ],
             [
-                'nama_perusahaan' => 'PT Cakra Teknologi Nusantara',
-                'bentuk_badan_usaha' => 'Perseroan Terbatas (PT)',
-                'kategori_usaha' => 'Teknologi informasi',
-                'nama_penanggung_jawab' => 'Dimas Pratama',
-                'nomor_telepon' => '0812-0000-0140',
-                'status_verifikasi' => Vendor::STATUS_BELUM_LENGKAP,
-                'persetujuan_privasi_at' => now(),
-            ]
-        );
+                'email' => 'sinta.arunasistem@gmail.com',
+                'name' => 'Sinta Pertiwi',
+                'status' => User::STATUS_AKTIF,
+                'company' => 'PT Aruna Sistem Indonesia',
+                'type' => 'Perseroan Terbatas (PT)',
+                'category' => 'Teknologi informasi',
+                'phone' => '0813-0000-0251',
+            ],
+            [
+                'email' => 'rizal.pilarkomputasi@gmail.com',
+                'name' => 'Rizal Hadi',
+                'status' => User::STATUS_NONAKTIF,
+                'company' => 'CV Pilar Komputasi Mandiri',
+                'type' => 'Commanditaire Vennootschap (CV)',
+                'category' => 'Pemeliharaan',
+                'phone' => '0815-0000-0362',
+            ],
+        ];
+
+        foreach ($vendors as $item) {
+            $user = User::updateOrCreate(
+                ['email' => $item['email']],
+                [
+                    'name' => $item['name'],
+                    'role' => User::ROLE_VENDOR,
+                    'status' => $item['status'],
+                    'password' => 'password123',
+                    'email_verified_at' => now(),
+                ]
+            );
+
+            Vendor::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'nama_perusahaan' => $item['company'],
+                    'bentuk_badan_usaha' => $item['type'],
+                    'kategori_usaha' => $item['category'],
+                    'nama_penanggung_jawab' => $item['name'],
+                    'nomor_telepon' => $item['phone'],
+                    'status_verifikasi' => Vendor::STATUS_BELUM_LENGKAP,
+                    'persetujuan_privasi_at' => now(),
+                ]
+            );
+        }
     }
 }

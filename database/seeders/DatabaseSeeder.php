@@ -12,25 +12,45 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => 'superadmin@gmail.com'],
+        $staffAccounts = [
             [
+                'email' => 'superadmin@gmail.com',
                 'name' => 'Superadmin SIMPEL',
                 'role' => User::ROLE_SUPERADMIN,
-                'password' => 'password123',
-                'email_verified_at' => now(),
-            ]
-        );
-
-        User::updateOrCreate(
-            ['email' => 'adminpbj@gmail.com'],
+                'status' => User::STATUS_AKTIF,
+            ],
             [
+                'email' => 'adminpbj@gmail.com',
                 'name' => 'Admin PBJ',
                 'role' => User::ROLE_ADMIN_PBJ,
-                'password' => 'password123',
-                'email_verified_at' => now(),
-            ]
-        );
+                'status' => User::STATUS_AKTIF,
+            ],
+            [
+                'email' => 'alya.prameswari@gmail.com',
+                'name' => 'Alya Prameswari',
+                'role' => User::ROLE_ADMIN_PBJ,
+                'status' => User::STATUS_AKTIF,
+            ],
+            [
+                'email' => 'bagas.wicaksono@gmail.com',
+                'name' => 'Bagas Wicaksono',
+                'role' => User::ROLE_ADMIN_PBJ,
+                'status' => User::STATUS_AKTIF,
+            ],
+        ];
+
+        foreach ($staffAccounts as $account) {
+            User::updateOrCreate(
+                ['email' => $account['email']],
+                [
+                    'name' => $account['name'],
+                    'role' => $account['role'],
+                    'status' => $account['status'],
+                    'password' => 'password123',
+                    'email_verified_at' => now(),
+                ]
+            );
+        }
 
         $this->call([
             VendorSeeder::class,

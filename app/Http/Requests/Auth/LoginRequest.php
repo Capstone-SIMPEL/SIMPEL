@@ -59,6 +59,15 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+        if ($user && ! $user->isActive()) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda sedang dinonaktifkan dan tidak dapat masuk. Hubungi Super Admin untuk bantuan.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

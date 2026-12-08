@@ -48,9 +48,12 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = $request->user();
+        $targetRoute = $user->isSuperadmin()
+            ? 'superadmin.users.index'
+            : self::REDIRECT_AFTER_AUTH;
 
         return redirect()
-            ->intended(route(self::REDIRECT_AFTER_AUTH))
+            ->intended(route($targetRoute))
             ->with('status', "Selamat datang kembali, {$user->display_name}.");
     }
 
