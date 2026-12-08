@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPasswordToggles();
     initPasswordRules();
     initOtpVerification();
+    initAdminWorkspace();
 });
 
 function initMobileNav() {
@@ -552,4 +553,82 @@ function initOtpVerification() {
     }
 
     startCountdown();
+}
+
+function initAdminWorkspace() {
+    const sidebar = document.getElementById('admin-sidebar');
+    const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
+    const backdrop = document.querySelector('[data-sidebar-backdrop]');
+
+    const setSidebarOpen = (open) => {
+        if (!sidebar || !sidebarToggle) {
+            return;
+        }
+        sidebar.classList.toggle('is-open', open);
+        backdrop?.classList.toggle('is-open', open);
+        sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+
+    if (sidebarToggle && sidebar) {
+        sidebarToggle.addEventListener('click', () => {
+            const isOpen = sidebar.classList.contains('is-open');
+            setSidebarOpen(!isOpen);
+        });
+
+        backdrop?.addEventListener('click', () => setSidebarOpen(false));
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 1024 && sidebar.classList.contains('is-open')) {
+                setSidebarOpen(false);
+            }
+        });
+    }
+
+    // Modal handlers (+ Tambah pengguna)
+    const openTriggers = document.querySelectorAll('[data-modal-open]');
+    const modals = document.querySelectorAll('[data-modal]');
+
+    const closeModal = (modal) => {
+        modal.classList.remove('is-open');
+        document.body.style.overflow = '';
+    };
+
+    openTriggers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-modal-open');
+            const modal = targetId ? document.getElementById(targetId) : null;
+            if (!modal) {
+                return;
+            }
+            modal.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+            modal.querySelector('input:not([type="hidden"])')?.focus();
+        });
+    });
+
+    modals.forEach((modal) => {
+        modal.querySelectorAll('[data-modal-close]').forEach((closeBtn) => {
+            closeBtn.addEventListener('click', () => closeModal(modal));
+        });
+
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                closeModal(modal);
+            }
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') {
+            return;
+        }
+        if (sidebar?.classList.contains('is-open')) {
+            setSidebarOpen(false);
+        }
+        modals.forEach((modal) => {
+            if (modal.classList.contains('is-open')) {
+                closeModal(modal);
+            }
+        });
+    });
 }

@@ -72,9 +72,15 @@
 
                 <div class="topnav-actions">
                     @auth
-                        <span class="topnav-user" title="{{ auth()->user()->email }}">
-                            {{ auth()->user()->display_name }}
-                        </span>
+                        @if (auth()->user()->isSuperadmin())
+                            <a href="{{ route('superadmin.users.index') }}" class="btn btn-yellow">
+                                Ruang Super Admin
+                            </a>
+                        @else
+                            <span class="topnav-user" title="{{ auth()->user()->email }}">
+                                {{ auth()->user()->display_name }}
+                            </span>
+                        @endif
                         <form method="POST" action="{{ route('logout') }}" class="topnav-logout-form">
                             @csrf
                             <button type="submit" class="btn btn-white">Keluar</button>
