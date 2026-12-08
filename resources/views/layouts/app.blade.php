@@ -95,20 +95,10 @@
     </header>
 
     <main class="container">
-        @if (session('status'))
-            <div class="flash-banner flash-banner-success" role="status">
-                <span>{{ session('status') }}</span>
-            </div>
-        @endif
-
-        @if (session('info'))
-            <div class="flash-banner flash-banner-info" role="status">
-                <span>{{ session('info') }}</span>
-            </div>
-        @endif
-
         @yield('content')
     </main>
+
+    @include('partials.toast')
 
     <footer class="footer">
         <div class="footer-left">

@@ -35,7 +35,7 @@ class RegisterVendorRequest extends FormRequest
             'bentuk_badan_usaha' => ['required', 'string', Rule::in(Vendor::BENTUK_BADAN_USAHA)],
             'kategori_usaha' => ['required', 'string', Rule::in(Vendor::KATEGORI_USAHA)],
             'nama_penanggung_jawab' => ['required', 'string', 'max:255'],
-            'nomor_telepon' => ['required', 'string', 'min:8', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
+            'nomor_telepon' => ['required', 'string', 'min:8', 'max:20', 'regex:/^[0-9]+$/'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => [
                 'required',
@@ -72,7 +72,7 @@ class RegisterVendorRequest extends FormRequest
             'nama_penanggung_jawab.required' => 'Nama penanggung jawab wajib diisi.',
             'nomor_telepon.required' => 'Nomor telepon wajib diisi.',
             'nomor_telepon.min' => 'Nomor telepon minimal 8 karakter.',
-            'nomor_telepon.regex' => 'Nomor telepon hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
+            'nomor_telepon.regex' => 'Nomor telepon hanya boleh berisi angka tanpa spasi atau tanda hubung (-).',
             'email.required' => 'Email perusahaan wajib diisi.',
             'email.email' => 'Format email perusahaan tidak valid.',
             'email.unique' => 'Email perusahaan ini sudah terdaftar. Silakan masuk ke akun Anda.',

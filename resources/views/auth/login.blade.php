@@ -50,20 +50,6 @@
                         </p>
                     </div>
 
-                    @if (session('status'))
-                        <div class="auth-alert auth-alert-success" role="status">
-                            <span class="auth-alert-icon" aria-hidden="true">&#10003;</span>
-                            <div>{{ session('status') }}</div>
-                        </div>
-                    @endif
-
-                    @if (session('info'))
-                        <div class="auth-alert auth-alert-info" role="status">
-                            <span class="auth-alert-icon" aria-hidden="true">i</span>
-                            <div>{{ session('info') }}</div>
-                        </div>
-                    @endif
-
                     <form method="POST" action="{{ route('login.attempt') }}" novalidate>
                         @csrf
 

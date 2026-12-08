@@ -6,8 +6,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initCustomSelects();
     initPasswordToggles();
     initPasswordRules();
+    initDigitsOnlyInputs();
     initOtpVerification();
     initAdminWorkspace();
+    initToasts();
 });
 
 function initMobileNav() {
@@ -360,6 +362,17 @@ function initPasswordRules() {
     });
 }
 
+function initDigitsOnlyInputs() {
+    document.querySelectorAll('[data-digits-only]').forEach((input) => {
+        input.addEventListener('input', () => {
+            const cleaned = input.value.replace(/\D+/g, '');
+            if (input.value !== cleaned) {
+                input.value = cleaned;
+            }
+        });
+    });
+}
+
 function initOtpVerification() {
     const box = document.querySelector('[data-otp-box]');
     if (!box) {
@@ -618,6 +631,31 @@ function initAdminWorkspace() {
         });
     });
 
+    // Document preview modal (Data vendor -> Legalitas tersimpan)
+    const docModal = document.getElementById('doc-preview-modal');
+    if (docModal) {
+        document.querySelectorAll('[data-doc-preview]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const setText = (selector, attr) => {
+                    const el = docModal.querySelector(selector);
+                    if (el) {
+                        el.textContent = btn.getAttribute(attr) || '-';
+                    }
+                };
+
+                setText('[data-preview-title]', 'data-doc-title');
+                setText('[data-preview-company]', 'data-doc-company');
+                setText('[data-preview-number]', 'data-doc-number');
+                setText('[data-preview-date]', 'data-doc-date');
+                setText('[data-preview-status]', 'data-doc-status');
+                setText('[data-preview-note]', 'data-doc-note');
+
+                docModal.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+    }
+
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') {
             return;
@@ -631,4 +669,115 @@ function initAdminWorkspace() {
             }
         });
     });
+}
+
+function initToasts() {
+    const stack = document.querySelector('[data-toast-stack]');
+    if (!stack) {
+        return;
+    }
+
+    const bindToast = (toast) => {
+        const duration = Math.max(1500, Number(toast.getAttribute('data-toast-duration') || 4200));
+        let remaining = duration;
+        let startedAt = Date.now();
+        let timerId = null;
+        let dismissed = false;
+
+        const dismiss = () => {
+            if (dismissed) {
+                return;
+            }
+            dismissed = true;
+            if (timerId) {
+                window.clearTimeout(timerId);
+            }
+            toast.classList.add('is-leaving');
+            window.setTimeout(() => toast.remove(), 260);
+        };
+
+        const startTimer = () => {
+            startedAt = Date.now();
+            timerId = window.setTimeout(dismiss, remaining);
+        };
+
+        const pauseTimer = () => {
+            if (timerId) {
+                window.clearTimeout(timerId);
+                timerId = null;
+            }
+            remaining = Math.max(400, remaining - (Date.now() - startedAt));
+        };
+
+        toast.querySelector('[data-toast-close]')?.addEventListener('click', dismiss);
+        toast.addEventListener('mouseenter', pauseTimer);
+        toast.addEventListener('mouseleave', () => {
+            if (!dismissed) {
+                startTimer();
+            }
+        });
+
+        startTimer();
+    };
+
+    stack.querySelectorAll('[data-toast]').forEach(bindToast);
+
+    // Helper global untuk menampilkan toast secara dinamis dari JS jika diperlukan
+    window.SimpelToast = {
+        show(type, message, duration = 4200) {
+            const titles = {
+                success: 'Berhasil',
+                info: 'Informasi',
+                error: 'Perhatian',
+            };
+            const icons = {
+                success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+                error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+                info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+            };
+
+            const safeType = titles[type] ? type : 'info';
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${safeType}`;
+            toast.setAttribute('data-toast', '');
+            toast.setAttribute('data-toast-duration', String(duration));
+            toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
+
+            const iconDiv = document.createElement('div');
+            iconDiv.className = 'toast-icon';
+            iconDiv.setAttribute('aria-hidden', 'true');
+            iconDiv.innerHTML = icons[safeType];
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'toast-content';
+            const titleEl = document.createElement('strong');
+            titleEl.className = 'toast-title';
+            titleEl.textContent = titles[safeType];
+            const msgEl = document.createElement('p');
+            msgEl.className = 'toast-message';
+            msgEl.textContent = message;
+            contentDiv.appendChild(titleEl);
+            contentDiv.appendChild(msgEl);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'toast-close';
+            closeBtn.setAttribute('data-toast-close', '');
+            closeBtn.setAttribute('aria-label', 'Tutup notifikasi');
+            closeBtn.innerHTML = '&times;';
+
+            const progress = document.createElement('div');
+            progress.className = 'toast-progress';
+            progress.setAttribute('aria-hidden', 'true');
+            progress.innerHTML = `<div class="toast-progress-bar" style="animation-duration: ${duration}ms;"></div>`;
+
+            toast.appendChild(iconDiv);
+            toast.appendChild(contentDiv);
+            toast.appendChild(closeBtn);
+            toast.appendChild(progress);
+
+            stack.appendChild(toast);
+            bindToast(toast);
+        },
+    };
 }

@@ -26,7 +26,7 @@ class VendorFactory extends Factory
             'bentuk_badan_usaha' => fake()->randomElement(Vendor::BENTUK_BADAN_USAHA),
             'kategori_usaha' => fake()->randomElement(Vendor::KATEGORI_USAHA),
             'nama_penanggung_jawab' => fake()->name(),
-            'nomor_telepon' => '0812-'.fake()->numerify('####-####'),
+            'nomor_telepon' => '0812'.fake()->numerify('########'),
             'status_verifikasi' => Vendor::STATUS_BELUM_LENGKAP,
             'persetujuan_privasi_at' => now(),
         ];

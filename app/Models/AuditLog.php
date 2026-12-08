@@ -18,11 +18,14 @@ class AuditLog extends Model
 
     public const ACTION_USER_ACTIVATED = 'user.activated';
 
+    public const ACTION_VENDOR_UPDATED = 'vendor.updated';
+
     public const ACTION_LABELS = [
         self::ACTION_USER_CREATED => 'Tambah pengguna',
         self::ACTION_USER_UPDATED => 'Ubah hak akses',
         self::ACTION_USER_DEACTIVATED => 'Nonaktifkan akun',
         self::ACTION_USER_ACTIVATED => 'Aktifkan akun',
+        self::ACTION_VENDOR_UPDATED => 'Ubah data vendor',
     ];
 
     /**

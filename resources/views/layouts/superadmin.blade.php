@@ -156,20 +156,10 @@
             </header>
 
             <main class="admin-main">
-                @if (session('status'))
-                    <div class="flash-banner flash-banner-success" style="margin-top: 0; margin-bottom: 18px;" role="status">
-                        <span>{{ session('status') }}</span>
-                    </div>
-                @endif
-
-                @if (session('error'))
-                    <div class="flash-banner" style="margin-top: 0; margin-bottom: 18px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;" role="alert">
-                        <span>{{ session('error') }}</span>
-                    </div>
-                @endif
-
                 @yield('content')
             </main>
+
+            @include('partials.toast')
 
             <footer class="admin-footer">
                 <span>SIMPEL · Fakultas Psikologi Universitas Indonesia</span>

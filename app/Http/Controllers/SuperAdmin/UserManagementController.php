@@ -222,27 +222,6 @@ class UserManagementController extends Controller
             ->with('status', $message);
     }
 
-    public function vendors(Request $request): View
-    {
-        $search = trim($request->string('q')->toString());
-
-        $vendors = Vendor::query()
-            ->with('user')
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where('nama_perusahaan', 'like', "%{$search}%")
-                    ->orWhere('nama_penanggung_jawab', 'like', "%{$search}%")
-                    ->orWhere('kategori_usaha', 'like', "%{$search}%");
-            })
-            ->latest()
-            ->paginate(8)
-            ->withQueryString();
-
-        return view('superadmin.vendors.index', [
-            'vendors' => $vendors,
-            'search' => $search,
-        ]);
-    }
-
     public function settings(): View
     {
         return view('superadmin.settings.index', [
