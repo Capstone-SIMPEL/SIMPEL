@@ -219,16 +219,4 @@ class UserManagementController extends Controller
             ->route('superadmin.users.index', ['edit' => $user->id])
             ->with('status', $message);
     }
-
-    public function auditLogs(): View
-    {
-        $logs = AuditLog::query()
-            ->with(['actor', 'targetUser'])
-            ->latest()
-            ->paginate(12);
-
-        return view('superadmin.audit-logs.index', [
-            'logs' => $logs,
-        ]);
-    }
 }
