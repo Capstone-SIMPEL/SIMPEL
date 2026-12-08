@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ProcurementController;
+use App\Http\Controllers\SuperAdmin\AuditLogController;
 use App\Http\Controllers\SuperAdmin\MasterSettingController;
 use App\Http\Controllers\SuperAdmin\UserManagementController;
 use App\Http\Controllers\SuperAdmin\VendorManagementController;
@@ -42,8 +43,11 @@ Route::middleware(['auth', 'role:superadmin'])
             Route::post('/pengguna', 'store')->name('users.store');
             Route::put('/pengguna/{user}', 'update')->name('users.update');
             Route::patch('/pengguna/{user}/status', 'toggleStatus')->name('users.toggle-status');
+        });
 
-            Route::get('/log-audit', 'auditLogs')->name('audit-logs.index');
+        Route::controller(AuditLogController::class)->group(function (): void {
+            Route::get('/log-audit', 'index')->name('audit-logs.index');
+            Route::get('/log-audit/ekspor', 'export')->name('audit-logs.export');
         });
 
         Route::controller(VendorManagementController::class)->group(function (): void {
