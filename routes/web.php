@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ProcurementController;
+use App\Http\Controllers\SuperAdmin\MasterSettingController;
 use App\Http\Controllers\SuperAdmin\UserManagementController;
 use App\Http\Controllers\SuperAdmin\VendorManagementController;
 use Illuminate\Support\Facades\Route;
@@ -42,12 +43,22 @@ Route::middleware(['auth', 'role:superadmin'])
             Route::put('/pengguna/{user}', 'update')->name('users.update');
             Route::patch('/pengguna/{user}/status', 'toggleStatus')->name('users.toggle-status');
 
-            Route::get('/pengaturan', 'settings')->name('settings.index');
             Route::get('/log-audit', 'auditLogs')->name('audit-logs.index');
         });
 
         Route::controller(VendorManagementController::class)->group(function (): void {
             Route::get('/vendor', 'index')->name('vendors.index');
             Route::put('/vendor/{vendor}', 'update')->name('vendors.update');
+        });
+
+        Route::controller(MasterSettingController::class)->group(function (): void {
+            Route::get('/pengaturan', 'index')->name('settings.index');
+            Route::post('/pengaturan/kategori', 'storeCategory')->name('settings.categories.store');
+            Route::put('/pengaturan/kategori/{category}', 'updateCategory')->name('settings.categories.update');
+            Route::post('/pengaturan/dokumen', 'storeDocument')->name('settings.documents.store');
+            Route::put('/pengaturan/dokumen/{document}', 'updateDocument')->name('settings.documents.update');
+            Route::post('/pengaturan/aspek', 'storeAspect')->name('settings.aspects.store');
+            Route::put('/pengaturan/aspek/{aspect}', 'updateAspect')->name('settings.aspects.update');
+            Route::put('/pengaturan/parameter', 'updateParameters')->name('settings.parameters.update');
         });
     });

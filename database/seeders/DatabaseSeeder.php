@@ -53,6 +53,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call([
+            MasterDataSeeder::class,
             VendorSeeder::class,
             PackageSeeder::class,
             AnnouncementSeeder::class,
