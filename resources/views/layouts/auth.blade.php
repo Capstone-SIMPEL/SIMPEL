@@ -19,6 +19,8 @@
 <body class="auth-body @yield('body_class')">
     @yield('content')
 
+    @include('partials.toast')
+
     <script src="{{ asset('js/simpel.js') }}" defer></script>
     @stack('scripts')
 </body>

@@ -66,13 +66,6 @@
                 </header>
 
                 <section class="auth-register-card">
-                    @if (session('error'))
-                        <div class="auth-alert auth-alert-error" role="alert">
-                            <span class="auth-alert-icon" aria-hidden="true">!</span>
-                            <div>{{ session('error') }}</div>
-                        </div>
-                    @endif
-
                     @if ($errors->any())
                         <div class="auth-alert auth-alert-error" role="alert">
                             <span class="auth-alert-icon" aria-hidden="true">!</span>
@@ -188,7 +181,9 @@
                                         type="tel"
                                         name="nomor_telepon"
                                         value="{{ old('nomor_telepon') }}"
-                                        placeholder="0812-0000-0140"
+                                        placeholder="081200000140"
+                                        inputmode="numeric"
+                                        data-digits-only
                                         autocomplete="tel"
                                         required
                                         @class(['auth-input', 'is-invalid' => $errors->has('nomor_telepon')])

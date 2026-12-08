@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\SuperAdmin\UserManagementController;
+use App\Http\Controllers\SuperAdmin\VendorManagementController;
 use Illuminate\Support\Facades\Route;
 
 Route::controller(ProcurementController::class)->group(function (): void {
@@ -34,14 +35,19 @@ Route::middleware('auth')->controller(AuthController::class)->group(function ():
 Route::middleware(['auth', 'role:superadmin'])
     ->prefix('superadmin')
     ->name('superadmin.')
-    ->controller(UserManagementController::class)
     ->group(function (): void {
-        Route::get('/pengguna', 'index')->name('users.index');
-        Route::post('/pengguna', 'store')->name('users.store');
-        Route::put('/pengguna/{user}', 'update')->name('users.update');
-        Route::patch('/pengguna/{user}/status', 'toggleStatus')->name('users.toggle-status');
+        Route::controller(UserManagementController::class)->group(function (): void {
+            Route::get('/pengguna', 'index')->name('users.index');
+            Route::post('/pengguna', 'store')->name('users.store');
+            Route::put('/pengguna/{user}', 'update')->name('users.update');
+            Route::patch('/pengguna/{user}/status', 'toggleStatus')->name('users.toggle-status');
 
-        Route::get('/vendor', 'vendors')->name('vendors.index');
-        Route::get('/pengaturan', 'settings')->name('settings.index');
-        Route::get('/log-audit', 'auditLogs')->name('audit-logs.index');
+            Route::get('/pengaturan', 'settings')->name('settings.index');
+            Route::get('/log-audit', 'auditLogs')->name('audit-logs.index');
+        });
+
+        Route::controller(VendorManagementController::class)->group(function (): void {
+            Route::get('/vendor', 'index')->name('vendors.index');
+            Route::put('/vendor/{vendor}', 'update')->name('vendors.update');
+        });
     });

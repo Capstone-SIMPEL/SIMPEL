@@ -16,9 +16,13 @@ return new class extends Migration
             $table->foreignUuid('user_id')->unique()->constrained('users')->cascadeOnDelete();
             $table->string('nama_perusahaan');
             $table->string('bentuk_badan_usaha', 60);
-            $table->string('kategori_usaha', 100)->index();
+            $table->string('kategori_usaha', 120)->index();
+            $table->string('nib', 40)->nullable();
+            $table->string('npwp', 40)->nullable();
+            $table->text('alamat')->nullable();
             $table->string('nama_penanggung_jawab');
             $table->string('nomor_telepon', 30);
+            $table->json('legalitas')->nullable();
             $table->enum('status_verifikasi', [
                 'belum_lengkap',
                 'menunggu_verifikasi',
