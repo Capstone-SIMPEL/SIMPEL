@@ -1,0 +1,1202 @@
+
+/* ==================================================
+   SIMPEL - DASHBOARD VENDOR
+   Fakultas Psikologi Universitas Indonesia
+================================================== */
+
+.vendor-body {
+    --v-navy: #08264d;
+    --v-yellow: #ffd21f;
+    --v-bg: #f3f4f8;
+    --v-white: #ffffff;
+    --v-ink: #172a49;
+    --v-muted: #6b788e;
+    --v-line: #e3e8f0;
+
+    margin: 0;
+    background: var(--v-bg);
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.vendor-body *,
+.vendor-body *::before,
+.vendor-body *::after {
+    box-sizing: border-box;
+}
+
+
+/* ==========================================
+   LAYOUT UTAMA
+========================================== */
+
+.vendor-body .vendor-shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    width: 100%;
+    min-height: 100vh;
+}
+
+.vendor-body .admin-workspace {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+    background: var(--v-bg);
+}
+
+.vendor-body .vendor-main {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 28px 32px;
+}
+
+.vendor-body .admin-breadcrumb {
+    margin-bottom: 12px;
+    color: var(--v-muted);
+    font-size: 12px;
+}
+
+
+/* ==========================================
+   SIDEBAR
+========================================== */
+
+.vendor-body .admin-sidebar {
+    background: var(--v-navy);
+    color: #ffffff;
+}
+
+.vendor-body .admin-sidebar-brand {
+    padding: 22px 20px;
+}
+
+.vendor-body .admin-sidebar-logo {
+    font-size: 28px;
+    font-weight: 800;
+    font-style: italic;
+    color: #ffffff;
+}
+
+.vendor-body .admin-sidebar-sub {
+    color: #b9cce6;
+    font-size: 11px;
+}
+
+.vendor-body .admin-sidebar-section {
+    padding: 8px 20px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #9eb6d7;
+}
+
+.vendor-body .admin-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 12px;
+}
+
+.vendor-body .admin-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 43px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    color: #dce6f7;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.vendor-body .admin-nav-item > svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+}
+
+.vendor-body .admin-nav-item > span {
+    min-width: 0;
+}
+
+.vendor-body .admin-nav-item.active {
+    background: var(--v-yellow);
+    color: var(--v-navy);
+    font-weight: 700;
+}
+
+.vendor-body .admin-nav-item:not(.active):hover {
+    background: rgba(255, 255, 255, .07);
+}
+
+.vendor-body .vendor-nav-disabled {
+    opacity: .60;
+    cursor: not-allowed;
+}
+
+.vendor-body .vendor-nav-disabled small {
+    margin-left: auto;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+.vendor-body .admin-sidebar-footer {
+    padding: 18px 20px;
+    border-top: 1px solid rgba(255,255,255,.12);
+}
+
+.vendor-body .admin-sidebar-link {
+    display: block;
+    margin-bottom: 10px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: #d5dfef;
+    font-size: 12px;
+    text-align: left;
+}
+
+.vendor-body .admin-sidebar-meta {
+    margin-top: 14px;
+    font-size: 10px;
+    color: #9eb6d7;
+    line-height: 1.6;
+}
+
+
+/* ==========================================
+   TOPBAR DAN PROFIL
+========================================== */
+
+.vendor-body .admin-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 65px;
+    padding: 12px 28px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--v-line);
+}
+
+.vendor-body .admin-topbar-left,
+.vendor-body .admin-topbar-right {
+    min-width: 0;
+}
+
+.vendor-body .admin-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.vendor-body .admin-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    background: var(--v-navy);
+    color: #ffffff;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.vendor-body .admin-profile-meta {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.vendor-notification-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    color: var(--v-navy);
+}
+
+.vendor-notification-link svg {
+    width: 18px !important;
+    height: 18px !important;
+}
+
+
+/* ==========================================
+   HEADER DASHBOARD
+========================================== */
+
+.vendor-body .vendor-page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.vendor-page-head > div {
+    min-width: 0;
+}
+
+.vendor-body .vendor-page-head h1 {
+    margin: 0 0 5px;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--v-navy);
+}
+
+.vendor-body .vendor-page-head p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--v-muted);
+}
+
+.vendor-primary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 10px 18px;
+    border-radius: 7px;
+    background: var(--v-yellow);
+    color: var(--v-navy);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+
+/* ==========================================
+   INFORMASI STATUS VENDOR
+========================================== */
+
+.vendor-body .vendor-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 15px 17px;
+    margin-bottom: 20px;
+    background: #fff8dc;
+    border: 1px solid #f4e3a1;
+    border-radius: 9px;
+}
+
+.vendor-alert > svg,
+.vendor-info-note > svg {
+    display: block;
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px;
+    max-width: 18px;
+    flex: 0 0 18px;
+    margin-top: 2px;
+    color: var(--v-navy);
+}
+
+.vendor-alert > div,
+.vendor-info-note > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.vendor-alert strong {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 13px;
+    color: var(--v-ink);
+}
+
+.vendor-alert p {
+    margin: 0;
+    color: var(--v-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.vendor-body .vendor-alert-success {
+    background: #eaf8ef;
+    border-color: #cfe9d8;
+}
+
+
+/* ==========================================
+   EMPAT KARTU STATISTIK
+========================================== */
+
+.vendor-body .vendor-stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.vendor-body .vendor-stat-card {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    min-height: 125px;
+    padding: 18px;
+
+    background: #ffffff;
+    border: 1px solid var(--v-line);
+    border-radius: 12px;
+    box-shadow: 0 2px 7px rgba(8,38,77,.035);
+}
+
+.vendor-stat-accent {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 4px;
+    height: 15px;
+    background: var(--v-yellow);
+    border-radius: 4px;
+}
+
+.vendor-body .vendor-stat-card p {
+    margin: 0 12px 9px 0;
+    font-size: 12px;
+    color: var(--v-muted);
+}
+
+.vendor-body .vendor-stat-card strong {
+    display: block;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--v-navy);
+    line-height: 1.2;
+}
+
+.vendor-body .vendor-stat-card small {
+    display: block;
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--v-muted);
+}
+
+
+/* ==========================================
+   KARTU KONTEN
+========================================== */
+
+.vendor-body .vendor-card {
+    width: 100%;
+    min-width: 0;
+    padding: 20px;
+
+    background: #ffffff;
+    border: 1px solid var(--v-line);
+    border-radius: 12px;
+    box-shadow: 0 2px 7px rgba(8,38,77,.035);
+}
+
+.vendor-main > .vendor-card {
+    margin-bottom: 20px;
+}
+
+.vendor-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 17px;
+}
+
+.vendor-body .vendor-card-heading h2 {
+    margin: 0 0 5px;
+    color: var(--v-navy);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.vendor-body .vendor-card-heading p {
+    margin: 0;
+    color: var(--v-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* ==========================================
+   TABEL KEIKUTSERTAAN AKTIF
+========================================== */
+
+.vendor-table-wrap {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.vendor-body .vendor-table {
+    width: 100%;
+    min-width: 650px;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.vendor-table th:nth-child(1) {
+    width: 34%;
+}
+
+.vendor-table th:nth-child(2) {
+    width: 30%;
+}
+
+.vendor-table th:nth-child(3) {
+    width: 21%;
+}
+
+.vendor-table th:nth-child(4) {
+    width: 15%;
+}
+
+.vendor-body .vendor-table thead th {
+    padding: 12px;
+    background: #f5f7fa;
+    color: var(--v-muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.vendor-table thead th:first-child {
+    border-radius: 6px 0 0 6px;
+}
+
+.vendor-table thead th:last-child {
+    border-radius: 0 6px 6px 0;
+}
+
+.vendor-body .vendor-table tbody td {
+    padding: 13px 12px;
+    border-bottom: 1px solid var(--v-line);
+    font-size: 12px;
+    color: var(--v-ink);
+    text-align: left;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.vendor-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.vendor-body .vendor-table th:nth-child(4),
+.vendor-body .vendor-table td:nth-child(4) {
+    text-align: center;
+}
+
+.vendor-table td:first-child strong,
+.vendor-table td:first-child span,
+.vendor-table td:nth-child(3) span {
+    display: block;
+}
+
+.vendor-table td:first-child span {
+    color: var(--v-muted);
+    font-size: 11px;
+}
+
+.vendor-body .vendor-table td.vendor-empty-state {
+    padding: 38px 15px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--v-muted);
+}
+
+
+/* ==========================================
+   STATUS PENGADAAN
+========================================== */
+
+/* Tahap di atas, label status di bawah. */
+.vendor-body .vendor-table .vendor-stage-cell {
+    vertical-align: middle;
+}
+
+.vendor-body .vendor-table .vendor-stage-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.vendor-body .vendor-table .vendor-stage-name {
+    display: block;
+    margin: 0;
+    color: var(--v-navy);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.vendor-body .vendor-table .vendor-status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background-color: #edf1f6;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: normal;
+    text-align: left;
+}
+
+.vendor-body .vendor-table .vendor-status-pill::before {
+    content: "";
+    display: block;
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+}
+
+.vendor-body .vendor-table .vendor-status-pill.vendor-status-green {
+    background-color: #dcf5e6;
+    color: #177a43;
+}
+
+.vendor-body .vendor-table .vendor-status-pill.vendor-status-yellow {
+    background-color: #fdf1c4;
+    color: #8a6200;
+}
+
+.vendor-body .vendor-table .vendor-status-pill.vendor-status-blue {
+    background-color: #e5edff;
+    color: #2452a2;
+}
+
+
+
+/* ==========================================
+   KOTAK MASUK DAN NOTIFIKASI VENDOR
+========================================== */
+
+.vendor-body .vendor-inbox-card {
+    min-width: 0;
+}
+
+.vendor-body .vendor-inbox-list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+/* Baris notifikasi */
+
+.vendor-body .vendor-inbox-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--v-line);
+}
+
+.vendor-body .vendor-inbox-item:first-child {
+    padding-top: 5px;
+}
+
+.vendor-body .vendor-inbox-item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+/* Kotak ikon notifikasi */
+
+.vendor-body .vendor-inbox-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    max-width: 36px;
+
+    flex: 0 0 36px;
+    border-radius: 8px;
+
+    background: #e5edff;
+    color: #2452a2;
+}
+
+/* Mengatur ukuran SVG agar tidak membesar */
+
+.vendor-body .vendor-inbox-icon svg {
+    display: block;
+
+    width: 18px !important;
+    height: 18px !important;
+
+    min-width: 18px !important;
+    min-height: 18px !important;
+
+    max-width: 18px !important;
+    max-height: 18px !important;
+
+    flex-shrink: 0;
+}
+
+/* Warna berdasarkan jenis notifikasi */
+
+.vendor-body .vendor-inbox-icon.is-success {
+    background: #dcf5e6;
+    color: #177a43;
+}
+
+.vendor-body .vendor-inbox-icon.is-warning {
+    background: #fff3cd;
+    color: #946200;
+}
+
+.vendor-body .vendor-inbox-icon.is-info {
+    background: #e5edff;
+    color: #2452a2;
+}
+
+.vendor-body .vendor-inbox-icon.is-error {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Isi notifikasi */
+
+.vendor-body .vendor-inbox-content {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.vendor-body .vendor-inbox-content strong {
+    display: block;
+    margin: 0 0 5px;
+    color: var(--v-navy);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.vendor-body .vendor-inbox-content p {
+    margin: 0 0 7px;
+    color: var(--v-muted);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.vendor-body .vendor-inbox-content small {
+    display: block;
+    color: #8b96a7;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+/* Indikator belum dibaca */
+
+.vendor-body .vendor-inbox-unread {
+    display: block;
+    width: 7px;
+    height: 7px;
+    min-width: 7px;
+    flex-shrink: 0;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: #2452a2;
+}
+
+/* Kondisi kotak masuk kosong */
+
+.vendor-body .vendor-inbox-empty {
+    padding: 15px 0;
+    color: var(--v-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.vendor-body .vendor-inbox-empty p {
+    margin: 0;
+}
+
+/* Responsive mobile */
+
+@media (max-width: 768px) {
+
+    .vendor-body .vendor-inbox-item {
+        gap: 9px;
+        padding: 12px 0;
+    }
+
+    .vendor-body .vendor-inbox-icon {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        max-width: 32px;
+        flex: 0 0 32px;
+    }
+
+    .vendor-body .vendor-inbox-content strong {
+        font-size: 11px;
+    }
+
+    .vendor-body .vendor-inbox-content p {
+        font-size: 10px;
+    }
+
+}
+
+/* ==========================================
+   CHECKLIST
+========================================== */
+
+.vendor-checklist {
+    display: grid;
+    gap: 0;
+    margin: 0 0 15px;
+    padding: 0;
+    list-style: none;
+}
+
+.vendor-checklist li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 12px;
+}
+
+.vendor-check-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid #d5dce7;
+    border-radius: 50%;
+}
+
+.vendor-check-icon.is-complete {
+    background: #e8f7ed;
+    color: #177a43;
+    border-color: #b7e0c6;
+}
+
+.vendor-check-icon svg {
+    width: 12px;
+    height: 12px;
+}
+
+.vendor-check-icon > span {
+    width: 5px;
+    height: 5px;
+    background: #a8b2c1;
+    border-radius: 50%;
+}
+
+.vendor-checklist li strong {
+    font-size: 10px;
+    color: var(--v-muted);
+}
+
+
+/* ==========================================
+   TOMBOL
+========================================== */
+
+.vendor-outline-action,
+.vendor-small-link,
+.vendor-row-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 8px 12px;
+    background: #ffffff;
+    border: 1px solid #d8dfe9;
+    border-radius: 7px;
+    color: var(--v-navy);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.vendor-row-action {
+    width: 112px;
+    max-width: 100%;
+}
+
+.vendor-outline-action:hover,
+.vendor-small-link:hover,
+.vendor-row-action:hover {
+    background: #f5f7fc;
+}
+
+/* Tombol Lihat Semua Dashboard */
+
+.vendor-body .vendor-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.vendor-body .vendor-small-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 30px;
+    padding: 6px 12px;
+    flex-shrink: 0;
+
+    background: #ffffff;
+    color: #0b2a5b;
+
+    border: 1px solid #dce2eb;
+    border-radius: 6px;
+
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    transition: background .2s ease;
+}
+
+.vendor-body .vendor-small-link:hover {
+    background: #f0f4fa;
+    border-color: #b8c6da;
+}
+
+@media (max-width: 768px) {
+    .vendor-body .vendor-small-link {
+        min-height: 30px;
+        padding: 6px 10px;
+        font-size: 10px;
+    }
+}
+
+/* ==========================================
+   INFORMASI PENTING
+========================================== */
+
+.vendor-body .vendor-info-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 16px;
+    border-radius: 9px;
+    background: #e9f0fc;
+}
+
+.vendor-info-note strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--v-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.vendor-info-note p {
+    margin: 0;
+    color: var(--v-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+.vendor-body .admin-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    padding: 18px 32px;
+    margin-top: auto;
+    color: var(--v-muted);
+    font-size: 10px;
+}
+
+
+/* ==========================================
+   RESPONSIVE TABLET
+========================================== */
+
+@media (max-width: 1024px) {
+
+    .vendor-body .vendor-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vendor-body .vendor-main {
+        padding: 22px;
+    }
+
+    .vendor-body .vendor-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .vendor-body .vendor-bottom-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* ==========================================
+   RESPONSIVE MOBILE
+========================================== */
+
+@media (max-width: 768px) {
+
+    .vendor-body .vendor-main {
+        padding: 16px;
+    }
+
+    .vendor-body .admin-topbar {
+        padding: 12px 15px;
+    }
+
+    .vendor-body .vendor-page-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .vendor-body .vendor-page-head h1 {
+        font-size: 23px;
+    }
+
+    .vendor-primary-action {
+        width: 100%;
+    }
+
+    .vendor-body .vendor-alert {
+        padding: 13px;
+    }
+
+    .vendor-body .vendor-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .vendor-body .vendor-stat-card {
+        padding: 14px;
+        min-height: 115px;
+    }
+
+    .vendor-body .vendor-stat-card strong {
+        font-size: 25px;
+    }
+
+    .vendor-body .vendor-stat-card p {
+        font-size: 11px;
+    }
+
+    .vendor-body .vendor-stat-card small {
+        font-size: 10px;
+    }
+
+    .vendor-body .vendor-card {
+        padding: 16px;
+    }
+
+    .vendor-body .vendor-card-heading h2 {
+        font-size: 15px;
+    }
+
+    .vendor-table-wrap {
+        overflow-x: auto;
+    }
+
+    .vendor-body .vendor-bottom-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .vendor-body .admin-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 15px 16px;
+    }
+}
+
+
+/* ==========================================
+   RESPONSIVE HP KECIL
+========================================== */
+
+@media (max-width: 480px) {
+
+    .vendor-body .vendor-main {
+        padding: 12px;
+    }
+
+    .vendor-body .admin-topbar-org {
+        display: none;
+    }
+
+    .vendor-body .vendor-stats-grid {
+        gap: 9px;
+    }
+
+    .vendor-body .vendor-stat-card {
+        padding: 12px;
+    }
+
+    .vendor-body .vendor-stat-card strong {
+        font-size: 23px;
+    }
+
+    .vendor-body .vendor-card {
+        padding: 14px;
+    }
+
+    .vendor-card-heading {
+        flex-wrap: wrap;
+    }
+}
+/* Menyembunyikan label Segera pada sidebar */
+
+.vendor-body .vendor-nav-disabled small {
+    display: none;
+}
+
+
+/* ==========================================
+   LAYOUT BAGIAN BAWAH DASHBOARD VENDOR
+========================================== */
+
+.vendor-body .vendor-bottom-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Kolom kiri */
+
+.vendor-body .vendor-bottom-left {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    min-width: 0;
+    grid-column: 1;
+}
+
+/* Kartu Perlu Diselesaikan */
+
+.vendor-body .vendor-checklist-card {
+    width: 100%;
+    min-width: 0;
+    min-height: 180px;
+}
+
+/* Kartu Kotak Masuk */
+
+.vendor-body .vendor-inbox-card {
+    width: 100%;
+    min-width: 0;
+    min-height: 180px;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    margin: 0;
+}
+
+/* Informasi penting */
+
+.vendor-body .vendor-bottom-left .vendor-info-note {
+    width: 100%;
+    margin: 0;
+}
+
+/* Teks Perlu Diselesaikan */
+
+.vendor-body .vendor-task-title {
+    margin: 14px 0 9px;
+    color: var(--v-ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vendor-body .vendor-task-description {
+    margin: 0 0 18px;
+    color: var(--v-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.vendor-body .vendor-updated-note {
+    margin: 17px 0 0;
+    color: var(--v-muted);
+    font-size: 11px;
+}
+
+/* ==========================================
+   RESPONSIVE TABLET DAN MOBILE
+========================================== */
+
+@media (max-width: 1024px) {
+
+    .vendor-body .vendor-bottom-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .vendor-body .vendor-bottom-left {
+        grid-column: 1;
+        grid-row: 1;
+        gap: 16px;
+    }
+
+    .vendor-body .vendor-inbox-card {
+        grid-column: 1;
+        grid-row: 2;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .vendor-body .vendor-bottom-grid {
+        gap: 12px;
+    }
+
+    .vendor-body .vendor-bottom-left {
+        gap: 12px;
+    }
+}

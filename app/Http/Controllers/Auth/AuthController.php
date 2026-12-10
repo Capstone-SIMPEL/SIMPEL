@@ -27,6 +27,8 @@ class AuthController extends Controller
      */
     public const REDIRECT_AFTER_AUTH = 'procurement.index';
 
+    public const REDIRECT_AFTER_VENDOR_AUTH = 'vendor.dashboard';
+
     public const PENDING_SESSION_KEY = 'pending_vendor_registration';
 
     public const MAX_VERIFICATION_ATTEMPTS = 3;
@@ -50,7 +52,7 @@ class AuthController extends Controller
         $user = $request->user();
         $targetRoute = $user->isSuperadmin()
             ? 'superadmin.users.index'
-            : self::REDIRECT_AFTER_AUTH;
+            : ($user->isVendor() ? self::REDIRECT_AFTER_VENDOR_AUTH : self::REDIRECT_AFTER_AUTH);
 
         return redirect()
             ->intended(route($targetRoute))
@@ -312,7 +314,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->route(self::REDIRECT_AFTER_AUTH)
+            ->route(self::REDIRECT_AFTER_VENDOR_AUTH)
             ->with('status', "Verifikasi email berhasil! Akun vendor {$pending['nama_perusahaan']} berhasil dibuat.");
     }
 

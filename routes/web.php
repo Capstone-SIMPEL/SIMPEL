@@ -6,7 +6,9 @@ use App\Http\Controllers\SuperAdmin\AuditLogController;
 use App\Http\Controllers\SuperAdmin\MasterSettingController;
 use App\Http\Controllers\SuperAdmin\UserManagementController;
 use App\Http\Controllers\SuperAdmin\VendorManagementController;
+use App\Http\Controllers\Vendor\VendorDashboardController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Vendor\ParticipationController;
 
 Route::controller(ProcurementController::class)->group(function (): void {
     Route::get('/', 'index')->name('procurement.index');
@@ -33,6 +35,14 @@ Route::middleware('guest')->controller(AuthController::class)->group(function ()
 Route::middleware('auth')->controller(AuthController::class)->group(function (): void {
     Route::post('/logout', 'logout')->name('logout');
 });
+
+Route::middleware(['auth', 'role:vendor'])
+    ->prefix('vendor')
+    ->name('vendor.')
+    ->controller(VendorDashboardController::class)
+    ->group(function (): void {
+        Route::get('/dashboard', 'index')->name('dashboard');
+    });
 
 Route::middleware(['auth', 'role:superadmin'])
     ->prefix('superadmin')
@@ -65,4 +75,17 @@ Route::middleware(['auth', 'role:superadmin'])
             Route::put('/pengaturan/aspek/{aspect}', 'updateAspect')->name('settings.aspects.update');
             Route::put('/pengaturan/parameter', 'updateParameters')->name('settings.parameters.update');
         });
+    });
+
+    Route::middleware(['auth', 'role:vendor'])
+    ->prefix('vendor')
+    ->name('vendor.')
+    ->controller(ParticipationController::class)
+    ->group(function (): void {
+
+        Route::post(
+            '/paket/{package}/ikuti',
+            'store'
+        )->name('participations.store');
+
     });
