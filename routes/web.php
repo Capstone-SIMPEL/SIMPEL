@@ -1,13 +1,202 @@
 <?php
 
 use App\Http\Controllers\ProcurementController;
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\SuperAdmin\AuditLogController;
+use App\Http\Controllers\SuperAdmin\MasterSettingController;
+use App\Http\Controllers\SuperAdmin\UserManagementController;
+use App\Http\Controllers\SuperAdmin\VendorManagementController;
+use App\Http\Controllers\Vendor\VendorDashboardController;
+use App\Http\Controllers\Vendor\ParticipationController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [ProcurementController::class, 'index'])->name('procurement.index');
-Route::get('/paket/{package:kode}', [ProcurementController::class, 'show'])->name('procurement.show');
+/*
+|--------------------------------------------------------------------------
+| PUBLIC ROUTES
+|--------------------------------------------------------------------------
+*/
 
-// Placeholder: ganti dengan route autentikasi/vendor Anda (mis. Breeze/Fortify)
-Route::get('/panduan-vendor', fn () => 'Panduan vendor')->name('guide');
-Route::get('/masuk', fn () => 'Halaman masuk')->name('login');
-Route::get('/daftar-vendor', fn () => 'Halaman pendaftaran vendor')->name('vendor.register');
-Route::get('/pengumuman', fn () => 'Daftar pengumuman')->name('announcements');
+Route::controller(ProcurementController::class)->group(function (): void {
+
+    Route::get('/', 'index')->name('procurement.index');
+
+    Route::get('/paket/{package:kode}', 'show')
+        ->name('procurement.show');
+
+    Route::get('/pengumuman', 'announcements')
+        ->name('announcements');
+
+    Route::get('/panduan-vendor', 'guide')
+        ->name('guide');
+
+});
+
+/*
+|--------------------------------------------------------------------------
+| GUEST / AUTHENTICATION ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('guest')
+    ->controller(AuthController::class)
+    ->group(function (): void {
+
+        Route::get('/login', 'showLogin')
+            ->name('login');
+
+        Route::post('/login', 'login')
+            ->name('login.attempt');
+
+        Route::get('/login/sso-ui', 'ssoPlaceholder')
+            ->name('auth.sso');
+
+        Route::get('/forgot-password', 'forgotPasswordPlaceholder')
+            ->name('password.request');
+
+        Route::get('/register', 'showRegister')
+            ->name('vendor.register');
+
+        Route::post('/register', 'register')
+            ->name('vendor.register.store');
+
+        Route::get('/register/verifikasi', 'showVerification')
+            ->name('vendor.register.verify');
+
+        Route::post('/register/verifikasi/cek-otp', 'checkOtp')
+            ->name('vendor.register.check-otp');
+
+        Route::post('/register/verifikasi', 'verifyRegistration')
+            ->name('vendor.register.verify.submit');
+
+        Route::post('/register/verifikasi/kirim-ulang', 'resendVerificationOtp')
+            ->name('vendor.register.resend');
+
+        Route::post('/register/verifikasi/batal', 'cancelRegistration')
+            ->name('vendor.register.cancel');
+
+    });
+
+/*
+|--------------------------------------------------------------------------
+| AUTHENTICATED ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth')
+    ->controller(AuthController::class)
+    ->group(function (): void {
+
+        Route::post('/logout', 'logout')
+            ->name('logout');
+
+    });
+
+/*
+|--------------------------------------------------------------------------
+| VENDOR ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'role:vendor'])
+    ->prefix('vendor')
+    ->name('vendor.')
+    ->group(function (): void {
+
+        // Vendor Dashboard
+        Route::controller(VendorDashboardController::class)->group(function (): void {
+
+            Route::get('/dashboard', 'index')
+                ->name('dashboard');
+
+        });
+
+        // Vendor Participation
+        Route::controller(ParticipationController::class)->group(function (): void {
+
+            Route::post('/paket/{package}/ikuti', 'store')
+                ->name('participations.store');
+
+        });
+
+    });
+
+/*
+|--------------------------------------------------------------------------
+| SUPERADMIN ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'role:superadmin'])
+    ->prefix('superadmin')
+    ->name('superadmin.')
+    ->group(function (): void {
+
+        // User Management
+        Route::controller(UserManagementController::class)->group(function (): void {
+
+            Route::get('/pengguna', 'index')
+                ->name('users.index');
+
+            Route::post('/pengguna', 'store')
+                ->name('users.store');
+
+            Route::put('/pengguna/{user}', 'update')
+                ->name('users.update');
+
+            Route::patch('/pengguna/{user}/status', 'toggleStatus')
+                ->name('users.toggle-status');
+
+        });
+
+        // Audit Log
+        Route::controller(AuditLogController::class)->group(function (): void {
+
+            Route::get('/log-audit', 'index')
+                ->name('audit-logs.index');
+
+            Route::get('/log-audit/ekspor', 'export')
+                ->name('audit-logs.export');
+
+        });
+
+        // Vendor Management
+        Route::controller(VendorManagementController::class)->group(function (): void {
+
+            Route::get('/vendor', 'index')
+                ->name('vendors.index');
+
+            Route::put('/vendor/{vendor}', 'update')
+                ->name('vendors.update');
+
+        });
+
+        // Master Settings
+        Route::controller(MasterSettingController::class)->group(function (): void {
+
+            Route::get('/pengaturan', 'index')
+                ->name('settings.index');
+
+            Route::post('/pengaturan/kategori', 'storeCategory')
+                ->name('settings.categories.store');
+
+            Route::put('/pengaturan/kategori/{category}', 'updateCategory')
+                ->name('settings.categories.update');
+
+            Route::post('/pengaturan/dokumen', 'storeDocument')
+                ->name('settings.documents.store');
+
+            Route::put('/pengaturan/dokumen/{document}', 'updateDocument')
+                ->name('settings.documents.update');
+
+            Route::post('/pengaturan/aspek', 'storeAspect')
+                ->name('settings.aspects.store');
+
+            Route::put('/pengaturan/aspek/{aspect}', 'updateAspect')
+                ->name('settings.aspects.update');
+
+            Route::put('/pengaturan/parameter', 'updateParameters')
+                ->name('settings.parameters.update');
+
+        });
+
+    });
