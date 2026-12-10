@@ -130,7 +130,7 @@ class VendorDashboardController extends Controller
         // MENGIRIM DATA KE DASHBOARD
         // ==========================================
 
-        return view('vendor.dashboard', [
+        return view('Vendor.dashboard', [
 
             'vendor' => $vendor,
 
