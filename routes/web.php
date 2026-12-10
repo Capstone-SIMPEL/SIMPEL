@@ -1,14 +1,18 @@
 <?php
 
-use App\Http\Controllers\ProcurementController;
+use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\ProcurementController;
+
+use App\Http\Controllers\Vendor\VendorDashboardController;
+use App\Http\Controllers\Vendor\ParticipationController;
+
 use App\Http\Controllers\SuperAdmin\AuditLogController;
 use App\Http\Controllers\SuperAdmin\MasterSettingController;
 use App\Http\Controllers\SuperAdmin\UserManagementController;
 use App\Http\Controllers\SuperAdmin\VendorManagementController;
-use App\Http\Controllers\Vendor\VendorDashboardController;
-use App\Http\Controllers\Vendor\ParticipationController;
-use Illuminate\Support\Facades\Route;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -18,7 +22,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::controller(ProcurementController::class)->group(function (): void {
 
-    Route::get('/', 'index')->name('procurement.index');
+    Route::get('/', 'index')
+        ->name('procurement.index');
 
     Route::get('/paket/{package:kode}', 'show')
         ->name('procurement.show');
@@ -30,6 +35,7 @@ Route::controller(ProcurementController::class)->group(function (): void {
         ->name('guide');
 
 });
+
 
 /*
 |--------------------------------------------------------------------------
@@ -76,6 +82,7 @@ Route::middleware('guest')
 
     });
 
+
 /*
 |--------------------------------------------------------------------------
 | AUTHENTICATED ROUTES
@@ -90,6 +97,7 @@ Route::middleware('auth')
             ->name('logout');
 
     });
+
 
 /*
 |--------------------------------------------------------------------------
@@ -119,6 +127,7 @@ Route::middleware(['auth', 'role:vendor'])
         });
 
     });
+
 
 /*
 |--------------------------------------------------------------------------
