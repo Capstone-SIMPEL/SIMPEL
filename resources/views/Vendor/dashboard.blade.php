@@ -573,28 +573,18 @@
 
         </section>
 
-        
         {{-- INFORMASI PENTING --}}
 
         <div class="vendor-info-note">
 
             <svg viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                aria-hidden="true">
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 aria-hidden="true">
 
                 <circle cx="12" cy="12" r="9"/>
-
-                <path d="M12 11v5"/>
-
-                <circle cx="12" cy="8"
-                        r="1.1"
-                        fill="currentColor"
-                        stroke="none"/>
+                <path d="M12 11v5M12 8h.01"/>
 
             </svg>
 
@@ -613,7 +603,7 @@
 
         </div>
 
-        </div>
+    </div>
 
     {{-- KOLOM KANAN: KOTAK MASUK --}}
 
