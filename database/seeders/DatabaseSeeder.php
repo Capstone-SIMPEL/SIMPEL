@@ -57,6 +57,8 @@ class DatabaseSeeder extends Seeder
             VendorSeeder::class,
             PackageSeeder::class,
             AnnouncementSeeder::class,
+            ParticipationSeeder::class,
+            VendorNotificationSeeder::class,
             AuditLogSeeder::class,
         ]);
     }
