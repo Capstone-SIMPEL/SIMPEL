@@ -10,6 +10,7 @@ use App\Http\Controllers\Vendor\LegalDocumentController;
 use App\Http\Controllers\Vendor\ParticipationController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
 
+use App\Http\Controllers\Pbj\PackageManagementController;
 use App\Http\Controllers\SuperAdmin\AuditLogController;
 use App\Http\Controllers\SuperAdmin\MasterSettingController;
 use App\Http\Controllers\SuperAdmin\UserManagementController;
@@ -167,6 +168,32 @@ Route::middleware(['auth', 'role:vendor'])
 
     });
 
+/*
+|--------------------------------------------------------------------------
+| ADMIN PBJ ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'role:admin_pbj'])
+    ->prefix('pbj')
+    ->name('pbj.')
+    ->group(function (): void {
+        Route::get('/kelola-paket', [PackageManagementController::class, 'index'])
+            ->name('packages.index');
+
+        Route::get('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'editScheduleRequirements'])
+            ->name('packages.schedule-requirements');
+
+        Route::put('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'updateScheduleRequirements'])
+            ->name('packages.schedule-requirements.update');
+
+        Route::get('/kelola-paket/{package}/hps', [PackageManagementController::class, 'editHps'])
+            ->name('packages.hps');
+
+        Route::put('/kelola-paket/{package}/hps', [PackageManagementController::class, 'updateHps'])
+            ->name('packages.hps.update');
+    });
+
 
 /*
 |--------------------------------------------------------------------------
@@ -247,4 +274,30 @@ Route::middleware(['auth', 'role:superadmin'])
 
         });
 
+    });
+
+/*
+|--------------------------------------------------------------------------
+| ADMIN PBJ ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'role:admin_pbj'])
+    ->prefix('pbj')
+    ->name('pbj.')
+    ->group(function (): void {
+        Route::get('/kelola-paket', [PackageManagementController::class, 'index'])
+            ->name('packages.index');
+
+        Route::get('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'editScheduleRequirements'])
+            ->name('packages.schedule-requirements');
+
+        Route::put('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'updateScheduleRequirements'])
+            ->name('packages.schedule-requirements.update');
+
+        Route::get('/kelola-paket/{package}/hps', [PackageManagementController::class, 'editHps'])
+            ->name('packages.hps');
+
+        Route::put('/kelola-paket/{package}/hps', [PackageManagementController::class, 'updateHps'])
+            ->name('packages.hps.update');
     });
