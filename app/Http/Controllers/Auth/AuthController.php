@@ -50,9 +50,12 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = $request->user();
-        $targetRoute = $user->isSuperadmin()
-            ? 'superadmin.users.index'
-            : ($user->isVendor() ? self::REDIRECT_AFTER_VENDOR_AUTH : self::REDIRECT_AFTER_AUTH);
+        $targetRoute = match (true) {
+            $user->isSuperadmin() => 'superadmin.users.index',
+            $user->isAdminPbj() => 'pbj.packages.index',
+            $user->isVendor() => self::REDIRECT_AFTER_VENDOR_AUTH,
+            default => self::REDIRECT_AFTER_AUTH,
+        };
 
         return redirect()
             ->intended(route($targetRoute))
