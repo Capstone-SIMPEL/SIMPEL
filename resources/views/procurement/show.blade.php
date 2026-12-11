@@ -155,10 +155,59 @@
             <section class="card">
                 <h3>Ikuti pengadaan</h3>
                 @auth
-                    <p class="card-body-text">
-                        Anda masuk sebagai <strong>{{ auth()->user()->display_name }}</strong>.
-                        Pastikan profil dan dokumen legalitas perusahaan sudah lengkap sebelum mendaftar pada paket ini.
-                    </p>
+                    @if (auth()->user()->isVendor())
+                        @php
+                            $canJoin = $package->tahap === \App\Models\Package::TAHAP_PENDAFTARAN
+                                && (! $package->batas_administrasi || ! $package->batas_administrasi->isPast());
+                        @endphp
+
+                        @if ($vendorParticipation)
+                            <p class="card-body-text">
+                                Perusahaan Anda sudah terdaftar pada paket ini dengan status
+                                <strong>{{ $vendorParticipation->status_label }}</strong>.
+                            </p>
+                            <div class="side-actions">
+                                <a href="{{ route('vendor.dashboard') }}#active-participations" class="btn btn-yellow btn-block">
+                                    Lihat di Pengadaan saya
+                                </a>
+                            </div>
+                        @elseif ($canJoin)
+                            <p class="card-body-text">
+                                Anda masuk sebagai <strong>{{ auth()->user()->display_name }}</strong>.
+                                Pastikan profil dan dokumen legalitas perusahaan sudah lengkap sebelum mendaftar pada paket ini.
+                            </p>
+                            <div class="side-actions">
+                                <form method="POST" action="{{ route('vendor.participations.store', $package) }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn-yellow btn-block">
+                                        Ikuti pengadaan ini
+                                    </button>
+                                </form>
+                                <a href="{{ route('vendor.dashboard') }}" class="btn btn-outline btn-block">
+                                    Kembali ke Dashboard Vendor
+                                </a>
+                            </div>
+                        @else
+                            <p class="card-body-text">
+                                @if ($package->tahap !== \App\Models\Package::TAHAP_PENDAFTARAN)
+                                    Pendaftaran untuk paket ini sedang ditutup karena paket berada pada tahap
+                                    <strong>{{ strtolower($package->tahap_label) }}</strong>.
+                                @else
+                                    Batas waktu pendaftaran paket ini telah berakhir.
+                                @endif
+                            </p>
+                            <div class="side-actions">
+                                <a href="{{ route('vendor.dashboard') }}" class="btn btn-outline btn-block">
+                                    Kembali ke Dashboard Vendor
+                                </a>
+                            </div>
+                        @endif
+                    @else
+                        <p class="card-body-text">
+                            Anda masuk sebagai <strong>{{ auth()->user()->display_name }}</strong>.
+                            Pendaftaran paket hanya tersedia untuk akun vendor.
+                        </p>
+                    @endif
                 @else
                     <p class="card-body-text">
                         Masuk ke akun vendor untuk mengunduh dokumen paket dan mendaftarkan keikutsertaan.

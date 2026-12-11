@@ -110,18 +110,24 @@ Route::middleware(['auth', 'role:vendor'])
     ->name('vendor.')
     ->group(function (): void {
 
-        // Vendor Dashboard
+        // Vendor Dashboard & Notifications
         Route::controller(VendorDashboardController::class)->group(function (): void {
 
             Route::get('/dashboard', 'index')
                 ->name('dashboard');
+
+            Route::post('/notifikasi/{notification}/baca', 'markNotificationRead')
+                ->name('notifications.read');
+
+            Route::post('/notifikasi/baca-semua', 'markAllNotificationsRead')
+                ->name('notifications.read-all');
 
         });
 
         // Vendor Participation
         Route::controller(ParticipationController::class)->group(function (): void {
 
-            Route::post('/paket/{package}/ikuti', 'store')
+            Route::post('/paket/{package:kode}/ikuti', 'store')
                 ->name('participations.store');
 
         });

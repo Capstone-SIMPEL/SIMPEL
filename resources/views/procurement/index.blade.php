@@ -215,19 +215,63 @@
         <section class="card vendor-card">
             <h3>Sebelum mengikuti pengadaan</h3>
 
-            <p class="card-body-text">
-                Daftarkan akun, lengkapi data perusahaan dan legalitas, lalu unggah dokumen
-                sesuai persyaratan setiap paket.
-            </p>
-            <p class="muted-sm">
-                Registrasi akun tidak menyatakan kelulusan administrasi.
-            </p>
+            @auth
+                @if (auth()->user()->isVendor())
+                    <p class="card-body-text">
+                        Pastikan data perusahaan dan dokumen legalitas Anda sudah lengkap, lalu pilih paket
+                        yang sedang dibuka untuk mendaftarkan keikutsertaan.
+                    </p>
+                    <p class="muted-sm">
+                        Kelola keikutsertaan aktif dan pantau notifikasi Anda melalui Dashboard Vendor.
+                    </p>
 
-            <div class="card-footer-action">
-                <a href="{{ route('vendor.register') }}" class="btn btn-yellow btn-sm">
-                    Daftar sebagai vendor
-                </a>
-            </div>
+                    <div class="card-footer-action">
+                        <a href="{{ route('vendor.dashboard') }}" class="btn btn-yellow btn-sm">
+                            Buka Dashboard Vendor
+                        </a>
+                    </div>
+                @elseif (auth()->user()->isSuperadmin())
+                    <p class="card-body-text">
+                        Halaman ini menampilkan katalog pengadaan publik Fakultas Psikologi Universitas Indonesia.
+                    </p>
+                    <p class="muted-sm">
+                        Kelola akun, data vendor, master data, dan log audit melalui Ruang Super Admin.
+                    </p>
+
+                    <div class="card-footer-action">
+                        <a href="{{ route('superadmin.users.index') }}" class="btn btn-yellow btn-sm">
+                            Buka Ruang Super Admin
+                        </a>
+                    </div>
+                @else
+                    <p class="card-body-text">
+                        Halaman ini menampilkan katalog pengadaan publik beserta jadwal dan persyaratan setiap paket.
+                    </p>
+                    <p class="muted-sm">
+                        Lihat alur dan ketentuan keikutsertaan penyedia pada halaman panduan vendor.
+                    </p>
+
+                    <div class="card-footer-action">
+                        <a href="{{ route('guide') }}" class="btn btn-outline btn-sm">
+                            Lihat panduan vendor
+                        </a>
+                    </div>
+                @endif
+            @else
+                <p class="card-body-text">
+                    Daftarkan akun, lengkapi data perusahaan dan legalitas, lalu unggah dokumen
+                    sesuai persyaratan setiap paket.
+                </p>
+                <p class="muted-sm">
+                    Registrasi akun tidak menyatakan kelulusan administrasi.
+                </p>
+
+                <div class="card-footer-action">
+                    <a href="{{ route('vendor.register') }}" class="btn btn-yellow btn-sm">
+                        Daftar sebagai vendor
+                    </a>
+                </div>
+            @endauth
         </section>
     </div>
 @endsection

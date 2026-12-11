@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Announcement;
 use App\Models\Package;
+use App\Models\Participation;
 use App\Models\ProcurementCategory;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -53,12 +54,23 @@ class ProcurementController extends Controller
         ]);
     }
 
-    public function show(Package $package): View
+    public function show(Request $request, Package $package): View
     {
         abort_unless($package->published_at !== null, 404);
 
+        $vendorParticipation = null;
+        $user = $request->user();
+
+        if ($user && $user->isVendor() && $user->vendor) {
+            $vendorParticipation = Participation::query()
+                ->where('vendor_id', $user->vendor->id)
+                ->where('package_id', $package->id)
+                ->first();
+        }
+
         return view('procurement.show', [
             'package' => $package,
+            'vendorParticipation' => $vendorParticipation,
         ]);
     }
 

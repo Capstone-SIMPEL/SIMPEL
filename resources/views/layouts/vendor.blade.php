@@ -17,6 +17,11 @@
     <link rel="stylesheet" href="{{ asset('css/vendor.css') }}">
     @stack('styles')
 </head>
+@php
+    $layoutVendor = $vendor ?? auth()->user()?->vendor;
+    $layoutUnreadCount = $unreadNotificationCount
+        ?? ($layoutVendor ? \App\Models\VendorNotification::forVendor($layoutVendor->id)->unread()->count() : 0);
+@endphp
 <body class="admin-body vendor-body">
     <div class="admin-shell vendor-shell">
         <div class="admin-backdrop" data-sidebar-backdrop></div>
@@ -43,7 +48,11 @@
             <div class="admin-sidebar-section">Ruang Kerja Vendor</div>
 
             <nav class="admin-nav">
-                <a href="{{ route('vendor.dashboard') }}" class="admin-nav-item active" aria-current="page">
+                <a
+                    href="{{ route('vendor.dashboard') }}"
+                    @class(['admin-nav-item', 'active' => request()->routeIs('vendor.dashboard')])
+                    @if (request()->routeIs('vendor.dashboard')) aria-current="page" @endif
+                >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="7" height="7" rx="1"/>
                         <rect x="14" y="3" width="7" height="7" rx="1"/>
@@ -52,7 +61,7 @@
                     </svg>
                     <span>Pengadaan saya</span>
                 </a>
-                <a href="#company-checklist" class="admin-nav-item">
+                <a href="{{ route('vendor.dashboard') }}#company-checklist" class="admin-nav-item">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 21h18"/>
                         <path d="M5 21V7l8-4v18"/>
@@ -61,7 +70,7 @@
                     </svg>
                     <span>Data perusahaan</span>
                 </a>
-                <a href="#company-checklist" class="admin-nav-item">
+                <a href="{{ route('vendor.dashboard') }}#company-checklist" class="admin-nav-item">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                         <polyline points="14 2 14 8 20 8"/>
@@ -148,17 +157,25 @@
                 </div>
 
                 <div class="admin-topbar-right">
-                    <a href="{{ route('announcements') }}" class="vendor-notification-link" aria-label="Lihat pengumuman">
+                    <a
+                        href="{{ route('vendor.dashboard') }}#vendor-inbox"
+                        class="vendor-notification-link"
+                        aria-label="Lihat kotak masuk notifikasi{{ $layoutUnreadCount > 0 ? " ({$layoutUnreadCount} belum dibaca)" : '' }}"
+                        title="Kotak masuk notifikasi"
+                    >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
                             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
                         </svg>
+                        @if ($layoutUnreadCount > 0)
+                            <span class="vendor-bell-badge" aria-hidden="true">{{ $layoutUnreadCount > 9 ? '9+' : $layoutUnreadCount }}</span>
+                        @endif
                     </a>
                     <div class="admin-profile">
                         <span class="admin-avatar" aria-hidden="true">{{ auth()->user()->initials }}</span>
                         <div class="admin-profile-meta">
-                            <strong>{{ $vendor?->nama_perusahaan ?? auth()->user()->name }}</strong>
-                            <span>Vendor · {{ $vendor?->nama_penanggung_jawab ?? auth()->user()->name }}</span>
+                            <strong>{{ $layoutVendor?->nama_perusahaan ?? auth()->user()->name }}</strong>
+                            <span>Vendor · {{ $layoutVendor?->nama_penanggung_jawab ?? auth()->user()->name }}</span>
                         </div>
                     </div>
                 </div>

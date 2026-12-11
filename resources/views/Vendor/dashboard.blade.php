@@ -3,687 +3,364 @@
 @section('title', 'Pengadaan saya')
 
 @section('content')
+    @php
+        $companyName = $vendor?->nama_perusahaan ?? auth()->user()->name;
+        $verified = $vendor?->status_verifikasi === \App\Models\Vendor::STATUS_TERVERIFIKASI;
+        $incompleteItems = $companyChecklist->filter(fn (bool $complete): bool => ! $complete);
+        $currentYear = now('Asia/Jakarta')->year;
+        $hasPendingWork = $pendingActions->isNotEmpty() || $incompleteItems->isNotEmpty();
+    @endphp
 
-{{-- Penataan khusus bagian bawah dashboard --}}
-<style>
-    .vendor-body .vendor-bottom-grid {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-        gap: 20px;
-        align-items: start;
-        width: 100%;
-        min-width: 0;
-    }
-    .vendor-body .vendor-bottom-grid > .vendor-bottom-left {
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        min-width: 0;
-        grid-column: 1;
-        grid-row: 1;
-    }
-    .vendor-body .vendor-bottom-grid > .vendor-inbox-card {
-        grid-column: 2;
-        grid-row: 1;
-        width: 100%;
-        min-width: 0;
-        min-height: 180px;
-        margin: 0;
-    }
-    .vendor-body .vendor-checklist-card { min-height: 180px; }
-    .vendor-body .vendor-bottom-left .vendor-info-note { margin: 0; }
-    .vendor-body .vendor-task-title {
-        margin: 14px 0 9px;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--v-ink, #172a49);
-    }
-    .vendor-body .vendor-task-description {
-        margin: 0 0 18px;
-        font-size: 12px;
-        color: var(--v-muted, #6b788e);
-        line-height: 1.7;
-    }
-    .vendor-body .vendor-updated-note {
-        margin: 17px 0 0;
-        font-size: 11px;
-        color: var(--v-muted, #6b788e);
-    }
-    .vendor-body #vendor-inbox .vendor-inbox-list {
-        display: flex;
-        flex-direction: column;
-        gap: 15px;
-    }
-    .vendor-body #vendor-inbox .vendor-inbox-item {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 0;
-        border: 0;
-    }
-    .vendor-body #vendor-inbox .vendor-inbox-content {
-        flex: 1;
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-    .vendor-body #vendor-inbox .vendor-inbox-title {
-        display: block;
-        margin: 0 0 5px;
-        color: var(--v-navy, #08264d);
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 1.5;
-    }
-    .vendor-body #vendor-inbox .vendor-inbox-meta {
-        margin: 0 0 6px;
-        color: var(--v-muted, #6b788e);
-        font-size: 11px;
-        line-height: 1.6;
-    }
-    .vendor-body #vendor-inbox .vendor-inbox-labels {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-    .vendor-body #vendor-inbox .vendor-inbox-label.is-app {
-        display: inline-flex;
-        padding: 3px 8px;
-        border-radius: 4px;
-        background: #eaf0fc;
-        color: #2452a2;
-        font-size: 10px;
-        font-weight: 500;
-        line-height: 1.4;
-    }
-    .vendor-body #vendor-inbox .vendor-inbox-unread {
-        display: block;
-        width: 6px;
-        height: 6px;
-        flex: 0 0 6px;
-        margin-top: 6px;
-        border-radius: 50%;
-        background: #2452a2;
-    }
-    @media (max-width: 1024px) {
-        .vendor-body .vendor-bottom-grid {
-            grid-template-columns: minmax(0, 1fr);
-            gap: 16px;
-        }
-        .vendor-body .vendor-bottom-grid > .vendor-inbox-card {
-            grid-column: 1;
-            grid-row: 2;
-        }
-    }
-</style>
+    <div class="admin-breadcrumb">Vendor / Pengadaan saya</div>
 
-@php
-    $companyName = $vendor?->nama_perusahaan
-        ?? auth()->user()->name;
-
-    $verified = $vendor?->status_verifikasi ===
-        \App\Models\Vendor::STATUS_TERVERIFIKASI;
-
-    $incompleteItems = $companyChecklist
-        ->filter(fn ($complete) => ! $complete);
-
-    $currentYear = now('Asia/Jakarta')->year;
-@endphp
-
-{{-- BREADCRUMB --}}
-
-<div class="admin-breadcrumb">
-    Vendor / Pengadaan saya
-</div>
-
-{{-- HEADER HALAMAN --}}
-
-<div class="vendor-page-head">
-
-    <div>
-        <h1>Pengadaan saya</h1>
-
-        <p>
-            Selamat datang, {{ $companyName }}.
-            Pantau keikutsertaan dan tindakan Anda.
-        </p>
-    </div>
-
-    <a href="{{ route('procurement.index') }}"
-       class="btn btn-yellow vendor-primary-action">
-        Jelajahi pengadaan
-    </a>
-
-</div>
-
-{{-- INFORMASI STATUS VENDOR --}}
-
-<div class="vendor-alert" role="status">
-
-    <svg viewBox="0 0 24 24"
-         fill="none"
-         stroke="currentColor"
-         stroke-width="1.8"
-         aria-hidden="true">
-
-        <circle cx="12" cy="12" r="9"/>
-        <path d="M12 11v5M12 8h.01"/>
-
-    </svg>
-
-    <div>
-
-        @if ($verified)
-
-            <strong>
-                Akun vendor telah terverifikasi
-            </strong>
-
-            <p>
-                Perhatikan jadwal dan persyaratan
-                setiap paket pengadaan.
-            </p>
-
-        @else
-
-            <strong>
-                Lengkapi data perusahaan Anda
-            </strong>
-
-            <p>
-                Periksa kelengkapan profil dan dokumen
-                legalitas perusahaan sebelum mengikuti pengadaan.
-            </p>
-
-        @endif
-
-    </div>
-
-</div>
-
-{{-- STATISTIK VENDOR --}}
-
-<section class="vendor-stats-grid">
-
-    {{-- PENGADAAN AKTIF --}}
-
-    <article class="vendor-stat-card">
-
-        <span class="vendor-stat-accent"></span>
-
-        <p>Pengadaan aktif</p>
-
-        <strong>
-            {{ str_pad(
-                (string) $activeParticipationCount,
-                2,
-                '0',
-                STR_PAD_LEFT
-            ) }}
-        </strong>
-
-        <small>
-            Pengadaan yang sedang diikuti
-        </small>
-
-    </article>
-
-    {{-- DOKUMEN LEGALITAS --}}
-
-    <article class="vendor-stat-card">
-
-        <span class="vendor-stat-accent"></span>
-
-        <p>Dokumen legalitas</p>
-
-        <strong>--</strong>
-
-        <small>
-            Data dokumen belum tersedia
-        </small>
-
-    </article>
-
-    {{-- PENGADAAN SELESAI --}}
-
-    <article class="vendor-stat-card">
-
-        <span class="vendor-stat-accent"></span>
-
-        <p>Pengadaan selesai</p>
-
-        <strong>
-            {{ str_pad(
-                (string) $completedProcurements,
-                2,
-                '0',
-                STR_PAD_LEFT
-            ) }}
-        </strong>
-
-        <small>
-            Tahun berjalan · {{ $currentYear }}
-        </small>
-
-    </article>
-
-    {{-- NOTIFIKASI BELUM DIBACA --}}
-
-    <article class="vendor-stat-card">
-
-        <span class="vendor-stat-accent"></span>
-
-        <p>Notifikasi belum dibaca</p>
-
-        <strong>
-            {{ str_pad(
-                (string) $unreadNotificationCount,
-                2,
-                '0',
-                STR_PAD_LEFT
-            ) }}
-        </strong>
-
-        <small>
-            Notifikasi dalam aplikasi
-        </small>
-
-    </article>
-
-</section>
-
-{{-- KEIKUTSERTAAN AKTIF --}}
-
-<section class="vendor-card vendor-participation-card"
-         id="active-participations">
-
-    <div class="vendor-card-heading">
-
+    <div class="vendor-page-head">
         <div>
-            <h2>Keikutsertaan aktif</h2>
-
-            <p>
-                Hanya data dan harga perusahaan Anda
-                yang dapat diakses.
-            </p>
+            <h1>Pengadaan saya</h1>
+            <p>Selamat datang, {{ $companyName }}. Pantau keikutsertaan dan tindakan Anda.</p>
         </div>
 
-        <a href="{{ $showAll
-            ? route('vendor.dashboard') . '#active-participations'
-            : route('vendor.dashboard', [
-                'view' => 'participations'
-            ]) . '#active-participations' }}"
-           class="vendor-small-link">
-
-            {{ $showAll
-                ? 'Tampilkan ringkas'
-                : 'Lihat semua' }}
-
+        <a href="{{ route('procurement.index') }}" class="btn btn-yellow vendor-primary-action">
+            Jelajahi pengadaan
         </a>
-
     </div>
 
-    <div class="vendor-table-wrap">
-
-        <table class="vendor-table">
-
-            <thead>
-                <tr>
-                    <th>Paket</th>
-                    <th>Tahap &amp; status</th>
-                    <th>Batas waktu WIB</th>
-                    <th>Tindakan</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                @forelse ($activeParticipations as $participation)
-
-                    @php
-
-                        $package = $participation->package;
-
-                        $deadline = $package->batas_administrasi
-                            ? \Illuminate\Support\Carbon::parse(
-                                $package->batas_administrasi
-                            )->timezone('Asia/Jakarta')->locale('id')
-                            : null;
-
-                        $stageLabels = [
-                            'pendaftaran' => 'Pendaftaran',
-                            'administrasi' => 'Administrasi',
-                            'evaluasi' => 'Evaluasi',
-                            'selesai' => 'Selesai',
-                        ];
-
-                    @endphp
-
-                    <tr>
-
-                        {{-- NAMA PAKET --}}
-
-                        <td>
-
-                            <strong>
-                                {{ $package->nama }}
-                            </strong>
-
-                            <span>
-                                {{ $package->kode }}
-                            </span>
-
-                        </td>
-
-                        {{-- TAHAP DAN STATUS --}}
-
-                        <td class="vendor-stage-cell">
-
-                            <div class="vendor-stage-status">
-
-                                <strong class="vendor-stage-name">
-                                    {{ $stageLabels[$package->tahap]
-                                        ?? ucfirst($package->tahap) }}
-                                </strong>
-
-                                <span @class([
-                                    'vendor-status-pill',
-
-                                    'vendor-status-green' =>
-                                        $participation->status ===
-                                        'lulus_administrasi',
-
-                                    'vendor-status-yellow' =>
-                                        $participation->status ===
-                                        'dokumen_belum_lengkap',
-
-                                    'vendor-status-blue' =>
-                                        in_array($participation->status, [
-                                            'terdaftar',
-                                            'sedang_diperiksa',
-                                            'penawaran',
-                                            'negosiasi',
-                                        ]),
-                                ])>
-                                    {{ $participation->status_label }}
-                                </span>
-
-                            </div>
-
-                        </td>
-
-                        {{-- BATAS WAKTU --}}
-
-                        <td>
-
-                            @if ($deadline)
-
-                                <strong>
-                                    {{ $deadline->translatedFormat('j F Y') }}
-                                </strong>
-
-                                <span>
-                                    {{ $deadline->format('H.i') }} WIB
-                                </span>
-
-                            @else
-
-                                <span>
-                                    Belum ditentukan
-                                </span>
-
-                            @endif
-
-                        </td>
-
-                        {{-- TINDAKAN --}}
-
-                        <td>
-
-                            <a href="{{ route(
-                                'procurement.show',
-                                ['package' => $package->kode]
-                            ) }}"
-                               class="vendor-row-action">
-
-                                Lihat detail
-
-                            </a>
-
-                        </td>
-
-                    </tr>
-
-                @empty
-
-                    <tr>
-                        <td colspan="4"
-                            class="vendor-empty-state">
-
-                            Anda belum mengikuti paket
-                            pengadaan aktif.
-
-                        </td>
-                    </tr>
-
-                @endforelse
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</section>
-
-{{-- BAGIAN BAWAH DASHBOARD --}}
-
-<div class="vendor-bottom-grid">
-
-    {{-- KOLOM KIRI --}}
-
-    <div class="vendor-bottom-left">
-
-        {{-- PERLU DISELESAIKAN --}}
-
-        <section class="vendor-card vendor-checklist-card"
-                 id="company-checklist">
-
-            <div class="vendor-card-heading">
-
-                <div>
-                    <h2>Perlu diselesaikan</h2>
-                </div>
-
-            </div>
-
-            @if ($incompleteItems->isNotEmpty())
-
-                <p class="vendor-task-title">
-
-                    {{ $incompleteItems->count() }}
-                    kelengkapan perusahaan tersisa
-
-                </p>
-
-                <p class="vendor-task-description">
-                    Lengkapi informasi perusahaan berikut.
-                </p>
-
-                <ul class="vendor-checklist">
-
-                    @foreach ($incompleteItems as $label => $complete)
-
-                        <li>
-
-                            <span class="vendor-check-icon">
-                                <span></span>
-                            </span>
-
-                            <span>
-                                {{ $label }}
-                            </span>
-
-                            <strong>
-                                Belum lengkap
-                            </strong>
-
-                        </li>
-
-                    @endforeach
-
-                </ul>
-
-                <a href="{{ route('guide') }}"
-                   class="vendor-outline-action">
-
-                    Baca panduan vendor
-
-                </a>
-
+    {{-- Banner Status Verifikasi Vendor --}}
+    <div @class(['vendor-alert', 'vendor-alert-success' => $verified]) role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            @if ($verified)
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
             @else
-
-                <p class="vendor-task-title">
-                    Data dasar perusahaan telah lengkap
-                </p>
-
-                <p class="vendor-task-description">
-                    Pastikan informasi dan legalitas perusahaan
-                    selalu diperbarui.
-                </p>
-
-            @endif
-
-            @if ($vendor?->updated_at)
-
-                <p class="vendor-updated-note">
-
-                    Profil terakhir diperbarui
-
-                    {{ $vendor->updated_at
-                        ->copy()
-                        ->timezone('Asia/Jakarta')
-                        ->locale('id')
-                        ->translatedFormat('j F Y · H.i') }}
-
-                    WIB.
-
-                </p>
-
-            @endif
-
-        </section>
-
-        {{-- INFORMASI PENTING --}}
-
-        <div class="vendor-info-note">
-
-            <svg viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.8"
-                 aria-hidden="true">
-
                 <circle cx="12" cy="12" r="9"/>
                 <path d="M12 11v5M12 8h.01"/>
+            @endif
+        </svg>
 
-            </svg>
-
-            <div>
-
-                <strong>
-                    Periksa informasi sebelum mengirim
-                </strong>
-
-                <p>
-                    Pastikan dokumen dan penawaran telah sesuai
-                    dengan persyaratan. Simpan bukti pengiriman Anda.
-                </p>
-
-            </div>
-
+        <div>
+            @if ($verified)
+                <strong>Akun vendor telah terverifikasi</strong>
+                <p>Perhatikan jadwal dan persyaratan setiap paket pengadaan yang sedang Anda ikuti.</p>
+            @else
+                <strong>Lengkapi data perusahaan Anda</strong>
+                <p>Periksa kelengkapan profil dan dokumen legalitas perusahaan sebelum mengikuti pengadaan.</p>
+            @endif
         </div>
-
     </div>
 
-    {{-- KOLOM KANAN: KOTAK MASUK --}}
+    {{-- 4 Kartu Statistik Vendor --}}
+    <section class="vendor-stats-grid" aria-label="Ringkasan aktivitas vendor">
+        <article class="vendor-stat-card">
+            <span class="vendor-stat-accent" aria-hidden="true"></span>
+            <p>Pengadaan aktif</p>
+            <strong>{{ str_pad((string) $activeParticipationCount, 2, '0', STR_PAD_LEFT) }}</strong>
+            <small>Pengadaan yang sedang diikuti</small>
+        </article>
 
-    <section class="vendor-card vendor-inbox-card"
-             id="vendor-inbox">
+        <article class="vendor-stat-card">
+            <span class="vendor-stat-accent" aria-hidden="true"></span>
+            <p>Dokumen legalitas</p>
+            <strong>{{ str_pad((string) $legalDocCount, 2, '0', STR_PAD_LEFT) }}</strong>
+            <small>
+                @if ($legalDocCount > 0)
+                    {{ $verifiedLegalCount }} dari {{ $legalDocCount }} dokumen terverifikasi
+                @else
+                    Belum ada dokumen legalitas tersimpan
+                @endif
+            </small>
+        </article>
 
-        <div class="vendor-card-heading">
+        <article class="vendor-stat-card">
+            <span class="vendor-stat-accent" aria-hidden="true"></span>
+            <p>Pengadaan selesai</p>
+            <strong>{{ str_pad((string) $completedProcurements, 2, '0', STR_PAD_LEFT) }}</strong>
+            <small>Tahun berjalan · {{ $currentYear }}</small>
+        </article>
 
-            <div>
-                <h2>Kotak masuk</h2>
-            </div>
-
-            <a href="{{ $showAllNotifications
-                ? route('vendor.dashboard') . '#vendor-inbox'
-                : route('vendor.dashboard', [
-                    'view' => 'notifications'
-                ]) . '#vendor-inbox' }}"
-               class="vendor-small-link">
-
-                {{ $showAllNotifications
-                    ? 'Tampilkan ringkas'
-                    : 'Lihat semua' }}
-
-            </a>
-
-        </div>
-
-        {{-- DAFTAR NOTIFIKASI --}}
-
-        <div class="vendor-inbox-list">
-
-            @forelse ($vendorNotifications as $notification)
-
-                <div class="vendor-inbox-item">
-
-                    <div class="vendor-inbox-content">
-                        <strong class="vendor-inbox-title">
-                            {{ $notification->title }}
-                        </strong>
-                        <p class="vendor-inbox-meta">
-                            @if ($notification->package)
-                                {{ $notification->package->nama }} ·
-                            @endif
-                            {{ $notification->created_at->copy()
-                                ->timezone('Asia/Jakarta')->locale('id')
-                                ->translatedFormat('j F Y, H.i') }} WIB
-                        </p>
-                        <div class="vendor-inbox-labels">
-                            <span class="vendor-inbox-label is-app">Dalam aplikasi</span>
-                        </div>
-                    </div>
-
-                    {{-- INDIKATOR BELUM DIBACA --}}
-
-                    @if ($notification->isUnread())
-
-                        <span class="vendor-inbox-unread"
-                              title="Belum dibaca">
-                        </span>
-
-                    @endif
-
-                </div>
-
-            @empty
-
-                <div class="vendor-inbox-empty">
-
-                    <p>
-                        Belum ada notifikasi untuk akun Anda.
-                    </p>
-
-                </div>
-
-            @endforelse
-
-        </div>
-
+        <article class="vendor-stat-card">
+            <span class="vendor-stat-accent" aria-hidden="true"></span>
+            <p>Notifikasi belum dibaca</p>
+            <strong>{{ str_pad((string) $unreadNotificationCount, 2, '0', STR_PAD_LEFT) }}</strong>
+            <small>Notifikasi dalam aplikasi</small>
+        </article>
     </section>
 
-</div>
+    {{-- Tabel Keikutsertaan Aktif --}}
+    <section class="vendor-card vendor-participation-card" id="active-participations">
+        <div class="vendor-card-heading">
+            <div>
+                <h2>Keikutsertaan aktif</h2>
+                <p>Hanya data dan harga perusahaan Anda yang dapat diakses.</p>
+            </div>
 
+            @if ($activeParticipationCount > 3 || $showAll)
+                <a
+                    href="{{ $showAll
+                        ? route('vendor.dashboard').'#active-participations'
+                        : route('vendor.dashboard', ['view' => 'participations']).'#active-participations' }}"
+                    class="vendor-small-link"
+                >
+                    {{ $showAll ? 'Tampilkan ringkas' : 'Lihat semua' }}
+                </a>
+            @endif
+        </div>
+
+        <div class="vendor-table-wrap">
+            <table class="vendor-table">
+                <thead>
+                    <tr>
+                        <th>Paket</th>
+                        <th>Tahap &amp; status</th>
+                        <th>Batas waktu WIB</th>
+                        <th>Tindakan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($activeParticipations as $participation)
+                        @php
+                            $package = $participation->package;
+                            $deadline = $package?->batas_administrasi;
+                        @endphp
+                        @if ($package)
+                            <tr>
+                                <td data-label="Paket">
+                                    <strong>{{ $package->nama }}</strong>
+                                    <span>{{ $package->kode }}</span>
+                                </td>
+
+                                <td data-label="Tahap & status" class="vendor-stage-cell">
+                                    <div class="vendor-stage-status">
+                                        <strong class="vendor-stage-name">{{ $package->tahap_label }}</strong>
+                                        <span @class([
+                                            'vendor-status-pill',
+                                            'vendor-status-green' => in_array($participation->status, ['lulus_administrasi', 'selesai'], true),
+                                            'vendor-status-yellow' => $participation->status === 'dokumen_belum_lengkap',
+                                            'vendor-status-red' => in_array($participation->status, ['tidak_lulus_administrasi', 'dibatalkan'], true),
+                                            'vendor-status-blue' => in_array($participation->status, ['terdaftar', 'sedang_diperiksa', 'penawaran', 'negosiasi'], true),
+                                        ])>
+                                            {{ $participation->status_label }}
+                                        </span>
+                                    </div>
+                                </td>
+
+                                <td data-label="Batas waktu WIB">
+                                    @if ($deadline)
+                                        <strong>{{ $deadline->translatedFormat('j F Y') }}</strong>
+                                        <span>{{ $deadline->format('H.i') }} WIB</span>
+                                    @else
+                                        <span>Belum ditentukan</span>
+                                    @endif
+                                </td>
+
+                                <td data-label="Tindakan">
+                                    <a
+                                        href="{{ route('procurement.show', ['package' => $package->kode]) }}"
+                                        class="vendor-row-action"
+                                    >
+                                        Lihat detail
+                                    </a>
+                                </td>
+                            </tr>
+                        @endif
+                    @empty
+                        <tr>
+                            <td colspan="4" class="vendor-empty-state">
+                                Anda belum mengikuti paket pengadaan aktif.
+                                <a href="{{ route('procurement.index') }}" class="vendor-inline-link">Jelajahi katalog pengadaan &rarr;</a>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- Grid Bawah: Perlu Diselesaikan + Informasi Penting (Kiri) & Kotak Masuk (Kanan) --}}
+    <div class="vendor-bottom-grid">
+        <div class="vendor-bottom-left">
+            <section class="vendor-card vendor-checklist-card" id="company-checklist">
+                <div class="vendor-card-heading">
+                    <div>
+                        <h2>Perlu diselesaikan</h2>
+                    </div>
+                </div>
+
+                @if ($pendingActions->isNotEmpty())
+                    <p class="vendor-task-title">
+                        {{ $pendingActions->count() }} paket memerlukan kelengkapan dokumen
+                    </p>
+                    <p class="vendor-task-description">
+                        Segera lengkapi dokumen persyaratan sebelum batas waktu server berakhir.
+                    </p>
+
+                    <ul class="vendor-pending-list">
+                        @foreach ($pendingActions as $pending)
+                            @if ($pending->package)
+                                <li>
+                                    <div class="vendor-pending-meta">
+                                        <strong>{{ $pending->package->nama }}</strong>
+                                        <span>
+                                            {{ $pending->package->kode }}
+                                            @if ($pending->package->batas_administrasi)
+                                                · Batas {{ $pending->package->batas_administrasi->translatedFormat('j M Y, H.i') }} WIB
+                                            @endif
+                                        </span>
+                                    </div>
+                                    <a
+                                        href="{{ route('procurement.show', ['package' => $pending->package->kode]) }}"
+                                        class="vendor-small-link"
+                                    >
+                                        Buka paket
+                                    </a>
+                                </li>
+                            @endif
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if ($incompleteItems->isNotEmpty())
+                    <p class="vendor-task-title">
+                        {{ $incompleteItems->count() }} kelengkapan perusahaan tersisa
+                    </p>
+                    <p class="vendor-task-description">
+                        Lengkapi informasi perusahaan berikut agar profil siap mengikuti pengadaan.
+                    </p>
+
+                    <ul class="vendor-checklist">
+                        @foreach ($incompleteItems as $label => $complete)
+                            <li>
+                                <span class="vendor-check-icon" aria-hidden="true"><span></span></span>
+                                <span>{{ $label }}</span>
+                                <strong>Belum lengkap</strong>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <a href="{{ route('guide') }}" class="vendor-outline-action">
+                        Baca panduan vendor
+                    </a>
+                @elseif (! $hasPendingWork)
+                    <p class="vendor-task-title">Data dasar perusahaan telah lengkap</p>
+                    <p class="vendor-task-description">
+                        Seluruh kelengkapan profil perusahaan dan dokumen paket aktif Anda telah terpenuhi.
+                        Pastikan informasi legalitas selalu diperbarui.
+                    </p>
+                @endif
+
+                @if ($vendor?->updated_at)
+                    <p class="vendor-updated-note">
+                        Profil terakhir diperbarui {{ $vendor->updated_at->translatedFormat('j F Y · H.i') }} WIB.
+                    </p>
+                @endif
+            </section>
+
+            <div class="vendor-info-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 11v5M12 8h.01"/>
+                </svg>
+                <div>
+                    <strong>Periksa informasi sebelum mengirim</strong>
+                    <p>
+                        Pastikan dokumen dan penawaran telah sesuai dengan persyaratan.
+                        Simpan bukti pengiriman Anda.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <section class="vendor-card vendor-inbox-card" id="vendor-inbox">
+            <div class="vendor-card-heading">
+                <div>
+                    <h2>Kotak masuk</h2>
+                </div>
+
+                <div class="vendor-inbox-head-actions">
+                    @if ($unreadNotificationCount > 0)
+                        <form method="POST" action="{{ route('vendor.notifications.read-all') }}">
+                            @csrf
+                            <button type="submit" class="vendor-text-action">Tandai semua dibaca</button>
+                        </form>
+                    @endif
+
+                    @if ($totalNotificationCount > 3 || $showAllNotifications)
+                        <a
+                            href="{{ $showAllNotifications
+                                ? route('vendor.dashboard').'#vendor-inbox'
+                                : route('vendor.dashboard', ['view' => 'notifications']).'#vendor-inbox' }}"
+                            class="vendor-small-link"
+                        >
+                            {{ $showAllNotifications ? 'Ringkas' : 'Lihat semua' }}
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            <div class="vendor-inbox-list">
+                @forelse ($vendorNotifications as $notification)
+                    @php
+                        $notifType = in_array($notification->type, ['success', 'warning', 'info', 'error'], true)
+                            ? $notification->type
+                            : 'info';
+                    @endphp
+                    <div @class(['vendor-inbox-item', 'is-unread' => $notification->isUnread()])>
+                        <span class="vendor-inbox-icon is-{{ $notifType }}" aria-hidden="true">
+                            @if ($notifType === 'success')
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            @elseif ($notifType === 'warning')
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                                    <line x1="12" y1="9" x2="12" y2="13"/>
+                                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                                </svg>
+                            @elseif ($notifType === 'error')
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <line x1="15" y1="9" x2="9" y2="15"/>
+                                    <line x1="9" y1="9" x2="15" y2="15"/>
+                                </svg>
+                            @else
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <line x1="12" y1="11" x2="12" y2="16"/>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                                </svg>
+                            @endif
+                        </span>
+
+                        <div class="vendor-inbox-content">
+                            <strong class="vendor-inbox-title">{{ $notification->title }}</strong>
+                            @if ($notification->message)
+                                <p class="vendor-inbox-body">{{ $notification->message }}</p>
+                            @endif
+                            <p class="vendor-inbox-meta">
+                                @if ($notification->package)
+                                    {{ $notification->package->nama }} ·
+                                @endif
+                                {{ $notification->created_at->translatedFormat('j F Y, H.i') }} WIB
+                            </p>
+                            <div class="vendor-inbox-labels">
+                                <span class="vendor-inbox-label is-app">Dalam aplikasi</span>
+                                @if ($notification->isUnread())
+                                    <form method="POST" action="{{ route('vendor.notifications.read', $notification) }}">
+                                        @csrf
+                                        <button type="submit" class="vendor-mark-read-btn">Tandai dibaca</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+
+                        @if ($notification->isUnread())
+                            <span class="vendor-inbox-unread" title="Belum dibaca"></span>
+                        @endif
+                    </div>
+                @empty
+                    <div class="vendor-inbox-empty">
+                        <p>Belum ada notifikasi untuk akun Anda.</p>
+                    </div>
+                @endforelse
+            </div>
+        </section>
+    </div>
 @endsection
