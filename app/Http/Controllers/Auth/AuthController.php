@@ -63,7 +63,7 @@ class AuthController extends Controller
     {
         return view('auth.register', [
             'businessTypes' => Vendor::BENTUK_BADAN_USAHA,
-            'businessCategories' => Vendor::KATEGORI_USAHA,
+            'businessCategories' => Vendor::availableBusinessCategories(),
         ]);
     }
 
@@ -299,8 +299,10 @@ class AuthController extends Controller
                 'nama_perusahaan' => $pending['nama_perusahaan'],
                 'bentuk_badan_usaha' => $pending['bentuk_badan_usaha'],
                 'kategori_usaha' => $pending['kategori_usaha'],
+                'kategori_usaha_tags' => [$pending['kategori_usaha']],
                 'nama_penanggung_jawab' => $pending['nama_penanggung_jawab'],
                 'nomor_telepon' => $pending['nomor_telepon'],
+                'email_perusahaan' => $pending['email'],
                 'status_verifikasi' => Vendor::STATUS_BELUM_LENGKAP,
                 'persetujuan_privasi_at' => $now,
             ]);

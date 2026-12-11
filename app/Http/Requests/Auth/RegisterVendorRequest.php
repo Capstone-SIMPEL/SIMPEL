@@ -33,7 +33,7 @@ class RegisterVendorRequest extends FormRequest
         return [
             'nama_perusahaan' => ['required', 'string', 'max:255'],
             'bentuk_badan_usaha' => ['required', 'string', Rule::in(Vendor::BENTUK_BADAN_USAHA)],
-            'kategori_usaha' => ['required', 'string', Rule::in(Vendor::KATEGORI_USAHA)],
+            'kategori_usaha' => ['required', 'string', Rule::in(Vendor::availableBusinessCategories())],
             'nama_penanggung_jawab' => ['required', 'string', 'max:255'],
             'nomor_telepon' => ['required', 'string', 'min:8', 'max:20', 'regex:/^[0-9]+$/'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],

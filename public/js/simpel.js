@@ -105,21 +105,29 @@ function initCustomSelects() {
         menu.setAttribute('role', 'listbox');
         menu.setAttribute('aria-label', ariaLabel);
 
-        const optionElements = Array.from(select.options).map((option, optIdx) => {
-            const li = document.createElement('li');
-            li.className = 'custom-select-option';
-            li.setAttribute('role', 'option');
-            li.dataset.value = option.value;
-            li.dataset.index = String(optIdx);
+        let optionElements = [];
 
-            const textSpan = document.createElement('span');
-            textSpan.textContent = option.textContent.trim();
-            li.appendChild(textSpan);
-            li.insertAdjacentHTML('beforeend', checkSvg);
+        const buildOptions = () => {
+            menu.innerHTML = '';
+            optionElements = Array.from(select.options).map((option, optIdx) => {
+                const li = document.createElement('li');
+                li.className = 'custom-select-option';
+                li.setAttribute('role', 'option');
+                li.dataset.value = option.value;
+                li.dataset.index = String(optIdx);
 
-            menu.appendChild(li);
-            return li;
-        });
+                const textSpan = document.createElement('span');
+                textSpan.textContent = option.textContent.trim();
+                li.appendChild(textSpan);
+                li.insertAdjacentHTML('beforeend', checkSvg);
+
+                li.addEventListener('click', () => selectByIndex(optIdx));
+                li.addEventListener('mouseenter', () => setFocused(optIdx));
+
+                menu.appendChild(li);
+                return li;
+            });
+        };
 
         container.classList.add('is-enhanced');
         container.appendChild(trigger);
@@ -248,9 +256,10 @@ function initCustomSelects() {
             }
         });
 
-        optionElements.forEach((li, idx) => {
-            li.addEventListener('click', () => selectByIndex(idx));
-            li.addEventListener('mouseenter', () => setFocused(idx));
+        buildOptions();
+        select.addEventListener('customselect:refresh', () => {
+            buildOptions();
+            syncUI();
         });
 
         const instance = { container, close };

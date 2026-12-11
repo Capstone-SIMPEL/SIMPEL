@@ -16,12 +16,18 @@ return new class extends Migration
             $table->foreignUuid('user_id')->unique()->constrained('users')->cascadeOnDelete();
             $table->string('nama_perusahaan');
             $table->string('bentuk_badan_usaha', 60);
+            $table->unsignedSmallInteger('tahun_berdiri')->nullable();
             $table->string('kategori_usaha', 120)->index();
+            $table->json('kategori_usaha_tags')->nullable();
             $table->string('nib', 40)->nullable();
             $table->string('npwp', 40)->nullable();
             $table->text('alamat')->nullable();
+            $table->string('kota_kabupaten', 100)->nullable();
+            $table->string('provinsi', 100)->nullable();
+            $table->string('kode_pos', 10)->nullable();
             $table->string('nama_penanggung_jawab');
             $table->string('nomor_telepon', 30);
+            $table->string('email_perusahaan')->nullable();
             $table->json('legalitas')->nullable();
             $table->enum('status_verifikasi', [
                 'belum_lengkap',

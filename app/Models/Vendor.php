@@ -46,12 +46,98 @@ class Vendor extends Model
 
     public const KATEGORI_USAHA = [
         'Teknologi informasi',
+        'Perangkat jaringan',
         'Pemeliharaan',
         'Perabot',
+        'Elektronik',
         'Alat tulis & perkantoran',
         'Jasa konsultansi',
         'Lainnya',
     ];
+
+    /**
+     * Daftar provinsi dan kota/kabupaten umum di Indonesia untuk dropdown Data perusahaan.
+     *
+     * @var array<string, list<string>>
+     */
+    public const PROVINSI_KOTA = [
+        'DKI Jakarta' => [
+            'Jakarta Pusat',
+            'Jakarta Selatan',
+            'Jakarta Timur',
+            'Jakarta Barat',
+            'Jakarta Utara',
+            'Kepulauan Seribu',
+        ],
+        'Jawa Barat' => [
+            'Kota Depok',
+            'Kota Bogor',
+            'Kab. Bogor',
+            'Kota Bekasi',
+            'Kab. Bekasi',
+            'Kota Bandung',
+            'Kab. Bandung',
+            'Kota Cimahi',
+            'Kota Cirebon',
+            'Kota Sukabumi',
+            'Kota Tasikmalaya',
+            'Kab. Karawang',
+        ],
+        'Banten' => [
+            'Kota Tangerang Selatan',
+            'Kota Tangerang',
+            'Kab. Tangerang',
+            'Kota Serang',
+            'Kota Cilegon',
+        ],
+        'Jawa Tengah' => [
+            'Kota Semarang',
+            'Kota Surakarta',
+            'Kota Magelang',
+            'Kota Pekalongan',
+            'Kota Tegal',
+            'Kab. Banyumas',
+        ],
+        'DI Yogyakarta' => [
+            'Kota Yogyakarta',
+            'Kab. Sleman',
+            'Kab. Bantul',
+            'Kab. Kulon Progo',
+            'Kab. Gunungkidul',
+        ],
+        'Jawa Timur' => [
+            'Kota Surabaya',
+            'Kota Malang',
+            'Kab. Sidoarjo',
+            'Kab. Gresik',
+            'Kota Kediri',
+            'Kota Batu',
+        ],
+        'Sumatera Utara' => ['Kota Medan', 'Kota Binjai', 'Kab. Deli Serdang'],
+        'Sumatera Barat' => ['Kota Padang', 'Kota Bukittinggi'],
+        'Sumatera Selatan' => ['Kota Palembang', 'Kota Prabumulih'],
+        'Riau' => ['Kota Pekanbaru', 'Kota Dumai'],
+        'Kepulauan Riau' => ['Kota Batam', 'Kota Tanjungpinang'],
+        'Lampung' => ['Kota Bandar Lampung', 'Kota Metro'],
+        'Bali' => ['Kota Denpasar', 'Kab. Badung', 'Kab. Gianyar'],
+        'Kalimantan Timur' => ['Kota Balikpapan', 'Kota Samarinda'],
+        'Kalimantan Selatan' => ['Kota Banjarmasin', 'Kota Banjarbaru'],
+        'Sulawesi Selatan' => ['Kota Makassar', 'Kota Parepare'],
+        'Sulawesi Utara' => ['Kota Manado', 'Kota Bitung'],
+    ];
+
+    /**
+     * Daftar kategori usaha aktif yang bersumber langsung dari Master Data (procurement_categories),
+     * dengan fallback ke konstanta bawaan hanya jika tabel master belum memiliki data aktif.
+     *
+     * @return list<string>
+     */
+    public static function availableBusinessCategories(): array
+    {
+        $masterCategories = ProcurementCategory::activeNames()->all();
+
+        return ! empty($masterCategories) ? $masterCategories : self::KATEGORI_USAHA;
+    }
 
     /**
      * @var list<string>
@@ -60,12 +146,18 @@ class Vendor extends Model
         'user_id',
         'nama_perusahaan',
         'bentuk_badan_usaha',
+        'tahun_berdiri',
         'kategori_usaha',
+        'kategori_usaha_tags',
         'nib',
         'npwp',
         'alamat',
+        'kota_kabupaten',
+        'provinsi',
+        'kode_pos',
         'nama_penanggung_jawab',
         'nomor_telepon',
+        'email_perusahaan',
         'legalitas',
         'status_verifikasi',
         'persetujuan_privasi_at',
@@ -77,6 +169,8 @@ class Vendor extends Model
     protected function casts(): array
     {
         return [
+            'tahun_berdiri' => 'integer',
+            'kategori_usaha_tags' => 'array',
             'legalitas' => 'array',
             'persetujuan_privasi_at' => 'datetime',
         ];
@@ -194,5 +288,68 @@ class Vendor extends Model
             self::DIRECTORY_STATUS_NONAKTIF => 'Akun nonaktif',
             default => 'Vendor aktif',
         };
+    }
+
+    /**
+     * Daftar seluruh tag kategori usaha milik vendor (fallback ke kategori utama).
+     *
+     * @return list<string>
+     */
+    public function getEffectiveCategoriesAttribute(): array
+    {
+        $tags = $this->kategori_usaha_tags;
+
+        if (is_array($tags) && count($tags) > 0) {
+            return array_values(array_unique(array_filter(array_map(
+                static fn (mixed $item): string => trim((string) $item),
+                $tags
+            ))));
+        }
+
+        return filled($this->kategori_usaha) ? [trim((string) $this->kategori_usaha)] : [];
+    }
+
+    public function getCompanyEmailAttribute(): string
+    {
+        return filled($this->email_perusahaan)
+            ? (string) $this->email_perusahaan
+            : (string) ($this->user?->email ?? '');
+    }
+
+    /**
+     * Status kelengkapan 4 bagian profil Data perusahaan.
+     *
+     * @return array<string, bool>
+     */
+    public function getCompanyProfileChecksAttribute(): array
+    {
+        return [
+            'Identitas perusahaan' => filled($this->nama_perusahaan)
+                && filled($this->bentuk_badan_usaha)
+                && filled($this->tahun_berdiri),
+            'NIB & NPWP' => filled($this->nib) && filled($this->npwp),
+            'Alamat dan kontak' => filled($this->alamat)
+                && filled($this->kota_kabupaten)
+                && filled($this->provinsi)
+                && filled($this->kode_pos)
+                && filled($this->nomor_telepon)
+                && filled($this->company_email),
+            'Kategori usaha' => count($this->effective_categories) > 0,
+            'Penanggung jawab' => filled($this->nama_penanggung_jawab),
+        ];
+    }
+
+    public function getProfileCompletionPercentAttribute(): int
+    {
+        $checks = $this->company_profile_checks;
+        $total = count($checks);
+
+        if ($total === 0) {
+            return 0;
+        }
+
+        $done = count(array_filter($checks));
+
+        return (int) round(($done / $total) * 100);
     }
 }

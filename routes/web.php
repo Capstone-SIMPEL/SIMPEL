@@ -5,8 +5,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ProcurementController;
 
-use App\Http\Controllers\Vendor\VendorDashboardController;
+use App\Http\Controllers\Vendor\CompanyProfileController;
 use App\Http\Controllers\Vendor\ParticipationController;
+use App\Http\Controllers\Vendor\VendorDashboardController;
 
 use App\Http\Controllers\SuperAdmin\AuditLogController;
 use App\Http\Controllers\SuperAdmin\MasterSettingController;
@@ -121,6 +122,17 @@ Route::middleware(['auth', 'role:vendor'])
 
             Route::post('/notifikasi/baca-semua', 'markAllNotificationsRead')
                 ->name('notifications.read-all');
+
+        });
+
+        // Vendor Company Profile
+        Route::controller(CompanyProfileController::class)->group(function (): void {
+
+            Route::get('/data-perusahaan', 'edit')
+                ->name('company.edit');
+
+            Route::put('/data-perusahaan', 'update')
+                ->name('company.update');
 
         });
 

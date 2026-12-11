@@ -61,7 +61,11 @@
                     </svg>
                     <span>Pengadaan saya</span>
                 </a>
-                <a href="{{ route('vendor.dashboard') }}#company-checklist" class="admin-nav-item">
+                <a
+                    href="{{ route('vendor.company.edit') }}"
+                    @class(['admin-nav-item', 'active' => request()->routeIs('vendor.company.*')])
+                    @if (request()->routeIs('vendor.company.*')) aria-current="page" @endif
+                >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 21h18"/>
                         <path d="M5 21V7l8-4v18"/>

@@ -235,8 +235,8 @@
                         @endforeach
                     </ul>
 
-                    <a href="{{ route('guide') }}" class="vendor-outline-action">
-                        Baca panduan vendor
+                    <a href="{{ route('vendor.company.edit') }}" class="vendor-outline-action">
+                        Lengkapi data perusahaan
                     </a>
                 @elseif (! $hasPendingWork)
                     <p class="vendor-task-title">Data dasar perusahaan telah lengkap</p>
