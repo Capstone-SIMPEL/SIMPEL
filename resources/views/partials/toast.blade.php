@@ -1,11 +1,13 @@
 @php
     $toasts = [];
 
-    if (session('status')) {
+    $successMessage = session('status') ?? session('success');
+
+    if ($successMessage) {
         $toasts[] = [
             'type' => 'success',
             'title' => 'Berhasil',
-            'message' => session('status'),
+            'message' => $successMessage,
             'duration' => 4200,
         ];
     }

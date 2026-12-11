@@ -2,17 +2,22 @@
 
 namespace App\Models;
 
+use App\Traits\HasUuidV7;
+use Database\Factories\ParticipationFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Participation extends Model
 {
-    use HasUuids;
-
+    /** @use HasFactory<ParticipationFactory> */
+    use HasFactory, HasUuidV7;
 
     protected $table = 'participations';
 
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'vendor_id',
         'package_id',
@@ -21,10 +26,16 @@ class Participation extends Model
         'completed_at',
     ];
 
-    protected $casts = [
-        'registered_at' => 'datetime',
-        'completed_at' => 'datetime',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'registered_at' => 'datetime',
+            'completed_at' => 'datetime',
+        ];
+    }
 
     public const STATUS_LABELS = [
         'terdaftar' => 'Terdaftar',
@@ -38,11 +49,17 @@ class Participation extends Model
         'dibatalkan' => 'Dibatalkan',
     ];
 
+    /**
+     * @return BelongsTo<Vendor, $this>
+     */
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);
     }
 
+    /**
+     * @return BelongsTo<Package, $this>
+     */
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);

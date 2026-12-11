@@ -29,6 +29,8 @@ class AuditLog extends Model
 
     public const ACTION_DOCUMENT_UPLOADED = 'document.uploaded';
 
+    public const ACTION_PARTICIPATION_JOINED = 'participation.joined';
+
     public const ACTION_USER_CREATED = 'user.created';
 
     public const ACTION_USER_UPDATED = 'user.updated';
@@ -56,6 +58,7 @@ class AuditLog extends Model
         self::ACTION_PRICE_CHANGED => 'Perubahan harga',
         self::ACTION_VERIFICATION_DONE => 'Verifikasi',
         self::ACTION_DOCUMENT_UPLOADED => 'Unggah dokumen',
+        self::ACTION_PARTICIPATION_JOINED => 'Daftar paket',
         self::ACTION_USER_CREATED => 'Tambah pengguna',
         self::ACTION_USER_UPDATED => 'Ubah hak akses',
         self::ACTION_USER_DEACTIVATED => 'Nonaktifkan akun',
@@ -321,9 +324,18 @@ class AuditLog extends Model
             'status' => 'Status akun',
             'nama_perusahaan' => 'Nama perusahaan',
             'bentuk_badan_usaha' => 'Bentuk badan usaha',
-            'kategori_usaha' => 'Kategori usaha',
+            'tahun_berdiri' => 'Tahun berdiri',
+            'nib' => 'NIB',
+            'npwp' => 'NPWP',
+            'kategori_usaha' => 'Kategori usaha utama',
+            'kategori_usaha_tags' => 'Kategori usaha',
+            'alamat' => 'Alamat perusahaan',
+            'kota_kabupaten' => 'Kota / kabupaten',
+            'provinsi' => 'Provinsi',
+            'kode_pos' => 'Kode pos',
             'nama_penanggung_jawab' => 'Penanggung jawab',
             'nomor_telepon' => 'Nomor telepon',
+            'email_perusahaan' => 'Email perusahaan',
             'ambang_nilai_pengadaan' => 'Ambang nilai pengadaan',
             'peringatan_bawah_hps' => 'Peringatan bawah HPS (%)',
             'format_unggah' => 'Format unggah',

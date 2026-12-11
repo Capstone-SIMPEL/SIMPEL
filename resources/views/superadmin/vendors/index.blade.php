@@ -326,7 +326,13 @@
                                         aria-label="Kategori usaha"
                                         required
                                     >
-                                        @foreach (\App\Models\Vendor::KATEGORI_USAHA as $katOption)
+                                        @php
+                                            $editCategoryOptions = array_values(array_unique(array_filter(array_merge(
+                                                $businessCategories ?? \App\Models\Vendor::availableBusinessCategories(),
+                                                [$selectedVendor->kategori_usaha]
+                                            ))));
+                                        @endphp
+                                        @foreach ($editCategoryOptions as $katOption)
                                             <option
                                                 value="{{ $katOption }}"
                                                 @selected(($isOldThisVendor ? old('kategori_usaha') : $selectedVendor->kategori_usaha) === $katOption)

@@ -49,6 +49,12 @@
 
     <div class="placeholder-actions">
         <a href="{{ route('procurement.index') }}" class="btn btn-outline">Lihat katalog paket</a>
-        <a href="{{ route('vendor.register') }}" class="btn btn-yellow">Daftar sebagai vendor</a>
+        @guest
+            <a href="{{ route('vendor.register') }}" class="btn btn-yellow">Daftar sebagai vendor</a>
+        @elseif (auth()->user()->isVendor())
+            <a href="{{ route('vendor.dashboard') }}" class="btn btn-yellow">Buka Dashboard Vendor</a>
+        @elseif (auth()->user()->isSuperadmin())
+            <a href="{{ route('superadmin.users.index') }}" class="btn btn-yellow">Ruang Super Admin</a>
+        @endguest
     </div>
 @endsection

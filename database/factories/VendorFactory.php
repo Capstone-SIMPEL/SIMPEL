@@ -20,13 +20,22 @@ class VendorFactory extends Factory
      */
     public function definition(): array
     {
+        $kategori = fake()->randomElement(Vendor::KATEGORI_USAHA);
+
         return [
             'user_id' => User::factory()->state(['role' => User::ROLE_VENDOR]),
             'nama_perusahaan' => 'PT '.fake()->company(),
             'bentuk_badan_usaha' => fake()->randomElement(Vendor::BENTUK_BADAN_USAHA),
-            'kategori_usaha' => fake()->randomElement(Vendor::KATEGORI_USAHA),
+            'tahun_berdiri' => fake()->numberBetween(2005, 2024),
+            'kategori_usaha' => $kategori,
+            'kategori_usaha_tags' => [$kategori],
+            'alamat' => 'Jl. '.fake()->streetName().' No. '.fake()->buildingNumber(),
+            'kota_kabupaten' => 'Kota Depok',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '16415',
             'nama_penanggung_jawab' => fake()->name(),
             'nomor_telepon' => '0812'.fake()->numerify('########'),
+            'email_perusahaan' => fake()->unique()->companyEmail(),
             'status_verifikasi' => Vendor::STATUS_BELUM_LENGKAP,
             'persetujuan_privasi_at' => now(),
         ];

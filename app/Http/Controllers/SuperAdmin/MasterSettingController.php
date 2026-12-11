@@ -9,6 +9,7 @@ use App\Models\Package;
 use App\Models\ProcurementCategory;
 use App\Models\RequirementDocumentType;
 use App\Models\SystemSetting;
+use App\Models\Vendor;
 use App\Models\VendorEvaluationAspect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -109,6 +110,20 @@ class MasterSettingController extends Controller
 
             if ($before['nama'] !== $newName) {
                 Package::where('kategori', $before['nama'])->update(['kategori' => $newName]);
+                Vendor::where('kategori_usaha', $before['nama'])->update(['kategori_usaha' => $newName]);
+
+                Vendor::whereNotNull('kategori_usaha_tags')->get()->each(function (Vendor $vendor) use ($before, $newName): void {
+                    $tags = $vendor->kategori_usaha_tags;
+                    if (! is_array($tags) || ! in_array($before['nama'], $tags, true)) {
+                        return;
+                    }
+
+                    $updatedTags = array_values(array_unique(array_map(
+                        static fn (string $tag): string => $tag === $before['nama'] ? $newName : $tag,
+                        $tags
+                    )));
+                    $vendor->update(['kategori_usaha_tags' => $updatedTags]);
+                });
             }
 
             AuditLog::create([

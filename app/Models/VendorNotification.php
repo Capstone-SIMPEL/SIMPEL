@@ -2,19 +2,23 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasUuidV7;
+use Database\Factories\VendorNotificationFactory;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
 
 class VendorNotification extends Model
 {
-    use HasUuids;
+    /** @use HasFactory<VendorNotificationFactory> */
+    use HasFactory, HasUuidV7;
 
     protected $table = 'vendor_notifications';
 
-    // Kolom yang dapat diisi
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'vendor_id',
         'package_id',
@@ -24,52 +28,69 @@ class VendorNotification extends Model
         'read_at',
     ];
 
-    // Konversi tipe data
-    protected $casts = [
-        'read_at' => 'datetime',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'read_at' => 'datetime',
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+        ];
+    }
 
-    // Jenis notifikasi
     public const TYPE_SUCCESS = 'success';
+
     public const TYPE_WARNING = 'warning';
+
     public const TYPE_INFO = 'info';
+
     public const TYPE_ERROR = 'error';
 
-    // Relasi dengan vendor
+    /**
+     * @return BelongsTo<Vendor, $this>
+     */
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);
     }
 
-    // Relasi dengan paket pengadaan
+    /**
+     * @return BelongsTo<Package, $this>
+     */
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
     }
 
-    // Filter notifikasi berdasarkan vendor
-    public function scopeForVendor(
-        Builder $query,
-        string $vendorId
-    ): Builder {
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeForVendor(Builder $query, string $vendorId): Builder
+    {
         return $query->where('vendor_id', $vendorId);
     }
 
-    // Filter notifikasi belum dibaca
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeUnread(Builder $query): Builder
     {
         return $query->whereNull('read_at');
     }
 
-    // Filter notifikasi sudah dibaca
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeRead(Builder $query): Builder
     {
         return $query->whereNotNull('read_at');
     }
 
-    // Menandai notifikasi sudah dibaca
     public function markAsRead(): void
     {
         if ($this->isUnread()) {
@@ -79,7 +100,6 @@ class VendorNotification extends Model
         }
     }
 
-    // Menandai kembali sebagai belum dibaca
     public function markAsUnread(): void
     {
         $this->update([
@@ -87,7 +107,6 @@ class VendorNotification extends Model
         ]);
     }
 
-    // Memeriksa status notifikasi
     public function isUnread(): bool
     {
         return is_null($this->read_at);

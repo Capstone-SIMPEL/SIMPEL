@@ -36,13 +36,17 @@ class UpdateVendorRequest extends FormRequest
     {
         /** @var Vendor|null $vendor */
         $vendor = $this->route('vendor');
+        $allowedCategories = array_values(array_unique(array_filter(array_merge(
+            Vendor::availableBusinessCategories(),
+            [$vendor?->kategori_usaha]
+        ))));
 
         return [
             'nama_perusahaan' => ['required', 'string', 'max:255'],
             'bentuk_badan_usaha' => ['required', 'string', Rule::in(Vendor::BENTUK_BADAN_USAHA)],
             'nib' => ['nullable', 'string', 'max:40'],
             'npwp' => ['nullable', 'string', 'max:40'],
-            'kategori_usaha' => ['required', 'string', Rule::in(Vendor::KATEGORI_USAHA)],
+            'kategori_usaha' => ['required', 'string', Rule::in($allowedCategories)],
             'alamat' => ['nullable', 'string', 'max:500'],
             'nama_penanggung_jawab' => ['required', 'string', 'max:255'],
             'nomor_telepon' => ['required', 'string', 'min:8', 'max:20', 'regex:/^[0-9]+$/'],

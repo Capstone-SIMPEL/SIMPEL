@@ -51,10 +51,13 @@ class VendorManagementController extends Controller
         $incompleteProfiles = max(0, $totalVendors - $completeProfiles);
         $withHistoryCount = Vendor::has('histories')->count();
 
-        $categories = Vendor::query()
-            ->distinct()
-            ->orderBy('kategori_usaha')
-            ->pluck('kategori_usaha');
+        $businessCategories = Vendor::availableBusinessCategories();
+        $categories = collect($businessCategories)
+            ->merge(Vendor::query()->distinct()->pluck('kategori_usaha'))
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
 
         return view('superadmin.vendors.index', [
             'vendors' => $vendors,
@@ -69,6 +72,7 @@ class VendorManagementController extends Controller
                 'withHistoryCount' => $withHistoryCount,
             ],
             'categories' => $categories,
+            'businessCategories' => $businessCategories,
             'statuses' => Vendor::DIRECTORY_STATUSES,
             'filters' => [
                 'q' => $search,
@@ -99,12 +103,19 @@ class VendorManagementController extends Controller
         DB::transaction(function () use ($vendor, $validated, $before, $actor, $request): void {
             $isComplete = filled($validated['nib']) && filled($validated['npwp']) && filled($validated['alamat']);
 
+            $existingTags = $vendor->effective_categories;
+            $syncedTags = array_values(array_unique(array_merge(
+                [$validated['kategori_usaha']],
+                array_filter($existingTags, static fn (string $tag): bool => $tag !== $before['kategori_usaha'])
+            )));
+
             $vendor->update([
                 'nama_perusahaan' => $validated['nama_perusahaan'],
                 'bentuk_badan_usaha' => $validated['bentuk_badan_usaha'],
                 'nib' => $validated['nib'] !== '' ? $validated['nib'] : null,
                 'npwp' => $validated['npwp'] !== '' ? $validated['npwp'] : null,
                 'kategori_usaha' => $validated['kategori_usaha'],
+                'kategori_usaha_tags' => $syncedTags,
                 'alamat' => $validated['alamat'] !== '' ? $validated['alamat'] : null,
                 'nama_penanggung_jawab' => $validated['nama_penanggung_jawab'],
                 'nomor_telepon' => $validated['nomor_telepon'],
