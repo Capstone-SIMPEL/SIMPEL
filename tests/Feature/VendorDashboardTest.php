@@ -25,10 +25,54 @@ class VendorDashboardTest extends TestCase
     {
         $superAdmin = User::where('role', User::ROLE_SUPERADMIN)->firstOrFail();
         $adminPbj = User::where('role', User::ROLE_ADMIN_PBJ)->firstOrFail();
+        $inactiveVendor = User::where('email', 'rizal.pilarkomputasi@gmail.com')->firstOrFail();
 
         $this->get('/vendor/dashboard')->assertRedirect('/login');
-        $this->actingAs($superAdmin)->get('/vendor/dashboard')->assertForbidden();
-        $this->actingAs($adminPbj)->get('/vendor/dashboard')->assertForbidden();
+        $this->actingAs($superAdmin)->get('/vendor/dashboard')->assertForbidden()->assertSee('peran Vendor');
+        $this->actingAs($adminPbj)->get('/vendor/dashboard')->assertForbidden()->assertSee('peran Vendor');
+
+        // Akun vendor nonaktif otomatis keluar dan diarahkan ke login
+        $this->actingAs($inactiveVendor)->get('/vendor/dashboard')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_each_vendor_only_sees_their_own_data(): void
+    {
+        $dimas = User::where('email', 'vendor@gmail.com')->firstOrFail();
+        $sinta = User::where('email', 'sinta.arunasistem@gmail.com')->firstOrFail();
+        $nadia = User::where('email', 'nadia.binasolusi@gmail.com')->firstOrFail();
+
+        // Dimas (PT Cakra) tidak boleh melihat data Sinta (PT Aruna) meski menyisipkan query vendor_id
+        $this->actingAs($dimas)
+            ->get('/vendor/dashboard?vendor_id='.$sinta->vendor->id)
+            ->assertOk()
+            ->assertSee('PT Cakra Teknologi Nusantara')
+            ->assertSee('Undangan negosiasi harga putaran 2')
+            ->assertSee('3 dari 3 dokumen terverifikasi')
+            ->assertDontSee('PT Aruna Sistem Digital')
+            ->assertDontSee('PKT-2026-012')
+            ->assertDontSee('Lulus pemeriksaan administrasi');
+
+        // Sinta (PT Aruna) tidak boleh melihat data Dimas (PT Cakra)
+        $this->actingAs($sinta)
+            ->get('/vendor/dashboard?vendor_id='.$dimas->vendor->id)
+            ->assertOk()
+            ->assertSee('PT Aruna Sistem Digital')
+            ->assertSee('PKT-2026-012')
+            ->assertSee('Lulus pemeriksaan administrasi')
+            ->assertDontSee('PT Cakra Teknologi Nusantara')
+            ->assertDontSee('Undangan negosiasi harga putaran 2');
+
+        // Nadia (CV Bina Solusi, tanpa keikutsertaan & notifikasi) tidak melihat data vendor lain
+        $this->actingAs($nadia)
+            ->get('/vendor/dashboard')
+            ->assertOk()
+            ->assertSee('CV Bina Solusi Teknologi')
+            ->assertSee('Anda belum mengikuti paket pengadaan aktif.')
+            ->assertSee('Belum ada notifikasi untuk akun Anda.')
+            ->assertDontSee('PKT-2026-014')
+            ->assertDontSee('PT Cakra Teknologi Nusantara')
+            ->assertDontSee('PT Aruna Sistem Digital');
     }
 
     public function test_vendor_dashboard_displays_real_legal_docs_pending_actions_and_notifications(): void

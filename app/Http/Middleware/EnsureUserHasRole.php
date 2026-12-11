@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,7 +36,15 @@ class EnsureUserHasRole
         }
 
         if (! empty($roles) && ! $user->hasRole(...$roles)) {
-            abort(403, 'Akses ditolak. Halaman ini hanya dapat diakses oleh akun dengan peran Super Admin.');
+            $roleLabels = array_map(
+                static fn (string $role): string => User::ROLES[$role] ?? ucfirst($role),
+                $roles
+            );
+            $allowedText = count($roleLabels) > 1
+                ? implode(', ', array_slice($roleLabels, 0, -1)).' atau '.end($roleLabels)
+                : $roleLabels[0];
+
+            abort(403, "Akses ditolak. Halaman ini hanya dapat diakses oleh akun dengan peran {$allowedText}.");
         }
 
         return $next($request);
