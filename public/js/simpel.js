@@ -257,10 +257,21 @@ function initCustomSelects() {
         });
 
         buildOptions();
+        select.tabIndex = -1;
         select.addEventListener('customselect:refresh', () => {
             buildOptions();
             syncUI();
         });
+
+        if (select.id) {
+            const labelSelector = `label[for="${select.id.replace(/["\\]/g, '\\$&')}"]`;
+            const associatedLabel = document.querySelector(labelSelector);
+            if (associatedLabel) {
+                associatedLabel.addEventListener('click', (event) => {
+                    event.preventDefault();
+                });
+            }
+        }
 
         const instance = { container, close };
         instances.push(instance);

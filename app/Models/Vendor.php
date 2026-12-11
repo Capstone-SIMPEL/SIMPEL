@@ -193,6 +193,24 @@ class Vendor extends Model
     }
 
     /**
+     * @return HasMany<VendorLegalDocument, $this>
+     */
+    public function legalDocuments(): HasMany
+    {
+        return $this->hasMany(VendorLegalDocument::class)->orderByDesc('uploaded_at');
+    }
+
+    /**
+     * @return HasMany<VendorLegalDocument, $this>
+     */
+    public function currentLegalDocuments(): HasMany
+    {
+        return $this->hasMany(VendorLegalDocument::class)
+            ->where('is_current', true)
+            ->orderBy('created_at');
+    }
+
+    /**
      * @param  Builder<self>  $query
      * @return Builder<self>
      */

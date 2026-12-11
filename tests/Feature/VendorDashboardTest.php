@@ -83,7 +83,7 @@ class VendorDashboardTest extends TestCase
             ->get('/vendor/dashboard')
             ->assertOk()
             ->assertSee('vendor-alert-success')
-            ->assertSee('2 dari 2 dokumen terverifikasi')
+            ->assertSee('2 dokumen tersimpan di profil')
             ->assertSee('1 paket memerlukan kelengkapan dokumen')
             ->assertSee('PKT-2026-014')
             ->assertSee('Lulus pemeriksaan administrasi')

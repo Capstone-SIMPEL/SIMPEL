@@ -55,6 +55,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             MasterDataSeeder::class,
             VendorSeeder::class,
+            VendorLegalDocumentSeeder::class,
             PackageSeeder::class,
             AnnouncementSeeder::class,
             ParticipationSeeder::class,

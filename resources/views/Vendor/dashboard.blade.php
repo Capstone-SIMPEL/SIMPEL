@@ -61,8 +61,10 @@
             <p>Dokumen legalitas</p>
             <strong>{{ str_pad((string) $legalDocCount, 2, '0', STR_PAD_LEFT) }}</strong>
             <small>
-                @if ($legalDocCount > 0)
+                @if ($verifiedLegalCount > 0)
                     {{ $verifiedLegalCount }} dari {{ $legalDocCount }} dokumen terverifikasi
+                @elseif ($legalDocCount > 0)
+                    {{ $legalDocCount }} dokumen tersimpan di profil
                 @else
                     Belum ada dokumen legalitas tersimpan
                 @endif

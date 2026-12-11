@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ProcurementController;
 
 use App\Http\Controllers\Vendor\CompanyProfileController;
+use App\Http\Controllers\Vendor\LegalDocumentController;
 use App\Http\Controllers\Vendor\ParticipationController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
 
@@ -133,6 +134,26 @@ Route::middleware(['auth', 'role:vendor'])
 
             Route::put('/data-perusahaan', 'update')
                 ->name('company.update');
+
+        });
+
+        // Vendor Legal Documents
+        Route::controller(LegalDocumentController::class)->group(function (): void {
+
+            Route::get('/dokumen-legalitas', 'index')
+                ->name('legalities.index');
+
+            Route::post('/dokumen-legalitas', 'store')
+                ->name('legalities.store');
+
+            Route::post('/dokumen-legalitas/{document}/perbarui', 'replace')
+                ->name('legalities.replace');
+
+            Route::get('/dokumen-legalitas/{document}/berkas', 'file')
+                ->name('legalities.file');
+
+            Route::get('/dokumen-legalitas/{document}/unduh', 'download')
+                ->name('legalities.download');
 
         });
 
