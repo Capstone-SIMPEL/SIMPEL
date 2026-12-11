@@ -11,6 +11,7 @@ use App\Models\RequirementDocumentType;
 use App\Models\SystemSetting;
 use App\Models\Vendor;
 use App\Models\VendorEvaluationAspect;
+use App\Models\VendorLegalDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -190,10 +191,28 @@ class MasterSettingController extends Controller
         $before = ['nama' => $document->nama, 'is_required' => $document->is_required];
 
         DB::transaction(function () use ($document, $validated, $before, $request): void {
+            $newName = filled($validated['nama'] ?? null) ? trim((string) $validated['nama']) : $document->nama;
+
             $document->update([
-                'nama' => filled($validated['nama'] ?? null) ? trim((string) $validated['nama']) : $document->nama,
+                'nama' => $newName,
                 'is_required' => (bool) $validated['is_required'],
             ]);
+
+            if ($before['nama'] !== $newName) {
+                $affectedVendorIds = VendorLegalDocument::where('document_type', $before['nama'])
+                    ->distinct()
+                    ->pluck('vendor_id')
+                    ->all();
+
+                VendorLegalDocument::where('document_type', $before['nama'])
+                    ->update(['document_type' => $newName]);
+
+                if (! empty($affectedVendorIds)) {
+                    Vendor::whereIn('id', $affectedVendorIds)
+                        ->get()
+                        ->each(static fn (Vendor $vendor) => VendorLegalDocument::syncVendorSummary($vendor));
+                }
+            }
 
             AuditLog::create([
                 'actor_id' => $request->user()->id,
