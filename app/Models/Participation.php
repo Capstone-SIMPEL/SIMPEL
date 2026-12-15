@@ -16,27 +16,8 @@ class Participation extends Model
     protected $table = 'participations';
 
     /**
-     * @var list<string>
+     * Status keikutsertaan vendor.
      */
-    protected $fillable = [
-        'vendor_id',
-        'package_id',
-        'status',
-        'registered_at',
-        'completed_at',
-    ];
-
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'registered_at' => 'datetime',
-            'completed_at' => 'datetime',
-        ];
-    }
-
     public const STATUS_LABELS = [
         'terdaftar' => 'Terdaftar',
         'dokumen_belum_lengkap' => 'Dokumen belum lengkap',
@@ -48,6 +29,38 @@ class Participation extends Model
         'selesai' => 'Selesai',
         'dibatalkan' => 'Dibatalkan',
     ];
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'vendor_id',
+        'package_id',
+        'status',
+        'registered_at',
+        'completed_at',
+        'invited_at',
+        'document_submitted_at',
+        'offer_submitted_at',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'registered_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'invited_at' => 'datetime',
+            'document_submitted_at' => 'datetime',
+            'offer_submitted_at' => 'datetime',
+        ];
+    }
+
+    // ==========================================
+    // RELATIONSHIP
+    // ==========================================
 
     /**
      * @return BelongsTo<Vendor, $this>
@@ -65,9 +78,91 @@ class Participation extends Model
         return $this->belongsTo(Package::class);
     }
 
+    // ==========================================
+    // STATUS KEIKUTSERTAAN
+    // ==========================================
+
     public function getStatusLabelAttribute(): string
     {
         return self::STATUS_LABELS[$this->status]
             ?? $this->status;
+    }
+
+    // ==========================================
+    // STATUS UNDANGAN VENDOR
+    // ==========================================
+
+    public function getIsInvitedAttribute(): bool
+    {
+        return $this->invited_at !== null;
+    }
+
+    // ==========================================
+    // STATUS PENDAFTARAN
+    // ==========================================
+
+    public function getIsRegisteredAttribute(): bool
+    {
+        return $this->registered_at !== null;
+    }
+
+    // ==========================================
+    // STATUS PENGIRIMAN DOKUMEN
+    // ==========================================
+
+    public function getIsDocumentSubmittedAttribute(): bool
+    {
+        return $this->document_submitted_at !== null;
+    }
+
+    // ==========================================
+    // STATUS PENGIRIMAN PENAWARAN HARGA
+    // ==========================================
+
+    public function getIsOfferSubmittedAttribute(): bool
+    {
+        return $this->offer_submitted_at !== null;
+    }
+
+    // ==========================================
+    // STATUS ADMINISTRASI
+    // ==========================================
+
+    public function getAdministrationStatusAttribute(): string
+    {
+        return match ($this->status) {
+            'lulus_administrasi',
+            'penawaran',
+            'negosiasi' => 'Lulus',
+
+            'tidak_lulus_administrasi' => 'Gugur',
+
+            'sedang_diperiksa' => 'Sedang diperiksa',
+
+            'dokumen_belum_lengkap' => 'Belum lengkap',
+
+            'selesai' => 'Selesai',
+
+            'dibatalkan' => 'Dibatalkan',
+
+            default => 'Belum diperiksa',
+        };
+    }
+
+    // ==========================================
+    // STATUS PENAWARAN HARGA
+    // ==========================================
+
+    public function getOfferStatusAttribute(): string
+    {
+        if ($this->is_offer_submitted) {
+            return 'Terkirim';
+        }
+
+        if ($this->status === 'tidak_lulus_administrasi') {
+            return 'Tidak berhak';
+        }
+
+        return 'Belum terkirim';
     }
 }
