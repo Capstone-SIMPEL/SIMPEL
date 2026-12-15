@@ -774,3 +774,149 @@
         align-items: stretch;
     }
 }
+
+/* ==========================================
+   HALAMAN DOKUMEN PESERTA
+========================================== */
+
+.pr-document-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.pr-stat .pr-document-value {
+    font-size: 23px;
+    line-height: 1.5;
+}
+
+.pr-stat .pr-document-date {
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.pr-document-card {
+    margin-bottom: 20px;
+}
+
+.pr-document-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 45px 20px;
+}
+
+.pr-document-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    background: #edf2f9;
+    color: #102d50;
+    border-radius: 15px;
+    margin-bottom: 16px;
+}
+
+.pr-document-empty h4 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #102d50;
+}
+
+.pr-document-empty p {
+    max-width: 420px;
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+
+    .pr-document-stats {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+/* ==========================================
+   HALAMAN DETAIL PENAWARAN VENDOR
+========================================== */
+
+.pr-page .pr-offer-summary {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 24px;
+    margin-bottom: 20px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+}
+
+.pr-offer-summary h3 {
+    margin: 0 0 18px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #102d50;
+}
+
+.pr-offer-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 15px 0;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.pr-offer-summary-row span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.pr-offer-summary-row strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: #102d50;
+}
+
+.pr-offer-summary-row.pr-offer-total {
+    margin-top: 12px;
+    padding: 17px;
+    background: #f1f5f9;
+    border: none;
+    border-radius: 8px;
+}
+
+.pr-offer-total span {
+    color: #102d50;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.pr-offer-total strong {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.pr-offer-summary button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+
+    .pr-page .pr-offer-summary {
+        padding: 18px;
+    }
+
+    .pr-offer-total strong {
+        font-size: 18px;
+    }
+
+}
