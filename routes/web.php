@@ -2,15 +2,23 @@
 
 use Illuminate\Support\Facades\Route;
 
+// Authentication
 use App\Http\Controllers\Auth\AuthController;
+
+// Public Procurement
 use App\Http\Controllers\ProcurementController;
 
+// Vendor
 use App\Http\Controllers\Vendor\CompanyProfileController;
 use App\Http\Controllers\Vendor\LegalDocumentController;
 use App\Http\Controllers\Vendor\ParticipationController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
 
+// Admin PBJ
 use App\Http\Controllers\Pbj\PackageManagementController;
+use App\Http\Controllers\Pbj\ParticipantController;
+
+// SuperAdmin
 use App\Http\Controllers\SuperAdmin\AuditLogController;
 use App\Http\Controllers\SuperAdmin\MasterSettingController;
 use App\Http\Controllers\SuperAdmin\UserManagementController;
@@ -23,13 +31,14 @@ use App\Http\Controllers\SuperAdmin\VendorManagementController;
 |--------------------------------------------------------------------------
 */
 
-Route::controller(ProcurementController::class)->group(function (): void {
+Route::controller(ProcurementController::class)
+    ->group(function (): void {
 
-    Route::get('/', 'index')
-        ->name('procurement.index');
+        Route::get('/', 'index')
+            ->name('procurement.index');
 
-    Route::get('/paket/{package:kode}', 'show')
-        ->name('procurement.show');
+        Route::get('/paket/{package:kode}', 'show')
+            ->name('procurement.show');
 
     Route::get('/paket/{package:kode}/dokumen/{index}', 'downloadDocument')
         ->whereNumber('index')
@@ -37,11 +46,13 @@ Route::controller(ProcurementController::class)->group(function (): void {
 
     Route::get('/pengumuman', 'announcements')
         ->name('announcements');
+        Route::get('/pengumuman', 'announcements')
+            ->name('announcements');
 
-    Route::get('/panduan-vendor', 'guide')
-        ->name('guide');
+        Route::get('/panduan-vendor', 'guide')
+            ->name('guide');
 
-});
+    });
 
 
 /*
@@ -54,6 +65,7 @@ Route::middleware('guest')
     ->controller(AuthController::class)
     ->group(function (): void {
 
+        // Login
         Route::get('/login', 'showLogin')
             ->name('login');
 
@@ -66,12 +78,14 @@ Route::middleware('guest')
         Route::get('/forgot-password', 'forgotPasswordPlaceholder')
             ->name('password.request');
 
+        // Registrasi Vendor
         Route::get('/register', 'showRegister')
             ->name('vendor.register');
 
         Route::post('/register', 'register')
             ->name('vendor.register.store');
 
+        // Verifikasi Registrasi
         Route::get('/register/verifikasi', 'showVerification')
             ->name('vendor.register.verify');
 
@@ -117,60 +131,80 @@ Route::middleware(['auth', 'role:vendor'])
     ->name('vendor.')
     ->group(function (): void {
 
-        // Vendor Dashboard & Notifications
-        Route::controller(VendorDashboardController::class)->group(function (): void {
+        // ==========================================
+        // DASHBOARD DAN NOTIFIKASI VENDOR
+        // ==========================================
 
-            Route::get('/dashboard', 'index')
-                ->name('dashboard');
+        Route::controller(VendorDashboardController::class)
+            ->group(function (): void {
 
-            Route::post('/notifikasi/{notification}/baca', 'markNotificationRead')
-                ->name('notifications.read');
+                Route::get('/dashboard', 'index')
+                    ->name('dashboard');
 
-            Route::post('/notifikasi/baca-semua', 'markAllNotificationsRead')
-                ->name('notifications.read-all');
+                Route::post('/notifikasi/{notification}/baca', 'markNotificationRead')
+                    ->name('notifications.read');
 
-        });
+                Route::post('/notifikasi/baca-semua', 'markAllNotificationsRead')
+                    ->name('notifications.read-all');
 
-        // Vendor Company Profile
-        Route::controller(CompanyProfileController::class)->group(function (): void {
+            });
 
-            Route::get('/data-perusahaan', 'edit')
-                ->name('company.edit');
 
-            Route::put('/data-perusahaan', 'update')
-                ->name('company.update');
+        // ==========================================
+        // DATA PERUSAHAAN VENDOR
+        // ==========================================
 
-        });
+        Route::controller(CompanyProfileController::class)
+            ->group(function (): void {
 
-        // Vendor Legal Documents
-        Route::controller(LegalDocumentController::class)->group(function (): void {
+                Route::get('/data-perusahaan', 'edit')
+                    ->name('company.edit');
 
-            Route::get('/dokumen-legalitas', 'index')
-                ->name('legalities.index');
+                Route::put('/data-perusahaan', 'update')
+                    ->name('company.update');
 
-            Route::post('/dokumen-legalitas', 'store')
-                ->name('legalities.store');
+            });
 
-            Route::post('/dokumen-legalitas/{document}/perbarui', 'replace')
-                ->name('legalities.replace');
 
-            Route::get('/dokumen-legalitas/{document}/berkas', 'file')
-                ->name('legalities.file');
+        // ==========================================
+        // DOKUMEN LEGALITAS VENDOR
+        // ==========================================
 
-            Route::get('/dokumen-legalitas/{document}/unduh', 'download')
-                ->name('legalities.download');
+        Route::controller(LegalDocumentController::class)
+            ->group(function (): void {
 
-        });
+                Route::get('/dokumen-legalitas', 'index')
+                    ->name('legalities.index');
 
-        // Vendor Participation
-        Route::controller(ParticipationController::class)->group(function (): void {
+                Route::post('/dokumen-legalitas', 'store')
+                    ->name('legalities.store');
 
-            Route::post('/paket/{package:kode}/ikuti', 'store')
-                ->name('participations.store');
+                Route::post('/dokumen-legalitas/{document}/perbarui', 'replace')
+                    ->name('legalities.replace');
 
-        });
+                Route::get('/dokumen-legalitas/{document}/berkas', 'file')
+                    ->name('legalities.file');
+
+                Route::get('/dokumen-legalitas/{document}/unduh', 'download')
+                    ->name('legalities.download');
+
+            });
+
+
+        // ==========================================
+        // KEIKUTSERTAAN VENDOR
+        // ==========================================
+
+        Route::controller(ParticipationController::class)
+            ->group(function (): void {
+
+                Route::post('/paket/{package:kode}/ikuti', 'store')
+                    ->name('participations.store');
+
+            });
 
     });
+
 
 /*
 |--------------------------------------------------------------------------
@@ -182,8 +216,6 @@ Route::middleware(['auth', 'role:admin_pbj'])
     ->prefix('pbj')
     ->name('pbj.')
     ->group(function (): void {
-        Route::get('/kelola-paket', [PackageManagementController::class, 'index'])
-            ->name('packages.index');
 
         Route::get('/kelola-paket/buat', [PackageManagementController::class, 'create'])
             ->name('packages.create');
@@ -193,15 +225,75 @@ Route::middleware(['auth', 'role:admin_pbj'])
 
         Route::get('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'editScheduleRequirements'])
             ->name('packages.schedule-requirements');
+        // ==========================================
+        // KELOLA PAKET PENGADAAN
+        // ==========================================
 
-        Route::put('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'updateScheduleRequirements'])
-            ->name('packages.schedule-requirements.update');
+        Route::controller(PackageManagementController::class)
+            ->group(function (): void {
 
-        Route::get('/kelola-paket/{package}/hps', [PackageManagementController::class, 'editHps'])
-            ->name('packages.hps');
+                Route::get('/kelola-paket', 'index')
+                    ->name('packages.index');
 
-        Route::put('/kelola-paket/{package}/hps', [PackageManagementController::class, 'updateHps'])
-            ->name('packages.hps.update');
+                Route::get('/kelola-paket/buat', 'create')
+                    ->name('packages.create');
+
+                Route::post('/kelola-paket', 'store')
+                    ->name('packages.store');
+
+
+                // ==================================
+                // JADWAL DAN PERSYARATAN
+                // ==================================
+
+                Route::get(
+                    '/kelola-paket/{package}/jadwal-persyaratan',
+                    'editScheduleRequirements'
+                )->name('packages.schedule-requirements');
+
+                Route::put(
+                    '/kelola-paket/{package}/jadwal-persyaratan',
+                    'updateScheduleRequirements'
+                )->name('packages.schedule-requirements.update');
+
+
+                // ==================================
+                // HARGA PERKIRAAN SENDIRI (HPS)
+                // ==================================
+
+                Route::get('/kelola-paket/{package}/hps', 'editHps')
+                    ->name('packages.hps');
+
+                Route::put('/kelola-paket/{package}/hps', 'updateHps')
+                    ->name('packages.hps.update');
+
+            });
+
+        // ==========================================
+        // PESERTA DAN RESPONS VENDOR
+        // ==========================================
+
+        Route::controller(ParticipantController::class)
+            ->group(function (): void {
+
+                // Daftar peserta pengadaan
+                Route::get('/peserta-respons', 'index')
+                    ->name('participants.index');
+
+                // Buka dokumen peserta
+                Route::get(
+                    '/peserta-respons/{participation}/dokumen',
+                    'documents'
+                )->name('participants.documents');
+
+                // Lihat detail penawaran
+                Route::get(
+                    '/peserta-respons/{participation}/penawaran',
+                    'offer'
+                )->name('participants.offer');
+
+            });
+
     });
 
 
@@ -216,98 +308,91 @@ Route::middleware(['auth', 'role:superadmin'])
     ->name('superadmin.')
     ->group(function (): void {
 
-        // User Management
-        Route::controller(UserManagementController::class)->group(function (): void {
+        // ==========================================
+        // MANAJEMEN PENGGUNA
+        // ==========================================
 
-            Route::get('/pengguna', 'index')
-                ->name('users.index');
+        Route::controller(UserManagementController::class)
+            ->group(function (): void {
 
-            Route::post('/pengguna', 'store')
-                ->name('users.store');
+                Route::get('/pengguna', 'index')
+                    ->name('users.index');
 
-            Route::put('/pengguna/{user}', 'update')
-                ->name('users.update');
+                Route::post('/pengguna', 'store')
+                    ->name('users.store');
 
-            Route::patch('/pengguna/{user}/status', 'toggleStatus')
-                ->name('users.toggle-status');
+                Route::put('/pengguna/{user}', 'update')
+                    ->name('users.update');
 
-        });
+                Route::patch('/pengguna/{user}/status', 'toggleStatus')
+                    ->name('users.toggle-status');
 
-        // Audit Log
-        Route::controller(AuditLogController::class)->group(function (): void {
+            });
 
-            Route::get('/log-audit', 'index')
-                ->name('audit-logs.index');
 
-            Route::get('/log-audit/ekspor', 'export')
-                ->name('audit-logs.export');
+        // ==========================================
+        // LOG AUDIT
+        // ==========================================
 
-        });
+        Route::controller(AuditLogController::class)
+            ->group(function (): void {
 
-        // Vendor Management
-        Route::controller(VendorManagementController::class)->group(function (): void {
+                Route::get('/log-audit', 'index')
+                    ->name('audit-logs.index');
 
-            Route::get('/vendor', 'index')
-                ->name('vendors.index');
+                Route::get('/log-audit/ekspor', 'export')
+                    ->name('audit-logs.export');
 
-            Route::put('/vendor/{vendor}', 'update')
-                ->name('vendors.update');
+            });
 
-        });
 
-        // Master Settings
-        Route::controller(MasterSettingController::class)->group(function (): void {
+        // ==========================================
+        // MANAJEMEN VENDOR
+        // ==========================================
 
-            Route::get('/pengaturan', 'index')
-                ->name('settings.index');
+        Route::controller(VendorManagementController::class)
+            ->group(function (): void {
 
-            Route::post('/pengaturan/kategori', 'storeCategory')
-                ->name('settings.categories.store');
+                Route::get('/vendor', 'index')
+                    ->name('vendors.index');
 
-            Route::put('/pengaturan/kategori/{category}', 'updateCategory')
-                ->name('settings.categories.update');
+                Route::put('/vendor/{vendor}', 'update')
+                    ->name('vendors.update');
 
-            Route::post('/pengaturan/dokumen', 'storeDocument')
-                ->name('settings.documents.store');
+            });
 
-            Route::put('/pengaturan/dokumen/{document}', 'updateDocument')
-                ->name('settings.documents.update');
 
-            Route::post('/pengaturan/aspek', 'storeAspect')
-                ->name('settings.aspects.store');
+        // ==========================================
+        // PENGATURAN MASTER
+        // ==========================================
 
-            Route::put('/pengaturan/aspek/{aspect}', 'updateAspect')
-                ->name('settings.aspects.update');
+        Route::controller(MasterSettingController::class)
+            ->group(function (): void {
 
-            Route::put('/pengaturan/parameter', 'updateParameters')
-                ->name('settings.parameters.update');
+                Route::get('/pengaturan', 'index')
+                    ->name('settings.index');
 
-        });
+                Route::post('/pengaturan/kategori', 'storeCategory')
+                    ->name('settings.categories.store');
 
-    });
+                Route::put('/pengaturan/kategori/{category}', 'updateCategory')
+                    ->name('settings.categories.update');
 
-/*
-|--------------------------------------------------------------------------
-| ADMIN PBJ ROUTES
-|--------------------------------------------------------------------------
-*/
+                Route::post('/pengaturan/dokumen', 'storeDocument')
+                    ->name('settings.documents.store');
 
-Route::middleware(['auth', 'role:admin_pbj'])
-    ->prefix('pbj')
-    ->name('pbj.')
-    ->group(function (): void {
-        Route::get('/kelola-paket', [PackageManagementController::class, 'index'])
-            ->name('packages.index');
+                Route::put('/pengaturan/dokumen/{document}', 'updateDocument')
+                    ->name('settings.documents.update');
 
-        Route::get('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'editScheduleRequirements'])
-            ->name('packages.schedule-requirements');
+                Route::post('/pengaturan/aspek', 'storeAspect')
+                    ->name('settings.aspects.store');
 
-        Route::put('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'updateScheduleRequirements'])
-            ->name('packages.schedule-requirements.update');
+                Route::put('/pengaturan/aspek/{aspect}', 'updateAspect')
+                    ->name('settings.aspects.update');
 
-        Route::get('/kelola-paket/{package}/hps', [PackageManagementController::class, 'editHps'])
-            ->name('packages.hps');
+                Route::put('/pengaturan/parameter', 'updateParameters')
+                    ->name('settings.parameters.update');
 
-        Route::put('/kelola-paket/{package}/hps', [PackageManagementController::class, 'updateHps'])
-            ->name('packages.hps.update');
+            });
+
     });

@@ -1,0 +1,922 @@
+
+/* ==========================================
+   PESERTA & RESPONS VENDOR - ADMIN PBJ
+========================================== */
+
+.pr-page {
+    --pr-navy: #102d50;
+    --pr-yellow: #facc15;
+    --pr-text: #1e293b;
+    --pr-muted: #64748b;
+    --pr-border: #e2e8f0;
+
+    width: 100%;
+    min-width: 0;
+    color: var(--pr-text);
+    font-size: 14px;
+}
+
+.pr-page * {
+    box-sizing: border-box;
+}
+
+/* BREADCRUMB */
+
+.pr-breadcrumb {
+    font-size: 12px;
+    color: var(--pr-muted);
+    margin-bottom: 15px;
+}
+
+/* HEADER */
+
+.pr-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.pr-heading h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--pr-navy);
+}
+
+.pr-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--pr-muted);
+    line-height: 1.6;
+}
+
+/* PILIH PAKET */
+
+.pr-package-filter {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.pr-package-filter label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pr-navy);
+}
+
+.pr-package-filter select {
+    flex: 1;
+    max-width: 520px;
+    padding: 12px 14px;
+    border: 1px solid var(--pr-border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--pr-text);
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+}
+
+/* HERO PAKET */
+
+.pr-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: linear-gradient(
+        115deg,
+        #102d50,
+        #1b406b
+    );
+    color: #ffffff;
+    padding: 27px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border-left: 5px solid var(--pr-yellow);
+}
+
+.pr-hero-meta {
+    font-size: 12px;
+    color: #facc15;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.pr-hero h2 {
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0 0 9px;
+}
+
+.pr-hero p {
+    color: #dbe5f0;
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.pr-hero-status {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* STATISTIK PESERTA */
+
+.pr-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 24px;
+}
+
+.pr-stat {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid var(--pr-border);
+    border-radius: 10px;
+    padding: 20px;
+    min-height: 125px;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03);
+}
+
+.pr-stat-accent {
+    position: absolute;
+    top: 20px;
+    right: 17px;
+    width: 5px;
+    height: 22px;
+    background: var(--pr-yellow);
+    border-radius: 5px;
+}
+
+.pr-stat p {
+    margin: 0 12px 10px 0;
+    color: var(--pr-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.pr-stat strong {
+    display: block;
+    font-size: 32px;
+    line-height: 1.2;
+    font-weight: 700;
+    color: var(--pr-navy);
+    margin-bottom: 8px;
+}
+
+.pr-stat small {
+    font-size: 11px;
+    color: var(--pr-muted);
+    line-height: 1.5;
+}
+
+/* PENCARIAN DAN FILTER */
+
+.pr-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.pr-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    background: #ffffff;
+    border: 1px solid var(--pr-border);
+    border-radius: 8px;
+    padding: 0 14px;
+    min-width: 0;
+}
+
+.pr-search svg {
+    flex-shrink: 0;
+    color: var(--pr-muted);
+}
+
+.pr-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 0;
+    border: none;
+    background: transparent;
+    outline: none;
+    color: var(--pr-text);
+    font-size: 13px;
+}
+
+.pr-toolbar select {
+    padding: 12px 14px;
+    border: 1px solid var(--pr-border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--pr-text);
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+}
+
+.pr-search:focus-within,
+.pr-toolbar select:focus,
+.pr-package-filter select:focus {
+    border-color: #5278a5;
+    box-shadow: 0 0 0 3px rgba(82, 120, 165, 0.1);
+}
+
+/* BUTTON */
+
+.pr-button,
+.pr-outline-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.pr-button {
+    background: var(--pr-navy);
+    color: #ffffff;
+    border: 1px solid var(--pr-navy);
+}
+
+.pr-button:hover {
+    background: #1b406b;
+}
+
+.pr-outline-button {
+    background: #ffffff;
+    color: var(--pr-navy);
+    border: 1px solid #cbd5e1;
+}
+
+.pr-outline-button:hover {
+    background: #f1f5f9;
+}
+
+/* GRID DAFTAR DAN DETAIL */
+
+.pr-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.pr-card {
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid var(--pr-border);
+    border-radius: 11px;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03);
+}
+
+.pr-card-heading {
+    padding: 20px;
+    border-bottom: 1px solid var(--pr-border);
+}
+
+.pr-card-heading h3 {
+    margin: 0;
+    color: var(--pr-navy);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.pr-card-heading p {
+    font-size: 12px;
+    color: var(--pr-muted);
+    margin: 7px 0 0;
+    line-height: 1.5;
+}
+
+/* TABEL PESERTA */
+
+.pr-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.pr-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 620px;
+}
+
+.pr-table th {
+    background: #f8fafc;
+    color: var(--pr-muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-align: left;
+    padding: 14px 13px;
+    border-bottom: 1px solid var(--pr-border);
+}
+
+.pr-table td {
+    padding: 17px 13px;
+    border-bottom: 1px solid #edf2f7;
+    vertical-align: middle;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.pr-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.pr-table tbody tr.pr-selected-row {
+    background: #eff6ff;
+}
+
+.pr-company-link {
+    color: #174778;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.pr-company-link:hover {
+    text-decoration: underline;
+}
+
+.pr-table-meta {
+    display: block;
+    margin-top: 5px;
+    color: var(--pr-muted);
+    font-size: 10px;
+}
+
+.pr-table-footer {
+    padding: 15px 20px;
+    font-size: 12px;
+    color: var(--pr-muted);
+}
+
+/* BADGE STATUS */
+
+.pr-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.pr-badge.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.pr-badge.danger {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.pr-badge.warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.pr-badge.info {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.pr-badge.neutral {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+/* DETAIL RESPONS VENDOR */
+
+.pr-detail-company {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+    border-bottom: 1px solid var(--pr-border);
+}
+
+.pr-company-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e8eff8;
+    color: var(--pr-navy);
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.pr-detail-company strong {
+    font-size: 14px;
+    color: var(--pr-navy);
+    overflow-wrap: anywhere;
+}
+
+.pr-detail-company p {
+    margin: 5px 0 0;
+    font-size: 11px;
+    color: var(--pr-muted);
+}
+
+.pr-detail-list {
+    padding: 5px 20px 15px;
+}
+
+.pr-detail-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 13px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.pr-detail-row:last-child {
+    border-bottom: none;
+}
+
+.pr-detail-row > span:not(.pr-badge) {
+    font-size: 12px;
+    color: var(--pr-muted);
+}
+
+.pr-detail-row strong {
+    font-size: 12px;
+    color: var(--pr-text);
+    font-weight: 600;
+}
+
+/* EMPTY STATE */
+
+.pr-table td.pr-empty {
+    text-align: center;
+    padding: 45px 20px;
+    color: var(--pr-muted);
+}
+
+.pr-empty-detail {
+    text-align: center;
+    padding: 35px 20px;
+    font-size: 13px;
+    color: var(--pr-muted);
+    line-height: 1.7;
+}
+
+/* INFORMASI INTERNAL */
+
+.pr-info-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 17px 20px;
+    border: 1px solid #bfdbfe;
+    border-radius: 9px;
+    background: #eff6ff;
+    color: #1e40af;
+}
+
+.pr-info-note svg {
+    flex-shrink: 0;
+}
+
+.pr-info-note strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pr-info-note p {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.6;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1200px) {
+    .pr-content-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 900px) {
+    .pr-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pr-heading {
+        flex-wrap: wrap;
+    }
+
+    .pr-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .pr-search {
+        flex-basis: 100%;
+    }
+}
+
+@media (max-width: 576px) {
+    .pr-heading h1 {
+        font-size: 21px;
+    }
+
+    .pr-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px;
+    }
+
+    .pr-hero h2 {
+        font-size: 20px;
+    }
+
+    .pr-package-filter {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pr-package-filter select {
+        width: 100%;
+    }
+
+    .pr-stats {
+        gap: 10px;
+    }
+
+    .pr-stat {
+        padding: 15px;
+    }
+
+    .pr-stat strong {
+        font-size: 26px;
+    }
+
+    .pr-toolbar select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+
+/* ==========================================
+   REVISI DAFTAR PESERTA DAN RESPONS TERPILIH
+========================================== */
+
+.pr-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+/* Tabel peserta */
+
+.pr-table {
+    width: 100%;
+    min-width: 650px;
+}
+
+.pr-table th {
+    padding: 14px 16px;
+}
+
+.pr-table td {
+    padding: 16px;
+}
+
+.pr-table-meta {
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.pr-detail-link {
+    display: inline-block;
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 11px;
+    text-decoration: none;
+}
+
+.pr-detail-link:hover {
+    color: #102d50;
+    text-decoration: underline;
+}
+
+/* Respons peserta terpilih */
+
+.pr-selected-response {
+    width: 100%;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    scroll-margin-top: 20px;
+}
+
+.pr-selected-response h3 {
+    margin: 0 0 18px;
+    color: #102d50;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.pr-response-description {
+    margin: 0 0 18px;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* Tombol respons */
+
+.pr-response-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pr-response-actions .pr-outline-button {
+    padding: 11px 16px;
+    background: #ffffff;
+    border: 1px solid #dce3ec;
+    border-radius: 7px;
+    color: #102d50;
+    font-size: 12px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.pr-response-actions .pr-outline-button:hover {
+    background: #f1f5f9;
+    border-color: #102d50;
+}
+
+.pr-response-actions button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+
+@media (max-width: 576px) {
+
+    .pr-selected-response {
+        padding: 17px;
+    }
+
+    .pr-response-actions {
+        flex-direction: column;
+    }
+
+    .pr-response-actions .pr-outline-button {
+        width: 100%;
+    }
+
+}
+
+/* ==========================================
+   RESPONS PESERTA TERPILIH
+========================================== */
+
+.pr-page .pr-selected-response {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 24px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    overflow: visible;
+}
+
+.pr-page .pr-selected-response h3 {
+    margin: 0 0 16px;
+    padding: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #102d50;
+    line-height: 1.5;
+}
+
+.pr-page .pr-response-description {
+    margin: 0 0 20px;
+    padding: 0;
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.pr-page .pr-response-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+}
+
+.pr-page .pr-response-actions .pr-outline-button {
+    padding: 11px 16px;
+    border: 1px solid #dce3ec;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #102d50;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.pr-page .pr-response-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+@media (max-width: 576px) {
+    .pr-page .pr-selected-response {
+        padding: 18px !important;
+    }
+
+    .pr-page .pr-response-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+/* ==========================================
+   HALAMAN DOKUMEN PESERTA
+========================================== */
+
+.pr-document-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.pr-stat .pr-document-value {
+    font-size: 23px;
+    line-height: 1.5;
+}
+
+.pr-stat .pr-document-date {
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.pr-document-card {
+    margin-bottom: 20px;
+}
+
+.pr-document-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 45px 20px;
+}
+
+.pr-document-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    background: #edf2f9;
+    color: #102d50;
+    border-radius: 15px;
+    margin-bottom: 16px;
+}
+
+.pr-document-empty h4 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #102d50;
+}
+
+.pr-document-empty p {
+    max-width: 420px;
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+
+    .pr-document-stats {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+/* ==========================================
+   HALAMAN DETAIL PENAWARAN VENDOR
+========================================== */
+
+.pr-page .pr-offer-summary {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 24px;
+    margin-bottom: 20px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+}
+
+.pr-offer-summary h3 {
+    margin: 0 0 18px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #102d50;
+}
+
+.pr-offer-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 15px 0;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.pr-offer-summary-row span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.pr-offer-summary-row strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: #102d50;
+}
+
+.pr-offer-summary-row.pr-offer-total {
+    margin-top: 12px;
+    padding: 17px;
+    background: #f1f5f9;
+    border: none;
+    border-radius: 8px;
+}
+
+.pr-offer-total span {
+    color: #102d50;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.pr-offer-total strong {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.pr-offer-summary button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+
+    .pr-page .pr-offer-summary {
+        padding: 18px;
+    }
+
+    .pr-offer-total strong {
+        font-size: 18px;
+    }
+
+}
