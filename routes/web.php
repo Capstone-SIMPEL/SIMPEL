@@ -255,7 +255,6 @@ Route::middleware(['auth', 'role:admin_pbj'])
 
             });
 
-
         // ==========================================
         // PESERTA DAN RESPONS VENDOR
         // ==========================================
@@ -263,8 +262,21 @@ Route::middleware(['auth', 'role:admin_pbj'])
         Route::controller(ParticipantController::class)
             ->group(function (): void {
 
+                // Daftar peserta pengadaan
                 Route::get('/peserta-respons', 'index')
                     ->name('participants.index');
+
+                // Buka dokumen peserta
+                Route::get(
+                    '/peserta-respons/{participation}/dokumen',
+                    'documents'
+                )->name('participants.documents');
+
+                // Lihat detail penawaran
+                Route::get(
+                    '/peserta-respons/{participation}/penawaran',
+                    'offer'
+                )->name('participants.offer');
 
             });
 

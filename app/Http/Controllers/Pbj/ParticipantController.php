@@ -10,11 +10,13 @@ use Illuminate\View\View;
 
 class ParticipantController extends Controller
 {
+    // ==========================================
+    // HALAMAN PESERTA DAN RESPONS VENDOR
+    // ==========================================
+
     public function index(Request $request): View
     {
-        // ==========================================
         // DAFTAR PAKET PENGADAAN
-        // ==========================================
 
         $packages = Package::published()
             ->latest('published_at')
@@ -27,9 +29,7 @@ class ParticipantController extends Controller
             )
             : $packages->first();
 
-        // ==========================================
         // PENCARIAN DAN FILTER
-        // ==========================================
 
         $search = trim(
             (string) $request->query('q', '')
@@ -37,9 +37,7 @@ class ParticipantController extends Controller
 
         $status = (string) $request->query('status', '');
 
-        // ==========================================
         // DATA PESERTA PENGADAAN
-        // ==========================================
 
         $allParticipants = $selectedPackage
             ? Participation::query()
@@ -49,9 +47,7 @@ class ParticipantController extends Controller
                 ->get()
             : collect();
 
-        // ==========================================
         // RINGKASAN RESPONS VENDOR
-        // ==========================================
 
         $invitedCount = $allParticipants
             ->whereNotNull('invited_at')
@@ -69,9 +65,7 @@ class ParticipantController extends Controller
             ->whereNotNull('offer_submitted_at')
             ->count();
 
-        // ==========================================
         // FILTER DAFTAR PESERTA
-        // ==========================================
 
         $participants = $allParticipants
             ->filter(function ($participant) use ($search, $status) {
@@ -116,9 +110,7 @@ class ParticipantController extends Controller
             })
             ->values();
 
-        // ==========================================
         // DETAIL RESPONS PESERTA TERPILIH
-        // ==========================================
 
         $selectedParticipant = $request->filled('participant')
             ? $participants->firstWhere(
@@ -127,9 +119,7 @@ class ParticipantController extends Controller
             )
             : $participants->first();
 
-        // ==========================================
         // DATA KE HALAMAN ADMIN PBJ
-        // ==========================================
 
         return view('pbj.participants.index', [
 
@@ -152,6 +142,108 @@ class ParticipantController extends Controller
             'search' => $search,
 
             'status' => $status,
+
+        ]);
+    }
+
+
+    // ==========================================
+    // HALAMAN DOKUMEN PESERTA
+    // ==========================================
+
+    public function documents(Participation $participation): View
+    {
+        // MENGAMBIL INFORMASI PESERTA PENGADAAN
+
+        $participation->load([
+            'vendor.user',
+            'package',
+        ]);
+
+        // MEMASTIKAN DATA PESERTA TERSEDIA
+
+        abort_if(
+            !$participation->vendor || !$participation->package,
+            404,
+            'Data peserta tidak ditemukan.'
+        );
+
+        // INFORMASI VENDOR DAN PAKET PENGADAAN
+
+        $vendor = $participation->vendor;
+
+        $package = $participation->package;
+
+        // STATUS PENGIRIMAN DOKUMEN
+
+        $documentSubmitted = $participation->is_document_submitted;
+
+        $submittedAt = $participation->document_submitted_at;
+
+        // DATA KE HALAMAN DOKUMEN PESERTA
+
+        return view('pbj.participants.documents', [
+
+            'participation' => $participation,
+
+            'vendor' => $vendor,
+
+            'package' => $package,
+
+            'documentSubmitted' => $documentSubmitted,
+
+            'submittedAt' => $submittedAt,
+
+        ]);
+    }
+
+
+    // ==========================================
+    // HALAMAN DETAIL PENAWARAN VENDOR
+    // ==========================================
+
+    public function offer(Participation $participation): View
+    {
+        // MENGAMBIL INFORMASI PESERTA PENGADAAN
+
+        $participation->load([
+            'vendor.user',
+            'package',
+        ]);
+
+        // MEMASTIKAN DATA PESERTA TERSEDIA
+
+        abort_if(
+            !$participation->vendor || !$participation->package,
+            404,
+            'Data peserta tidak ditemukan.'
+        );
+
+        // INFORMASI VENDOR DAN PAKET PENGADAAN
+
+        $vendor = $participation->vendor;
+
+        $package = $participation->package;
+
+        // STATUS PENGIRIMAN PENAWARAN HARGA
+
+        $offerSubmitted = $participation->is_offer_submitted;
+
+        $submittedAt = $participation->offer_submitted_at;
+
+        // DATA KE HALAMAN DETAIL PENAWARAN
+
+        return view('pbj.participants.offer', [
+
+            'participation' => $participation,
+
+            'vendor' => $vendor,
+
+            'package' => $package,
+
+            'offerSubmitted' => $offerSubmitted,
+
+            'submittedAt' => $submittedAt,
 
         ]);
     }

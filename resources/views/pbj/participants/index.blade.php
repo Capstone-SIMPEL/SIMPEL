@@ -665,21 +665,23 @@
 
                 <div class="pr-response-actions">
 
-                    <button type="button"
-                            class="pr-outline-button"
-                            disabled>
+                    <a href="{{ route('pbj.participants.documents', [
+                            'participation' => $selectedParticipant->id
+                        ]) }}"
+                        class="pr-outline-button">
 
-                        Buka dokumen peserta
+                            Buka dokumen peserta
 
-                    </button>
+                                        </a>
 
-                    <button type="button"
-                            class="pr-outline-button"
-                            disabled>
+                    <a href="{{ route('pbj.participants.offer', [
+                        'participation' => $selectedParticipant->id
+                    ]) }}"
+                    class="pr-outline-button">
 
                         Lihat detail penawaran
 
-                    </button>
+                    </a>
 
                 </div>
 
