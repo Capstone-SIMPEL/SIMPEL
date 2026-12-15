@@ -192,62 +192,70 @@
 
                 <tbody>
 
-                    <tr>
-
-                        <td colspan="5">
-
-                            <div class="pr-document-empty">
-
-                                <div class="pr-document-icon">
-
-                                    <svg viewBox="0 0 24 24"
-                                         width="32"
-                                         height="32"
-                                         fill="none"
-                                         stroke="currentColor"
-                                         stroke-width="1.5"
-                                         stroke-linecap="round"
-                                         stroke-linejoin="round">
-
-                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-
-                                        <polyline points="14 2 14 8 20 8"/>
-
-                                        <line x1="8" y1="13" x2="16" y2="13"/>
-
-                                        <line x1="8" y1="17" x2="16" y2="17"/>
-
-                                    </svg>
-
-                                </div>
-
-                                @if ($documentSubmitted)
-
-                                    <h4>Dokumen telah dikirim</h4>
-
-                                    <p>
-                                        Pengiriman dokumen sudah tercatat.
-                                        Daftar berkas belum terintegrasi
-                                        dengan halaman ini.
-                                    </p>
-
-                                @else
-
-                                    <h4>Belum ada pengiriman tercatat</h4>
-
-                                    <p>
-                                        Belum terdapat catatan pengiriman
-                                        dokumen administrasi peserta
-                                        pada paket pengadaan ini.
-                                    </p>
-
+                    @forelse ($documents ?? [] as $idx => $doc)
+                        <tr>
+                            <td>{{ $idx + 1 }}</td>
+                            <td>
+                                <strong>{{ $doc->document_name }}</strong>
+                                @if ($doc->file_name)
+                                    <div style="font-size: 11px; color: #6b788e;">
+                                        {{ $doc->file_name }}
+                                        @if ($doc->file_size)
+                                            &middot; {{ $doc->formatted_size }}
+                                        @endif
+                                    </div>
                                 @endif
+                            </td>
+                            <td>{{ $formatDate($doc->submitted_at ?? $doc->uploaded_at) }}</td>
+                            <td>
+                                <span class="pr-badge {{ in_array($doc->status, ['terkirim', 'valid'], true) ? 'is-green' : 'is-blue' }}">
+                                    {{ $doc->status_label }}
+                                </span>
+                            </td>
+                            <td>
+                                <a
+                                    href="{{ route('pbj.participants.documents.download', $doc) }}"
+                                    class="pr-outline-button"
+                                    style="padding: 6px 12px; font-size: 11.5px;"
+                                >
+                                    Unduh
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5">
+                                <div class="pr-document-empty">
+                                    <div class="pr-document-icon">
+                                        <svg viewBox="0 0 24 24"
+                                             width="32"
+                                             height="32"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.5"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                            <polyline points="14 2 14 8 20 8"/>
+                                            <line x1="8" y1="13" x2="16" y2="13"/>
+                                            <line x1="8" y1="17" x2="16" y2="17"/>
+                                        </svg>
+                                    </div>
 
-                            </div>
-
-                        </td>
-
-                    </tr>
+                                    @if ($documentSubmitted)
+                                        <h4>Dokumen telah dikirim</h4>
+                                        <p>Pengiriman dokumen sudah tercatat pada sistem.</p>
+                                    @else
+                                        <h4>Belum ada pengiriman tercatat</h4>
+                                        <p>
+                                            Belum terdapat catatan pengiriman dokumen administrasi peserta
+                                            pada paket pengadaan ini.
+                                        </p>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
 
                 </tbody>
 

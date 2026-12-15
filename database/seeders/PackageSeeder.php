@@ -14,6 +14,13 @@ class PackageSeeder extends Seeder
     public function run(): void
     {
         $wib = static fn (string $datetime): Carbon => Carbon::parse($datetime, 'Asia/Jakarta');
+        $nowWib = now('Asia/Jakarta');
+
+        $pkt14AdminDeadline = $nowWib->copy()->addDays(3)->setTime(15, 0);
+        $pkt14OfferDeadline = $nowWib->copy()->addDays(7)->setTime(15, 0);
+        $pkt15AdminDeadline = $nowWib->copy()->addDays(5)->setTime(15, 0);
+        $pkt15OfferDeadline = $nowWib->copy()->addDays(9)->setTime(15, 0);
+        $pkt12AdminDeadline = $nowWib->copy()->subDays(2)->setTime(12, 0);
 
         $packages = [
             [
@@ -47,16 +54,16 @@ class PackageSeeder extends Seeder
                     'Bersedia mengikuti tahapan dan batas waktu yang ditetapkan.',
                 ],
                 'jadwal' => [
-                    ['label' => 'Publikasi & pendaftaran', 'nilai' => '10–12 Juni 2026'],
-                    ['label' => 'Batas dokumen administrasi', 'nilai' => '12 Juni 2026 · 15.00 WIB'],
-                    ['label' => 'Pemeriksaan administrasi', 'nilai' => '12–13 Juni 2026'],
-                    ['label' => 'Penawaran harga', 'nilai' => '13–14 Juni 2026 · 15.00 WIB'],
-                    ['label' => 'Negosiasi', 'nilai' => '15–16 Juni 2026'],
-                    ['label' => 'Penetapan & pengumuman', 'nilai' => '17 Juni 2026'],
+                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $nowWib->copy()->subDays(2)->locale('id')->translatedFormat('j M').'–'.$pkt14AdminDeadline->copy()->locale('id')->translatedFormat('j M Y')],
+                    ['label' => 'Batas dokumen administrasi', 'nilai' => $pkt14AdminDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 15.00 WIB', 'selesai' => $pkt14AdminDeadline->format('Y-m-d\TH:i')],
+                    ['label' => 'Pemeriksaan administrasi', 'nilai' => $pkt14AdminDeadline->copy()->addDay()->locale('id')->translatedFormat('j').'–'.$pkt14AdminDeadline->copy()->addDays(2)->locale('id')->translatedFormat('j F Y')],
+                    ['label' => 'Penawaran harga', 'nilai' => $pkt14OfferDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 15.00 WIB', 'selesai' => $pkt14OfferDeadline->format('Y-m-d\TH:i')],
+                    ['label' => 'Negosiasi', 'nilai' => $pkt14OfferDeadline->copy()->addDay()->locale('id')->translatedFormat('j').'–'.$pkt14OfferDeadline->copy()->addDays(2)->locale('id')->translatedFormat('j F Y')],
+                    ['label' => 'Penetapan & pengumuman', 'nilai' => $pkt14OfferDeadline->copy()->addDays(3)->locale('id')->translatedFormat('j F Y')],
                 ],
-                'batas_administrasi' => $wib('2026-06-12 15:00'),
+                'batas_administrasi' => $pkt14AdminDeadline,
                 'tahap' => Package::TAHAP_ADMINISTRASI,
-                'published_at' => $wib('2026-06-10 09:00'),
+                'published_at' => $nowWib->copy()->subDays(2)->setTime(9, 0),
             ],
             [
                 'kode' => 'PKT-2026-015',
@@ -89,15 +96,15 @@ class PackageSeeder extends Seeder
                     'Bersedia mengikuti tahapan dan batas waktu yang ditetapkan.',
                 ],
                 'jadwal' => [
-                    ['label' => 'Publikasi & pendaftaran', 'nilai' => '9–16 Juni 2026'],
-                    ['label' => 'Batas dokumen administrasi', 'nilai' => '16 Juni 2026 · 15.00 WIB'],
-                    ['label' => 'Pemeriksaan administrasi', 'nilai' => '17–18 Juni 2026'],
-                    ['label' => 'Penawaran harga & negosiasi', 'nilai' => '19–22 Juni 2026'],
-                    ['label' => 'Penetapan & pengumuman', 'nilai' => '24 Juni 2026'],
+                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $nowWib->copy()->subDay()->locale('id')->translatedFormat('j M').'–'.$pkt15AdminDeadline->copy()->locale('id')->translatedFormat('j M Y')],
+                    ['label' => 'Batas dokumen administrasi', 'nilai' => $pkt15AdminDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 15.00 WIB', 'selesai' => $pkt15AdminDeadline->format('Y-m-d\TH:i')],
+                    ['label' => 'Pemeriksaan administrasi', 'nilai' => $pkt15AdminDeadline->copy()->addDay()->locale('id')->translatedFormat('j').'–'.$pkt15AdminDeadline->copy()->addDays(2)->locale('id')->translatedFormat('j F Y')],
+                    ['label' => 'Penawaran harga & negosiasi', 'nilai' => $pkt15OfferDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 15.00 WIB', 'selesai' => $pkt15OfferDeadline->format('Y-m-d\TH:i')],
+                    ['label' => 'Penetapan & pengumuman', 'nilai' => $pkt15OfferDeadline->copy()->addDays(2)->locale('id')->translatedFormat('j F Y')],
                 ],
-                'batas_administrasi' => $wib('2026-06-16 15:00'),
+                'batas_administrasi' => $pkt15AdminDeadline,
                 'tahap' => Package::TAHAP_PENDAFTARAN,
-                'published_at' => $wib('2026-06-09 09:00'),
+                'published_at' => $nowWib->copy()->subDay()->setTime(9, 0),
             ],
             [
                 'kode' => 'PKT-2026-012',
@@ -125,14 +132,14 @@ class PackageSeeder extends Seeder
                     'Bersedia melaksanakan pekerjaan tanpa mengganggu jadwal perkuliahan.',
                 ],
                 'jadwal' => [
-                    ['label' => 'Publikasi & pendaftaran', 'nilai' => '8–11 Juni 2026'],
-                    ['label' => 'Batas dokumen administrasi', 'nilai' => '11 Juni 2026 · 12.00 WIB'],
-                    ['label' => 'Evaluasi administrasi & teknis', 'nilai' => '11–13 Juni 2026'],
-                    ['label' => 'Negosiasi & penetapan', 'nilai' => '15 Juni 2026'],
+                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $pkt12AdminDeadline->copy()->subDays(3)->locale('id')->translatedFormat('j M').'–'.$pkt12AdminDeadline->copy()->locale('id')->translatedFormat('j M Y')],
+                    ['label' => 'Batas dokumen administrasi', 'nilai' => $pkt12AdminDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 12.00 WIB', 'selesai' => $pkt12AdminDeadline->format('Y-m-d\TH:i')],
+                    ['label' => 'Evaluasi administrasi & teknis', 'nilai' => $pkt12AdminDeadline->copy()->addDay()->locale('id')->translatedFormat('j').'–'.$pkt12AdminDeadline->copy()->addDays(3)->locale('id')->translatedFormat('j F Y')],
+                    ['label' => 'Negosiasi & penetapan', 'nilai' => $pkt12AdminDeadline->copy()->addDays(5)->locale('id')->translatedFormat('j F Y')],
                 ],
-                'batas_administrasi' => $wib('2026-06-11 12:00'),
+                'batas_administrasi' => $pkt12AdminDeadline,
                 'tahap' => Package::TAHAP_EVALUASI,
-                'published_at' => $wib('2026-06-08 09:00'),
+                'published_at' => $pkt12AdminDeadline->copy()->subDays(3)->setTime(9, 0),
             ],
             [
                 'kode' => 'PKT-2026-010',
