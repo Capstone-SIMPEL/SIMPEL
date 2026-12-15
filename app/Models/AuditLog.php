@@ -29,6 +29,8 @@ class AuditLog extends Model
 
     public const ACTION_DOCUMENT_UPLOADED = 'document.uploaded';
 
+    public const ACTION_OFFER_SUBMITTED = 'offer.submitted';
+
     public const ACTION_PARTICIPATION_JOINED = 'participation.joined';
 
     public const ACTION_USER_CREATED = 'user.created';
@@ -58,6 +60,7 @@ class AuditLog extends Model
         self::ACTION_PRICE_CHANGED => 'Perubahan harga',
         self::ACTION_VERIFICATION_DONE => 'Verifikasi',
         self::ACTION_DOCUMENT_UPLOADED => 'Unggah dokumen',
+        self::ACTION_OFFER_SUBMITTED => 'Kirim penawaran harga',
         self::ACTION_PARTICIPATION_JOINED => 'Daftar paket',
         self::ACTION_USER_CREATED => 'Tambah pengguna',
         self::ACTION_USER_UPDATED => 'Ubah hak akses',

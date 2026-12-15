@@ -2171,3 +2171,304 @@
         height: 280px;
     }
 }
+
+/* ==========================================
+   DOKUMEN ADMINISTRASI & HARGA PENAWARAN VENDOR
+========================================== */
+
+.vendor-secondary-action {
+    min-height: 40px;
+    padding: 0 16px;
+    white-space: nowrap;
+}
+
+.vendor-empty-card {
+    text-align: center;
+    padding: 36px 24px !important;
+}
+
+.vendor-empty-card h2 {
+    margin: 0 0 8px;
+    color: var(--v-navy);
+    font-size: 17px;
+}
+
+.vendor-empty-card p {
+    max-width: 520px;
+    margin: 0 auto 18px;
+    color: var(--v-muted);
+    font-size: 13px;
+}
+
+.vendor-pkg-selector-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding: 14px 18px;
+    border-radius: 11px;
+    background: #ffffff;
+    border: 1px solid var(--v-line);
+    box-shadow: 0 2px 7px rgba(8, 38, 77, .035);
+}
+
+.vendor-pkg-selector-label {
+    flex-shrink: 0;
+    color: var(--v-navy);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.vendor-pkg-selector-bar .custom-select {
+    flex: 1;
+    min-width: 0;
+}
+
+.vendor-pkg-selector-bar .custom-select-trigger {
+    height: 40px;
+    color: var(--v-ink);
+    font-weight: 600;
+}
+
+.vendor-pkg-selector-bar .custom-select-menu {
+    width: 100%;
+    max-width: 100%;
+}
+
+.vendor-body .vendor-alert-locked {
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.vendor-body .vendor-alert-locked > svg {
+    color: #b91c1c;
+}
+
+.vendor-body .vendor-alert-locked strong {
+    color: #991b1b;
+}
+
+.vendor-sub-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.vendor-body .vendor-stat-card .vendor-stat-date-val {
+    font-size: 21px;
+    line-height: 1.3;
+}
+
+.vendor-body .vendor-stat-card .vendor-stat-money-val {
+    font-size: 22px;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+.vendor-inline-error {
+    margin-bottom: 14px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.vendor-body .legal-status-pill.is-ready {
+    background: #e5edff;
+    color: #2452a2;
+}
+
+.inline-action-form {
+    display: inline;
+    margin: 0;
+}
+
+.is-muted-text {
+    color: var(--v-muted);
+    font-size: 11.5px;
+}
+
+.vendor-submit-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--v-line);
+}
+
+.vendor-submit-bar-note {
+    color: var(--v-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.vendor-submit-bar-note strong {
+    color: var(--v-navy);
+}
+
+.vendor-submit-bar .btn {
+    min-height: 42px;
+    padding: 0 20px;
+}
+
+.vendor-submit-bar .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Tabel Rincian DKH Penawaran Harga */
+.vendor-body .offer-dkh-table th:nth-child(1) {
+    width: 7%;
+}
+
+.vendor-body .offer-dkh-table th:nth-child(2) {
+    width: 37%;
+}
+
+.vendor-body .offer-dkh-table th:nth-child(3) {
+    width: 14%;
+}
+
+.vendor-body .offer-dkh-table th:nth-child(4),
+.vendor-body .offer-dkh-table td:nth-child(4) {
+    width: 23%;
+    text-align: left;
+}
+
+.vendor-body .offer-dkh-table th:nth-child(5),
+.vendor-body .offer-dkh-table td:nth-child(5) {
+    width: 19%;
+    text-align: right;
+}
+
+.offer-price-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.offer-currency-prefix {
+    position: absolute;
+    left: 11px;
+    color: var(--v-muted);
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+.offer-price-input {
+    padding-left: 34px !important;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.offer-line-total-cell strong {
+    color: var(--v-navy);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.offer-readonly-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    background: #f8fafd;
+    border: 1px solid var(--v-line);
+    color: var(--v-ink);
+    font-size: 12.5px;
+}
+
+.offer-summary-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.offer-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--v-line);
+    color: var(--v-muted);
+    font-size: 13px;
+}
+
+.offer-summary-row strong {
+    color: var(--v-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.offer-summary-row.is-grand-total {
+    padding-top: 4px;
+    padding-bottom: 0;
+    border-bottom: 0;
+    color: var(--v-navy);
+    font-weight: 700;
+}
+
+.offer-summary-row.is-grand-total strong {
+    color: var(--v-navy);
+    font-size: 18px;
+}
+
+.offer-submit-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--v-line);
+}
+
+.offer-submit-actions .btn {
+    min-height: 42px;
+    padding: 0 18px;
+}
+
+@media (max-width: 920px) {
+    .vendor-sub-stats-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vendor-pkg-selector-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 640px) {
+    .vendor-submit-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .vendor-submit-bar .btn,
+    .offer-submit-actions .btn {
+        width: 100%;
+    }
+
+    .offer-submit-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .vendor-body .offer-dkh-table td:nth-child(5) {
+        text-align: left !important;
+    }
+}

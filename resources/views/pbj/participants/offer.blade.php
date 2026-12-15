@@ -197,86 +197,64 @@
 
                 <tbody>
 
-                    <tr>
+                    @if ($offer && ! empty($offer->items))
+                        @foreach ($offer->items as $idx => $item)
+                            <tr>
+                                <td>{{ $idx + 1 }}</td>
+                                <td>
+                                    <strong>{{ $item['nama'] ?? '-' }}</strong>
+                                    @if (! empty($item['spesifikasi']))
+                                        <div style="font-size: 11px; color: #6b788e;">
+                                            {{ $item['spesifikasi'] }}
+                                        </div>
+                                    @endif
+                                </td>
+                                <td>{{ $item['jumlah'] ?? '-' }}</td>
+                                <td>{{ $item['satuan'] ?? '-' }}</td>
+                                <td>Rp{{ number_format((int) ($item['harga_satuan'] ?? 0), 0, ',', '.') }}</td>
+                                <td><strong>Rp{{ number_format((int) ($item['total_harga'] ?? 0), 0, ',', '.') }}</strong></td>
+                            </tr>
+                        @endforeach
+                    @else
+                        <tr>
+                            <td colspan="6">
+                                <div class="pr-document-empty">
+                                    <div class="pr-document-icon">
+                                        <svg viewBox="0 0 24 24"
+                                             width="32"
+                                             height="32"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.5"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round">
+                                            <rect x="4" y="3" width="16" height="18" rx="2"/>
+                                            <path d="M8 7h8"/>
+                                            <path d="M8 11h8"/>
+                                            <path d="M8 15h4"/>
+                                        </svg>
+                                    </div>
 
-                        <td colspan="6">
-
-                            <div class="pr-document-empty">
-
-                                <div class="pr-document-icon">
-
-                                    <svg viewBox="0 0 24 24"
-                                         width="32"
-                                         height="32"
-                                         fill="none"
-                                         stroke="currentColor"
-                                         stroke-width="1.5"
-                                         stroke-linecap="round"
-                                         stroke-linejoin="round">
-
-                                        <rect x="4" y="3"
-                                              width="16"
-                                              height="18"
-                                              rx="2"/>
-
-                                        <path d="M8 7h8"/>
-
-                                        <path d="M8 11h8"/>
-
-                                        <path d="M8 15h4"/>
-
-                                    </svg>
-
+                                    @if ($offerSubmitted)
+                                        <h4>Penawaran telah dikirim</h4>
+                                        <p>Pengiriman penawaran telah tercatat pada sistem.</p>
+                                    @elseif ($participation->offer_status === 'Tidak berhak')
+                                        <h4>Peserta tidak berhak mengirim penawaran</h4>
+                                        <p>
+                                            Peserta tidak memenuhi persyaratan administrasi
+                                            untuk melanjutkan ke tahap penawaran harga.
+                                        </p>
+                                    @else
+                                        <h4>Belum ada penawaran tercatat</h4>
+                                        <p>
+                                            Belum terdapat catatan pengiriman penawaran harga
+                                            dari vendor pada paket pengadaan ini.
+                                        </p>
+                                    @endif
                                 </div>
-
-                                @if ($offerSubmitted)
-
-                                    <h4>Penawaran telah dikirim</h4>
-
-                                    <p>
-                                        Pengiriman penawaran telah
-                                        tercatat. Rincian barang,
-                                        jasa, dan harga belum
-                                        terintegrasi dengan halaman ini.
-                                    </p>
-
-                                @elseif (
-                                    $participation->offer_status
-                                    === 'Tidak berhak'
-                                )
-
-                                    <h4>
-                                        Peserta tidak berhak
-                                        mengirim penawaran
-                                    </h4>
-
-                                    <p>
-                                        Peserta tidak memenuhi
-                                        persyaratan administrasi
-                                        untuk melanjutkan ke tahap
-                                        penawaran harga.
-                                    </p>
-
-                                @else
-
-                                    <h4>
-                                        Belum ada penawaran tercatat
-                                    </h4>
-
-                                    <p>
-                                        Belum terdapat catatan
-                                        pengiriman penawaran harga
-                                        dari vendor pada paket
-                                        pengadaan ini.
-                                    </p>
-
-                                @endif
-
-                            </div>
-
-                        </td>
-
-                    </tr>
+                            </td>
+                        </tr>
+                    @endif
 
                 </tbody>
 
@@ -297,15 +275,15 @@
 
             <span>Subtotal</span>
 
-            <strong>—</strong>
+            <strong>{{ $offer ? 'Rp'.number_format($offer->subtotal, 0, ',', '.') : '—' }}</strong>
 
         </div>
 
         <div class="pr-offer-summary-row">
 
-            <span>Pajak</span>
+            <span>Pajak {{ $offer ? "(PPN {$offer->ppn_persen}%)" : '' }}</span>
 
-            <strong>—</strong>
+            <strong>{{ $offer ? 'Rp'.number_format($offer->ppn_nominal, 0, ',', '.') : '—' }}</strong>
 
         </div>
 
@@ -313,7 +291,7 @@
 
             <span>Total penawaran</span>
 
-            <strong>—</strong>
+            <strong>{{ $offer ? 'Rp'.number_format($offer->total_penawaran, 0, ',', '.') : '—' }}</strong>
 
         </div>
 
@@ -328,27 +306,31 @@
 
         <p class="pr-response-description">
 
-            @if ($offerSubmitted)
-
-                Pengiriman penawaran telah tercatat,
-                tetapi akses berkas belum terintegrasi.
-
+            @if ($offer)
+                {{ $offer->file_name ? "Berkas terlampir: {$offer->file_name} ({$offer->formatted_size})." : 'Ringkasan rincian penawaran harga tersedia untuk diunduh.' }}
+                @if ($offer->catatan)
+                    <br>Catatan vendor: {{ $offer->catatan }}
+                @endif
             @else
-
-                Belum ada dokumen penawaran yang
-                tercatat pada paket pengadaan ini.
-
+                Belum ada dokumen penawaran yang tercatat pada paket pengadaan ini.
             @endif
 
         </p>
 
-        <button type="button"
+        @if ($offer)
+            <a
+                href="{{ route('pbj.participants.offer.download', $participation) }}"
                 class="pr-outline-button"
-                disabled>
-
-            Unduh dokumen penawaran
-
-        </button>
+            >
+                Unduh dokumen penawaran
+            </a>
+        @else
+            <button type="button"
+                    class="pr-outline-button"
+                    disabled>
+                Unduh dokumen penawaran
+            </button>
+        @endif
 
     </section>
 

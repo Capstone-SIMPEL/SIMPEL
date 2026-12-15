@@ -154,12 +154,28 @@
                                 </td>
 
                                 <td data-label="Tindakan">
-                                    <a
-                                        href="{{ route('procurement.show', ['package' => $package->kode]) }}"
-                                        class="vendor-row-action"
-                                    >
-                                        Lihat detail
-                                    </a>
+                                    @if (in_array($participation->status, ['terdaftar', 'dokumen_belum_lengkap'], true))
+                                        <a
+                                            href="{{ route('vendor.admin-docs.index', ['paket' => $package->kode]) }}"
+                                            class="vendor-row-action"
+                                        >
+                                            Unggah berkas
+                                        </a>
+                                    @elseif ($participation->status === 'lulus_administrasi' && ! $participation->is_offer_submitted)
+                                        <a
+                                            href="{{ route('vendor.offers.index', ['paket' => $package->kode]) }}"
+                                            class="vendor-row-action"
+                                        >
+                                            Kirim harga
+                                        </a>
+                                    @else
+                                        <a
+                                            href="{{ route('procurement.show', ['package' => $package->kode]) }}"
+                                            class="vendor-row-action"
+                                        >
+                                            Lihat detail
+                                        </a>
+                                    @endif
                                 </td>
                             </tr>
                         @endif
@@ -208,10 +224,10 @@
                                         </span>
                                     </div>
                                     <a
-                                        href="{{ route('procurement.show', ['package' => $pending->package->kode]) }}"
+                                        href="{{ route('vendor.admin-docs.index', ['paket' => $pending->package->kode]) }}"
                                         class="vendor-small-link"
                                     >
-                                        Buka paket
+                                        Lengkapi berkas
                                     </a>
                                 </li>
                             @endif

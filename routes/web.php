@@ -9,9 +9,11 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ProcurementController;
 
 // Vendor
+use App\Http\Controllers\Vendor\AdminDocumentSubmissionController;
 use App\Http\Controllers\Vendor\CompanyProfileController;
 use App\Http\Controllers\Vendor\LegalDocumentController;
 use App\Http\Controllers\Vendor\ParticipationController;
+use App\Http\Controllers\Vendor\PriceOfferController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
 
 // Admin PBJ
@@ -40,12 +42,10 @@ Route::controller(ProcurementController::class)
         Route::get('/paket/{package:kode}', 'show')
             ->name('procurement.show');
 
-    Route::get('/paket/{package:kode}/dokumen/{index}', 'downloadDocument')
-        ->whereNumber('index')
-        ->name('procurement.document');
+        Route::get('/paket/{package:kode}/dokumen/{index}', 'downloadDocument')
+            ->whereNumber('index')
+            ->name('procurement.document');
 
-    Route::get('/pengumuman', 'announcements')
-        ->name('announcements');
         Route::get('/pengumuman', 'announcements')
             ->name('announcements');
 
@@ -192,6 +192,47 @@ Route::middleware(['auth', 'role:vendor'])
 
 
         // ==========================================
+        // DOKUMEN ADMINISTRASI PENGADAAN
+        // ==========================================
+
+        Route::controller(AdminDocumentSubmissionController::class)
+            ->group(function (): void {
+
+                Route::get('/dokumen-administrasi', 'index')
+                    ->name('admin-docs.index');
+
+                Route::post('/dokumen-administrasi/{participation}/unggah', 'upload')
+                    ->name('admin-docs.upload');
+
+                Route::post('/dokumen-administrasi/{participation}/kirim', 'submit')
+                    ->name('admin-docs.submit');
+
+                Route::get('/dokumen-administrasi/berkas/{document}/unduh', 'download')
+                    ->name('admin-docs.download');
+
+            });
+
+
+        // ==========================================
+        // HARGA PENAWARAN PENGADAAN
+        // ==========================================
+
+        Route::controller(PriceOfferController::class)
+            ->group(function (): void {
+
+                Route::get('/harga-penawaran', 'index')
+                    ->name('offers.index');
+
+                Route::post('/harga-penawaran/{participation}/simpan', 'save')
+                    ->name('offers.save');
+
+                Route::get('/harga-penawaran/{participation}/dokumen', 'download')
+                    ->name('offers.download');
+
+            });
+
+
+        // ==========================================
         // KEIKUTSERTAAN VENDOR
         // ==========================================
 
@@ -217,14 +258,6 @@ Route::middleware(['auth', 'role:admin_pbj'])
     ->name('pbj.')
     ->group(function (): void {
 
-        Route::get('/kelola-paket/buat', [PackageManagementController::class, 'create'])
-            ->name('packages.create');
-
-        Route::post('/kelola-paket', [PackageManagementController::class, 'store'])
-            ->name('packages.store');
-
-        Route::get('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'editScheduleRequirements'])
-            ->name('packages.schedule-requirements');
         // ==========================================
         // KELOLA PAKET PENGADAAN
         // ==========================================
@@ -291,6 +324,18 @@ Route::middleware(['auth', 'role:admin_pbj'])
                     '/peserta-respons/{participation}/penawaran',
                     'offer'
                 )->name('participants.offer');
+
+                // Unduh dokumen administrasi peserta (Admin PBJ)
+                Route::get(
+                    '/peserta-respons/dokumen/{document}/unduh',
+                    'downloadDocument'
+                )->name('participants.documents.download');
+
+                // Unduh dokumen penawaran peserta (Admin PBJ)
+                Route::get(
+                    '/peserta-respons/{participation}/penawaran/unduh',
+                    'downloadOffer'
+                )->name('participants.offer.download');
 
             });
 
