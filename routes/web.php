@@ -40,6 +40,12 @@ Route::controller(ProcurementController::class)
         Route::get('/paket/{package:kode}', 'show')
             ->name('procurement.show');
 
+    Route::get('/paket/{package:kode}/dokumen/{index}', 'downloadDocument')
+        ->whereNumber('index')
+        ->name('procurement.document');
+
+    Route::get('/pengumuman', 'announcements')
+        ->name('announcements');
         Route::get('/pengumuman', 'announcements')
             ->name('announcements');
 
@@ -211,6 +217,14 @@ Route::middleware(['auth', 'role:admin_pbj'])
     ->name('pbj.')
     ->group(function (): void {
 
+        Route::get('/kelola-paket/buat', [PackageManagementController::class, 'create'])
+            ->name('packages.create');
+
+        Route::post('/kelola-paket', [PackageManagementController::class, 'store'])
+            ->name('packages.store');
+
+        Route::get('/kelola-paket/{package}/jadwal-persyaratan', [PackageManagementController::class, 'editScheduleRequirements'])
+            ->name('packages.schedule-requirements');
         // ==========================================
         // KELOLA PAKET PENGADAAN
         // ==========================================

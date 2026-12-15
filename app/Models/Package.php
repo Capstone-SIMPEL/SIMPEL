@@ -35,6 +35,8 @@ class Package extends Model
         self::TAHAP_SELESAI => 'Selesai',
     ];
 
+    public const PPN_RATE = 11;
+
     /**
      * @var list<string>
      */
@@ -43,9 +45,15 @@ class Package extends Model
         'nama',
         'jenis',
         'kategori',
+        'unit_penyelenggara',
+        'tanggal_pengadaan',
         'metode',
         'deskripsi',
+        'hps_sebelum_ppn',
+        'ppn_persen',
+        'hps_setelah_ppn',
         'kebutuhan',
+        'dokumen',
         'persyaratan',
         'jadwal',
         'batas_administrasi',
@@ -59,9 +67,14 @@ class Package extends Model
     protected function casts(): array
     {
         return [
+            'tanggal_pengadaan' => 'date',
             'batas_administrasi' => 'datetime',
             'published_at' => 'datetime',
+            'hps_sebelum_ppn' => 'integer',
+            'ppn_persen' => 'integer',
+            'hps_setelah_ppn' => 'integer',
             'kebutuhan' => 'array',
+            'dokumen' => 'array',
             'persyaratan' => 'array',
             'jadwal' => 'array',
         ];

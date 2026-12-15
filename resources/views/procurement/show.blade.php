@@ -71,7 +71,10 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($package->kebutuhan ?? [] as $item)
+                            @php
+                                $kebutuhanItems = collect($package->kebutuhan ?? [])->filter(fn ($item) => is_array($item));
+                            @endphp
+                            @forelse ($kebutuhanItems as $item)
                                 <tr>
                                     <td class="spec-item">
                                         <strong>{{ $item['nama'] ?? '-' }}</strong>
@@ -110,6 +113,83 @@
                     <p class="muted-sm">Persyaratan keikutsertaan akan diumumkan pada dokumen paket.</p>
                 @endif
             </section>
+
+            @if (! empty($visibleDocuments) && $visibleDocuments->isNotEmpty())
+                <section class="card">
+                    <h3>Dokumen paket</h3>
+                    <p class="muted-sm">Berkas yang dapat diakses sesuai hak akses akun Anda.</p>
+
+                    <div class="spec-table-wrap" style="margin-top: 12px;">
+                        <table class="spec-table">
+                            <thead>
+                                <tr>
+                                    <th>Jenis dokumen</th>
+                                    <th>Nama berkas</th>
+                                    <th>Akses</th>
+                                    <th>Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($visibleDocuments as $doc)
+                                    <tr>
+                                        <td><strong>{{ $doc['jenis'] ?? '-' }}</strong></td>
+                                        <td>{{ $doc['file_name'] ?? '-' }}</td>
+                                        <td>{{ $doc['akses'] ?? '-' }}</td>
+                                        <td>
+                                            @if (! empty($doc['file_path']))
+                                                <a href="{{ route('procurement.document', ['package' => $package, 'index' => $doc['index']]) }}" class="btn btn-outline" style="padding: 5px 10px; font-size: 12px;">
+                                                    Unduh
+                                                </a>
+                                            @else
+                                                <span class="muted-sm">-</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
+
+            @if (! empty($canViewHps) && ! empty($hpsInfo))
+                <section class="card">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                        <h3 style="margin: 0;">Harga Perkiraan Sendiri (HPS)</h3>
+                        <span class="d-pill" style="background: #fef9c3; color: #854d0e; box-shadow: none; padding: 5px 12px; font-size: 11.5px;">
+                            Rahasia · Admin &amp; Vendor Terdaftar
+                        </span>
+                    </div>
+                    <p class="muted-sm">Informasi HPS hanya dapat dilihat oleh Admin dan vendor terdaftar.</p>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px;">
+                        @if ($hpsInfo['sebelum_ppn'] !== null)
+                            <div style="padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-subtle);">
+                                <div class="muted-sm">HPS sebelum PPN</div>
+                                <strong style="display: block; margin-top: 4px; font-size: 15px; color: var(--navy);">
+                                    Rp {{ number_format($hpsInfo['sebelum_ppn'], 0, ',', '.') }}
+                                </strong>
+                            </div>
+                        @endif
+
+                        <div style="padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-subtle);">
+                            <div class="muted-sm">Tarif PPN</div>
+                            <strong style="display: block; margin-top: 4px; font-size: 15px; color: var(--navy);">
+                                {{ $hpsInfo['ppn_persen'] }}%
+                            </strong>
+                        </div>
+
+                        @if ($hpsInfo['setelah_ppn'] !== null)
+                            <div style="padding: 12px 14px; border: 1px solid #fde68a; border-radius: 10px; background: #fffbeb;">
+                                <div class="muted-sm">HPS setelah PPN</div>
+                                <strong style="display: block; margin-top: 4px; font-size: 15px; color: var(--navy);">
+                                    Rp {{ number_format($hpsInfo['setelah_ppn'], 0, ',', '.') }}
+                                </strong>
+                            </div>
+                        @endif
+                    </div>
+                </section>
+            @endif
 
             <section class="card">
                 <h3>Pengumuman hasil publik</h3>
@@ -228,7 +308,7 @@
                 <span class="info-icon" aria-hidden="true">i</span>
                 <div>
                     <strong>Akses informasi publik</strong>
-                    <p>Daftar peserta dan informasi harga internal tidak ditampilkan pada halaman publik.</p>
+                    <p>Daftar peserta dan nilai HPS bersifat rahasia — tidak ditampilkan bagi publik yang belum terdaftar, dan hanya dapat dilihat oleh Admin serta vendor terdaftar.</p>
                 </div>
             </div>
         </aside>
