@@ -6,9 +6,13 @@ use App\Models\Announcement;
 use App\Models\Package;
 use App\Models\Participation;
 use App\Models\ProcurementCategory;
+use App\Models\User;
+use App\Models\Vendor;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProcurementController extends Controller
 {
@@ -68,10 +72,77 @@ class ProcurementController extends Controller
                 ->first();
         }
 
+        $canViewHps = $user !== null
+            && ($user->isAdminPbj() || $user->isSuperadmin() || ($user->isVendor() && $user->vendor !== null));
+
+        $hpsInfo = null;
+        if ($canViewHps) {
+            $legacyHps = is_array($package->kebutuhan) && isset($package->kebutuhan['hps'])
+                ? (int) $package->kebutuhan['hps']
+                : null;
+            $hpsSetelahPpn = $package->hps_setelah_ppn ?? $legacyHps;
+            $hpsSebelumPpn = $package->hps_sebelum_ppn;
+
+            if ($hpsSebelumPpn !== null || $hpsSetelahPpn !== null) {
+                $hpsInfo = [
+                    'sebelum_ppn' => $hpsSebelumPpn,
+                    'ppn_persen' => $package->ppn_persen ?? Package::PPN_RATE,
+                    'setelah_ppn' => $hpsSetelahPpn,
+                ];
+            }
+        }
+
+        $visibleDocuments = collect($package->dokumen ?? [])
+            ->map(fn (array $doc, int $index): array => array_merge($doc, ['index' => $index]))
+            ->filter(fn (array $doc): bool => $this->canViewDocument($user, $doc))
+            ->values();
+
         return view('procurement.show', [
             'package' => $package,
             'vendorParticipation' => $vendorParticipation,
+            'canViewHps' => $canViewHps,
+            'hpsInfo' => $hpsInfo,
+            'visibleDocuments' => $visibleDocuments,
         ]);
+    }
+
+    public function downloadDocument(Request $request, Package $package, int $index): StreamedResponse
+    {
+        abort_unless($package->published_at !== null, 404);
+
+        $documents = array_values($package->dokumen ?? []);
+        abort_unless(isset($documents[$index]), 404);
+
+        $document = $documents[$index];
+        abort_unless($this->canViewDocument($request->user(), $document), 403);
+
+        $filePath = (string) ($document['file_path'] ?? '');
+        abort_unless($filePath !== '' && Storage::disk('public')->exists($filePath), 404);
+
+        $fileName = (string) ($document['file_name'] ?? basename($filePath));
+
+        return Storage::disk('public')->download($filePath, $fileName);
+    }
+
+    private function canViewDocument(?User $user, array $document): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->isAdminPbj() || $user->isSuperadmin()) {
+            return true;
+        }
+
+        $akses = trim((string) ($document['akses'] ?? ''));
+
+        if ($akses === 'Hanya admin') {
+            return false;
+        }
+
+        return $user->isVendor()
+            && $user->vendor !== null
+            && $user->vendor->status_verifikasi === Vendor::STATUS_TERVERIFIKASI;
     }
 
     public function announcements(): View

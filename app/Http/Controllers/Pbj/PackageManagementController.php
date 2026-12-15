@@ -4,8 +4,13 @@ namespace App\Http\Controllers\Pbj;
 
 use App\Http\Controllers\Controller;
 use App\Models\Package;
+use App\Models\ProcurementCategory;
+use App\Models\RequirementDocumentType;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PackageManagementController extends Controller
@@ -70,6 +75,313 @@ class PackageManagementController extends Controller
             'status' => $status,
             'availableYears' => $availableYears,
         ]);
+    }
+
+    public function create(): View
+    {
+        $nowWib = now('Asia/Jakarta');
+        $today = $nowWib->toDateString();
+
+        $categories = ProcurementCategory::activeNames();
+        if ($categories->isEmpty()) {
+            $categories = collect(['Teknologi informasi', 'Perabot', 'Pemeliharaan', 'Elektronik']);
+        }
+
+        $unitOptions = [
+            'Fakultas Psikologi Universitas Indonesia',
+        ];
+
+        $defaultStages = [
+            [
+                'tahap' => 'Publikasi & pendaftaran',
+                'mulai' => $nowWib->copy()->setTime(8, 0)->format('Y-m-d\TH:i'),
+                'selesai' => $nowWib->copy()->addDays(2)->setTime(15, 0)->format('Y-m-d\TH:i'),
+            ],
+            [
+                'tahap' => 'Administrasi & batas unggah',
+                'mulai' => $nowWib->copy()->setTime(8, 0)->format('Y-m-d\TH:i'),
+                'selesai' => $nowWib->copy()->addDays(2)->setTime(15, 0)->format('Y-m-d\TH:i'),
+            ],
+            [
+                'tahap' => 'Pemeriksaan administrasi',
+                'mulai' => $nowWib->copy()->addDays(2)->setTime(15, 1)->format('Y-m-d\TH:i'),
+                'selesai' => $nowWib->copy()->addDays(3)->setTime(9, 0)->format('Y-m-d\TH:i'),
+            ],
+            [
+                'tahap' => 'Penawaran harga',
+                'mulai' => $nowWib->copy()->addDays(3)->setTime(9, 1)->format('Y-m-d\TH:i'),
+                'selesai' => $nowWib->copy()->addDays(4)->setTime(15, 0)->format('Y-m-d\TH:i'),
+            ],
+            [
+                'tahap' => 'Negosiasi (maks. 2 putaran)',
+                'mulai' => $nowWib->copy()->addDays(5)->setTime(8, 0)->format('Y-m-d\TH:i'),
+                'selesai' => $nowWib->copy()->addDays(6)->setTime(15, 0)->format('Y-m-d\TH:i'),
+            ],
+            [
+                'tahap' => 'Penetapan & pengumuman',
+                'mulai' => $nowWib->copy()->addDays(7)->setTime(8, 0)->format('Y-m-d\TH:i'),
+                'selesai' => $nowWib->copy()->addDays(7)->setTime(17, 0)->format('Y-m-d\TH:i'),
+            ],
+        ];
+
+        $baseRequirements = collect([
+            ['nama' => 'NPWP perusahaan', 'is_required' => true],
+            ['nama' => 'Spesifikasi teknis penawaran', 'is_required' => true],
+            ['nama' => 'NIB perusahaan', 'is_required' => true],
+            ['nama' => 'Surat dukungan / garansi', 'is_required' => true],
+            ['nama' => 'Surat pernyataan', 'is_required' => true],
+        ]);
+
+        $masterDocuments = RequirementDocumentType::query()
+            ->where('status', RequirementDocumentType::STATUS_AKTIF)
+            ->orderBy('nama')
+            ->get()
+            ->filter(fn (RequirementDocumentType $doc): bool => mb_strtolower(trim($doc->nama)) !== 'pengalaman sejenis')
+            ->map(fn (RequirementDocumentType $doc): array => [
+                'nama' => $doc->nama,
+                'is_required' => $doc->is_required,
+            ]);
+
+        $requirementOptions = $baseRequirements
+            ->merge($masterDocuments)
+            ->unique(fn (array $item): string => mb_strtolower(trim($item['nama'])))
+            ->map(function (array $item): array {
+                $suffix = $item['is_required'] ? 'Wajib' : 'Opsional';
+
+                return [
+                    'nama' => $item['nama'],
+                    'is_required' => $item['is_required'],
+                    'label' => "{$item['nama']} · {$suffix}",
+                ];
+            })
+            ->values();
+
+        $documentTypes = [
+            'KAK / TOR',
+            'Spesifikasi teknis',
+            'Gambar kerja',
+            'Template DKH',
+            'RAB acuan internal',
+        ];
+
+        $accessOptions = [
+            'Vendor terdaftar',
+            'Hanya admin',
+        ];
+
+        return view('pbj.packages.create', [
+            'today' => $today,
+            'suggestedCode' => $this->generatePackageCode(),
+            'categories' => $categories,
+            'unitOptions' => $unitOptions,
+            'defaultStages' => $defaultStages,
+            'requirementOptions' => $requirementOptions,
+            'documentTypes' => $documentTypes,
+            'accessOptions' => $accessOptions,
+            'ppnRate' => Package::PPN_RATE,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $today = now('Asia/Jakarta')->toDateString();
+        $minScheduleDateTime = $today . ' 00:00:00';
+
+        $rawInput = $request->all();
+        $rawHps = trim((string) ($rawInput['hps_sebelum_ppn'] ?? ''));
+        $rawInput['hps_sebelum_ppn'] = $rawHps !== ''
+            ? preg_replace('/\D+/', '', $rawHps)
+            : null;
+
+        if ($rawInput['hps_sebelum_ppn'] === '') {
+            $rawInput['hps_sebelum_ppn'] = null;
+        }
+
+        $isPublish = ($rawInput['action'] ?? 'draft') === 'publish';
+        $requiredDocumentTypes = [
+            'KAK / TOR',
+            'Spesifikasi teknis',
+            'Gambar kerja',
+            'Template DKH',
+            'RAB acuan internal',
+        ];
+
+        $rules = [
+            'nama' => ['required', 'string', 'max:255'],
+            'kategori' => ['required', 'string', 'max:100'],
+            'unit_penyelenggara' => ['required', 'string', 'max:255'],
+            'tanggal_pengadaan' => ['required', 'date', Rule::in([$today])],
+            'deskripsi' => ['required', 'string'],
+            'hps_sebelum_ppn' => ['nullable', 'integer', 'min:0'],
+            'jadwal' => ['nullable', 'array'],
+            'jadwal.*.tahap' => ['required_with:jadwal.*', 'string', 'max:120'],
+            'jadwal.*.mulai' => ['nullable', 'date', 'after_or_equal:' . $minScheduleDateTime],
+            'jadwal.*.selesai' => ['nullable', 'date', 'after_or_equal:' . $minScheduleDateTime],
+            'persyaratan' => ['nullable', 'array'],
+            'persyaratan.*' => ['nullable', 'string', 'max:255'],
+            'kebutuhan' => $isPublish ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
+            'kebutuhan.*.nama' => $isPublish ? ['required', 'string', 'max:255'] : ['nullable', 'string', 'max:255'],
+            'kebutuhan.*.jumlah' => $isPublish ? ['required', 'string', 'max:60'] : ['nullable', 'string', 'max:60'],
+            'kebutuhan.*.satuan' => $isPublish ? ['required', 'string', 'max:60'] : ['nullable', 'string', 'max:60'],
+            'kebutuhan.*.spesifikasi' => $isPublish ? ['required', 'string', 'max:500'] : ['nullable', 'string', 'max:500'],
+            'dokumen' => ['required', 'array', 'min:' . count($requiredDocumentTypes)],
+            'dokumen.*.jenis' => ['required', 'string', Rule::in($requiredDocumentTypes)],
+            'dokumen.*.akses' => ['required', 'string', Rule::in(['Vendor terdaftar', 'Hanya admin'])],
+            'dokumen.*.file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
+            'action' => ['nullable', 'in:draft,publish'],
+        ];
+
+        $validator = Validator::make(
+            $rawInput,
+            $rules,
+            [
+                'nama.required' => 'field ini wajib diisi',
+                'kategori.required' => 'field ini wajib diisi',
+                'unit_penyelenggara.required' => 'field ini wajib diisi',
+                'tanggal_pengadaan.required' => 'field ini wajib diisi',
+                'tanggal_pengadaan.in' => 'Tanggal pengadaan hanya dapat dipilih pada tanggal hari ini.',
+                'deskripsi.required' => 'field ini wajib diisi',
+                'hps_sebelum_ppn.integer' => 'HPS sebelum PPN harus berupa angka.',
+                'hps_sebelum_ppn.min' => 'HPS sebelum PPN tidak boleh negatif.',
+                'jadwal.*.mulai.after_or_equal' => 'Waktu mulai tahapan tidak boleh sebelum hari pembuatan paket.',
+                'jadwal.*.selesai.after_or_equal' => 'Waktu selesai tahapan tidak boleh sebelum hari pembuatan paket.',
+                'kebutuhan.required' => 'Penyusun item DKH wajib diisi sebelum mempublikasikan paket.',
+                'kebutuhan.*.nama.required' => 'field ini wajib diisi',
+                'kebutuhan.*.jumlah.required' => 'field ini wajib diisi',
+                'kebutuhan.*.satuan.required' => 'field ini wajib diisi',
+                'kebutuhan.*.spesifikasi.required' => 'field ini wajib diisi',
+                'dokumen.required' => 'Semua jenis dokumen paket wajib diunggah.',
+                'dokumen.min' => 'Semua jenis dokumen paket wajib diunggah.',
+                'dokumen.*.file.required' => 'Berkas wajib diunggah untuk setiap jenis dokumen.',
+                'dokumen.*.file.max' => 'Ukuran berkas maksimal 10 MB.',
+                'dokumen.*.file.mimes' => 'Format berkas harus PDF, JPG, atau PNG.',
+                'dokumen.*.akses.required' => 'Akses berkas wajib dipilih.',
+            ]
+        );
+
+        $validator->after(function ($validator) use ($request, $requiredDocumentTypes): void {
+            $submittedTypes = collect($request->input('dokumen', []))
+                ->filter(fn (array $doc, $idx): bool => $request->hasFile("dokumen.{$idx}.file"))
+                ->pluck('jenis')
+                ->map(fn ($v): string => trim((string) $v))
+                ->all();
+
+            foreach ($requiredDocumentTypes as $type) {
+                if (! in_array($type, $submittedTypes, true)) {
+                    $validator->errors()->add('dokumen', "Dokumen {$type} wajib diunggah.");
+                }
+            }
+        });
+
+        $validated = $validator->validate();
+
+        $hpsSebelumPpn = isset($validated['hps_sebelum_ppn'])
+            ? (int) $validated['hps_sebelum_ppn']
+            : null;
+        $ppnRate = Package::PPN_RATE;
+        $hpsSetelahPpn = $hpsSebelumPpn !== null
+            ? (int) round($hpsSebelumPpn * (1 + ($ppnRate / 100)))
+            : null;
+
+        $batasAdministrasi = null;
+        $jadwal = collect($validated['jadwal'] ?? [])
+            ->filter(fn (array $item): bool => trim((string) ($item['tahap'] ?? '')) !== '')
+            ->map(function (array $item) use (&$batasAdministrasi): array {
+                $tahap = trim((string) $item['tahap']);
+                $mulai = ! empty($item['mulai']) ? Carbon::parse($item['mulai'], 'Asia/Jakarta') : null;
+                $selesai = ! empty($item['selesai']) ? Carbon::parse($item['selesai'], 'Asia/Jakarta') : null;
+
+                if ($selesai && str_contains(mb_strtolower($tahap), 'administrasi')) {
+                    $batasAdministrasi = $selesai->copy();
+                }
+
+                return [
+                    'tahap' => $tahap,
+                    'mulai' => $mulai?->format('Y-m-d\TH:i') ?? '',
+                    'selesai' => $selesai?->format('Y-m-d\TH:i') ?? '',
+                    'label' => $tahap,
+                    'nilai' => $this->formatScheduleRange($mulai, $selesai),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $persyaratan = collect($validated['persyaratan'] ?? [])
+            ->map(fn ($item): string => trim((string) $item))
+            ->filter(fn (string $item): bool => $item !== '')
+            ->values()
+            ->all();
+
+        $kebutuhan = collect($validated['kebutuhan'] ?? [])
+            ->filter(fn (array $item): bool => trim((string) ($item['nama'] ?? '')) !== '')
+            ->map(function (array $item): array {
+                $jumlah = trim((string) ($item['jumlah'] ?? ''));
+                $satuan = trim((string) ($item['satuan'] ?? ''));
+                $volume = trim($jumlah . ' ' . $satuan);
+
+                return [
+                    'nama' => trim((string) $item['nama']),
+                    'volume' => $volume !== '' ? $volume : '-',
+                    'jumlah' => $jumlah,
+                    'satuan' => $satuan,
+                    'spesifikasi' => trim((string) ($item['spesifikasi'] ?? '')),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $dokumen = [];
+        foreach (($request->input('dokumen') ?? []) as $index => $docMeta) {
+            $jenis = trim((string) ($docMeta['jenis'] ?? ''));
+            $akses = trim((string) ($docMeta['akses'] ?? 'Vendor terdaftar'));
+            $file = $request->file("dokumen.{$index}.file");
+
+            if ($jenis === '' && ! $file) {
+                continue;
+            }
+
+            $storedPath = $file ? $file->store('package-documents', 'public') : null;
+
+            $dokumen[] = [
+                'jenis' => $jenis !== '' ? $jenis : 'Dokumen pendukung',
+                'akses' => $akses !== '' ? $akses : 'Vendor terdaftar',
+                'file_name' => $file?->getClientOriginalName(),
+                'file_path' => $storedPath,
+                'file_size' => $file?->getSize(),
+            ];
+        }
+
+        $isPublish = ($validated['action'] ?? 'draft') === 'publish';
+        $kode = $this->generatePackageCode();
+
+        $package = Package::create([
+            'kode' => $kode,
+            'nama' => trim($validated['nama']),
+            'jenis' => str_contains(mb_strtolower($validated['kategori']), 'pemeliharaan') ? 'Jasa' : 'Barang',
+            'kategori' => trim($validated['kategori']),
+            'unit_penyelenggara' => trim($validated['unit_penyelenggara']),
+            'tanggal_pengadaan' => $validated['tanggal_pengadaan'],
+            'metode' => 'Pengadaan langsung',
+            'deskripsi' => trim($validated['deskripsi']),
+            'hps_sebelum_ppn' => $hpsSebelumPpn,
+            'ppn_persen' => $ppnRate,
+            'hps_setelah_ppn' => $hpsSetelahPpn,
+            'kebutuhan' => $kebutuhan,
+            'dokumen' => $dokumen,
+            'persyaratan' => $persyaratan,
+            'jadwal' => $jadwal,
+            'batas_administrasi' => $batasAdministrasi,
+            'tahap' => Package::TAHAP_PENDAFTARAN,
+            'published_at' => $isPublish ? now('Asia/Jakarta') : null,
+        ]);
+
+        $statusMsg = $isPublish
+            ? "Paket {$package->nama} ({$package->kode}) berhasil dibuat dan dipublikasikan."
+            : "Paket {$package->nama} ({$package->kode}) berhasil disimpan sebagai draf.";
+
+        return redirect()
+            ->route('pbj.packages.index')
+            ->with('status', $statusMsg);
     }
 
     public function editScheduleRequirements(Package $package): View
@@ -139,5 +451,46 @@ class PackageManagementController extends Controller
         return redirect()
             ->route('pbj.packages.hps', $package)
             ->with('status', "Nilai HPS untuk {$package->nama} berhasil disimpan.");
+    }
+
+    private function generatePackageCode(): string
+    {
+        $year = now('Asia/Jakarta')->year;
+        $prefix = "PKT-{$year}-";
+
+        $latestNumber = Package::query()
+            ->where('kode', 'like', "{$prefix}%")
+            ->pluck('kode')
+            ->map(function (string $kode) use ($prefix): int {
+                $suffix = substr($kode, strlen($prefix));
+
+                return is_numeric($suffix) ? (int) $suffix : 0;
+            })
+            ->max() ?? 0;
+
+        do {
+            $latestNumber++;
+            $candidate = $prefix . str_pad((string) $latestNumber, 3, '0', STR_PAD_LEFT);
+        } while (Package::query()->where('kode', $candidate)->exists());
+
+        return $candidate;
+    }
+
+    private function formatScheduleRange(?Carbon $mulai, ?Carbon $selesai): string
+    {
+        if (! $mulai && ! $selesai) {
+            return '-';
+        }
+
+        if ($mulai && $selesai) {
+            $startText = $mulai->locale('id')->translatedFormat('j M Y · H.i');
+            $endText = $selesai->locale('id')->translatedFormat('j M Y · H.i');
+
+            return "{$startText} – {$endText} WIB";
+        }
+
+        $single = ($mulai ?? $selesai)?->locale('id')->translatedFormat('j M Y · H.i');
+
+        return $single ? "{$single} WIB" : '-';
     }
 }

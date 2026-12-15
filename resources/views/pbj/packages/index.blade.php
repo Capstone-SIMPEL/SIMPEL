@@ -394,7 +394,7 @@
             <h1 class="pbj-page-title">Kelola paket pengadaan</h1>
             <p class="pbj-page-subtitle">Buat, perbarui, publikasikan, dan arsipkan paket. Riwayat pengadaan tetap tersimpan.</p>
         </div>
-        <a href="#" class="pbj-btn-primary">
+        <a href="{{ route('pbj.packages.create') }}" class="pbj-btn-primary">
             + Buat paket
         </a>
     </div>
