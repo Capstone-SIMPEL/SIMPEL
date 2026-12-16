@@ -11,3 +11,5 @@ deployment:
     - cd $DEPLOYPATH && $PHP artisan optimize:clear
     - cd $DEPLOYPATH && $PHP artisan optimize
     - /bin/chmod -R 775 $DEPLOYPATH/storage $DEPLOYPATH/bootstrap/cache
+    - /bin/chmod 711 $DEPLOYPATH
+    - /bin/chmod 600 $DEPLOYPATH/.env
