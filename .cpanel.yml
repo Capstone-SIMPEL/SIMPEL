@@ -2,7 +2,7 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/simpelui/simpel
-    - export PHP=/opt/cpanel/ea-php84/root/usr/bin/php
+    - export PHP=/opt/cpanel/ea-php83/root/usr/bin/php
     - export COMPOSER_BIN=/home/simpelui/composer.phar
     - /bin/mkdir -p $DEPLOYPATH
     - /bin/tar --exclude='./.git' --exclude='./.cpanel.yml' -cf - . | /bin/tar -xf - -C $DEPLOYPATH
