@@ -154,35 +154,35 @@
 
             @if (! empty($canViewHps) && ! empty($hpsInfo))
                 <section class="card">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
-                        <h3 style="margin: 0;">Harga Perkiraan Sendiri (HPS)</h3>
-                        <span class="d-pill" style="background: #fef9c3; color: #854d0e; box-shadow: none; padding: 5px 12px; font-size: 11.5px;">
+                    <div class="d-hps-head">
+                        <h3>Harga Perkiraan Sendiri (HPS)</h3>
+                        <span class="d-pill d-pill-warning">
                             Rahasia · Admin &amp; Vendor Terdaftar
                         </span>
                     </div>
                     <p class="muted-sm">Informasi HPS hanya dapat dilihat oleh Admin dan vendor terdaftar.</p>
 
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px;">
+                    <div class="d-hps-grid">
                         @if ($hpsInfo['sebelum_ppn'] !== null)
-                            <div style="padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-subtle);">
+                            <div class="d-hps-box">
                                 <div class="muted-sm">HPS sebelum PPN</div>
-                                <strong style="display: block; margin-top: 4px; font-size: 15px; color: var(--navy);">
+                                <strong class="d-hps-value">
                                     Rp {{ number_format($hpsInfo['sebelum_ppn'], 0, ',', '.') }}
                                 </strong>
                             </div>
                         @endif
 
-                        <div style="padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-subtle);">
+                        <div class="d-hps-box">
                             <div class="muted-sm">Tarif PPN</div>
-                            <strong style="display: block; margin-top: 4px; font-size: 15px; color: var(--navy);">
+                            <strong class="d-hps-value">
                                 {{ $hpsInfo['ppn_persen'] }}%
                             </strong>
                         </div>
 
                         @if ($hpsInfo['setelah_ppn'] !== null)
-                            <div style="padding: 12px 14px; border: 1px solid #fde68a; border-radius: 10px; background: #fffbeb;">
+                            <div class="d-hps-box is-highlight">
                                 <div class="muted-sm">HPS setelah PPN</div>
-                                <strong style="display: block; margin-top: 4px; font-size: 15px; color: var(--navy);">
+                                <strong class="d-hps-value">
                                     Rp {{ number_format($hpsInfo['setelah_ppn'], 0, ',', '.') }}
                                 </strong>
                             </div>

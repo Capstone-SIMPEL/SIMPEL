@@ -298,6 +298,54 @@
     min-height: 42px;
 }
 
+/* HPS internal card on detail page */
+.d-hps-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.d-hps-head h3 {
+    margin: 0;
+}
+
+.d-pill-warning {
+    background: var(--warning-bg);
+    color: var(--warning);
+    box-shadow: none;
+    padding: 5px 12px;
+    font-size: 11.5px;
+}
+
+.d-hps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.d-hps-box {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-subtle);
+}
+
+.d-hps-box.is-highlight {
+    border-color: var(--warning-border);
+    background: var(--warning-soft);
+}
+
+.d-hps-value {
+    display: block;
+    margin-top: 4px;
+    font-size: 15px;
+    color: var(--navy);
+}
+
 /* --------------------------------------------------------------------------
    Responsive — Detail Page
    -------------------------------------------------------------------------- */

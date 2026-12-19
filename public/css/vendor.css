@@ -5,13 +5,13 @@
 ================================================== */
 
 .vendor-body {
-    --v-navy: #08264d;
-    --v-yellow: #ffd21f;
-    --v-bg: #f3f4f8;
-    --v-white: #ffffff;
-    --v-ink: #172a49;
-    --v-muted: #6b788e;
-    --v-line: #e3e8f0;
+    --v-navy: var(--navy);
+    --v-yellow: var(--yellow);
+    --v-bg: var(--bg);
+    --v-white: var(--surface);
+    --v-ink: var(--ink);
+    --v-muted: var(--muted);
+    --v-line: var(--line);
 
     margin: 0;
     background: var(--v-bg);
@@ -1038,7 +1038,7 @@
     flex-shrink: 0;
 
     background: #ffffff;
-    color: #0b2a5b;
+    color: var(--navy);
 
     border: 1px solid #dce2eb;
     border-radius: 6px;

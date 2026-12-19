@@ -4,16 +4,22 @@
 ========================================== */
 
 .pr-page {
-    --pr-navy: #102d50;
-    --pr-yellow: #facc15;
-    --pr-text: #1e293b;
-    --pr-muted: #64748b;
-    --pr-border: #e2e8f0;
+    --pr-navy: var(--navy);
+    --pr-yellow: var(--yellow);
+    --pr-text: var(--ink);
+    --pr-muted: var(--muted);
+    --pr-border: var(--line);
 
     width: 100%;
     min-width: 0;
     color: var(--pr-text);
     font-size: 14px;
+}
+
+.pr-sub-meta {
+    font-size: 11px;
+    color: var(--pr-muted);
+    margin-top: 2px;
 }
 
 .pr-page * {

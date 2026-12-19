@@ -204,7 +204,7 @@
                                 <td>
                                     <strong>{{ $item['nama'] ?? '-' }}</strong>
                                     @if (! empty($item['spesifikasi']))
-                                        <div style="font-size: 11px; color: #6b788e;">
+                                        <div class="pr-sub-meta">
                                             {{ $item['spesifikasi'] }}
                                         </div>
                                     @endif

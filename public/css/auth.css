@@ -330,6 +330,10 @@ body.auth-body.auth-register-page {
     margin: 2px 0 14px;
 }
 
+.auth-login-swoosh path {
+    stroke: var(--yellow);
+}
+
 .auth-login-subtitle {
     margin: 0;
     max-width: 340px;

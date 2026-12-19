@@ -26,7 +26,6 @@
                 <svg class="auth-login-swoosh" viewBox="0 0 220 18" fill="none" aria-hidden="true">
                     <path
                         d="M3 14C62 4 152 3 217 11"
-                        stroke="#ffd21f"
                         stroke-width="4.5"
                         stroke-linecap="round"
                     />

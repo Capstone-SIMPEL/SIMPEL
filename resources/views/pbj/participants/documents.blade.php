@@ -198,7 +198,7 @@
                             <td>
                                 <strong>{{ $doc->document_name }}</strong>
                                 @if ($doc->file_name)
-                                    <div style="font-size: 11px; color: #6b788e;">
+                                    <div class="pr-sub-meta">
                                         {{ $doc->file_name }}
                                         @if ($doc->file_size)
                                             &middot; {{ $doc->formatted_size }}
