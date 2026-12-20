@@ -13,10 +13,13 @@ use App\Http\Controllers\Vendor\CompanyProfileController;
 use App\Http\Controllers\Vendor\LegalDocumentController;
 use App\Http\Controllers\Vendor\ParticipationController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
+use App\Http\Controllers\Vendor\VendorResultController;
+use App\Http\Controllers\Vendor\VendorAdministrationController;
 
 // Admin PBJ
 use App\Http\Controllers\Pbj\PackageManagementController;
 use App\Http\Controllers\Pbj\ParticipantController;
+use App\Http\Controllers\Pbj\ProcurementProcessController;
 
 // SuperAdmin
 use App\Http\Controllers\SuperAdmin\AuditLogController;
@@ -197,6 +200,31 @@ Route::middleware(['auth', 'role:vendor'])
 
             });
 
+
+        // ==========================================
+        // DOKUMEN ADMINISTRASI VENDOR (KF-08)
+        // ==========================================
+
+        Route::get('/dokumen-administrasi', [VendorAdministrationController::class, 'index'])
+            ->name('administration.index');
+
+        Route::post('/dokumen-administrasi/{participation}/dokumen/{documentType}/unggah', [VendorAdministrationController::class, 'upload'])
+            ->name('administration.upload');
+
+        Route::post('/dokumen-administrasi/{participation}/kirim', [VendorAdministrationController::class, 'submit'])
+            ->name('administration.submit');
+
+        Route::get('/dokumen-administrasi/{participation}/dokumen/{documentType}/unduh', [VendorAdministrationController::class, 'download'])
+            ->name('administration.download');
+
+
+        // ==========================================
+        // HASIL PENGADAAN DAN RIWAYAT VENDOR (KF-22)
+        // ==========================================
+
+        Route::get('/results', [VendorResultController::class, 'index'])
+            ->name('results.index');
+
     });
 
 
@@ -210,6 +238,22 @@ Route::middleware(['auth', 'role:admin_pbj'])
     ->prefix('pbj')
     ->name('pbj.')
     ->group(function (): void {
+
+        // ==========================================
+        // KF-23 - MONITORING PENGADAAN
+        // ==========================================
+
+        Route::controller(ProcurementProcessController::class)
+            ->group(function (): void {
+
+                Route::get('/monitoring', 'index')
+                    ->name('monitoring.index');
+
+                Route::get('/monitoring/data', 'data')
+                    ->name('monitoring.data');
+
+            });
+
 
         // ==========================================
         // KELOLA PAKET PENGADAAN
@@ -277,6 +321,35 @@ Route::middleware(['auth', 'role:admin_pbj'])
                     '/peserta-respons/{participation}/penawaran',
                     'offer'
                 )->name('participants.offer');
+
+
+                // ==========================================
+                // PEMERIKSAAN ADMINISTRASI (KF-08)
+                // ==========================================
+
+                // Buka/unduh berkas privat dan catat akses pemeriksa
+                Route::post(
+                    '/peserta-respons/{participation}/dokumen/{documentType}/buka',
+                    'openDocument'
+                )->name('participants.documents.open');
+
+                // Mulai pemeriksaan dokumen
+                Route::post(
+                    '/peserta-respons/{participation}/dokumen/{documentType}/mulai',
+                    'startReview'
+                )->name('participants.documents.start');
+
+                // Simpan hasil verifikasi
+                Route::post(
+                    '/peserta-respons/{participation}/dokumen/{documentType}/verifikasi',
+                    'verifyDocument'
+                )->name('participants.documents.verify');
+
+                // Publikasikan hasil pemeriksaan
+                Route::post(
+                    '/peserta-respons/{participation}/dokumen/{documentType}/publikasi',
+                    'publishResult'
+                )->name('participants.documents.publish');
 
             });
 

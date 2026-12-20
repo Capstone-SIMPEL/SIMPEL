@@ -7,6 +7,7 @@ use Database\Factories\ParticipationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Participation extends Model
 {
@@ -76,6 +77,36 @@ class Participation extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
+    }
+
+    // ==========================================
+    // BERKAS DOKUMEN ADMINISTRASI VENDOR
+    // ==========================================
+
+    /**
+     * @return HasMany<AdministrationDocument, $this>
+     */
+    public function administrationDocuments(): HasMany
+    {
+        return $this->hasMany(
+            AdministrationDocument::class,
+            'participation_id'
+        );
+    }
+
+    // ==========================================
+    // HASIL PEMERIKSAAN ADMINISTRASI (KF-08)
+    // ==========================================
+
+    /**
+     * @return HasMany<AdministrationResult, $this>
+     */
+    public function administrationResults(): HasMany
+    {
+        return $this->hasMany(
+            AdministrationResult::class,
+            'participation_id'
+        );
     }
 
     // ==========================================

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Pbj;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SimpanPaketRequest;
 use App\Models\Package;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PackageManagementController extends Controller
@@ -70,6 +72,96 @@ class PackageManagementController extends Controller
             'status' => $status,
             'availableYears' => $availableYears,
         ]);
+    }
+
+    // ===== BARU: halaman form "Buat paket" =====
+    public function create(): View
+    {
+        return view('pbj.paket.create');
+    }
+
+    // ===== BARU: simpan draf paket =====
+    public function store(SimpanPaketRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $package = DB::transaction(function () use ($request, $data): Package {
+            $kode = $this->buatKode((int) $data['tahun']);
+
+            // Tanggal dari form dimasukkan ke format "jadwal" yang dipakai halaman Jadwal & syarat.
+            $jadwal = collect([
+                [
+                    'tahap' => 'Pendaftaran dan penawaran',
+                    'mulai' => $data['tgl_buka'] ?? null,
+                    'selesai' => $data['tgl_tutup'] ?? null,
+                    'keterangan' => null,
+                ],
+                [
+                    'tahap' => 'Pengumuman pemenang',
+                    'mulai' => $data['tgl_pengumuman'] ?? null,
+                    'selesai' => null,
+                    'keterangan' => null,
+                ],
+            ])
+                ->filter(fn (array $j): bool => filled($j['mulai']) || filled($j['selesai']))
+                ->values()
+                ->all();
+
+            $dokumen = collect($request->file('dokumen', []))
+                ->map(fn ($file): array => [
+                    'nama' => $file->getClientOriginalName(),
+                    'path' => $file->store("paket/{$kode}", 'local'),
+                    'ukuran' => $file->getSize(),
+                ])
+                ->values()
+                ->all();
+
+            $package = new Package();
+            $package->forceFill([
+                'kode' => $kode,
+                'nama' => $data['nama'],
+                'jadwal' => $jadwal,
+                'persyaratan' => [],
+                'kebutuhan' => [
+                    'kategori' => $data['kategori'],
+                    'deskripsi' => $data['deskripsi'],
+                    'unit_penyelenggara' => $data['unit_penyelenggara'] ?? null,
+                    'tahun' => (int) $data['tahun'],
+                    'metode' => $data['metode'],
+                    'sumber_dana' => $data['sumber_dana'],
+                    'hps' => isset($data['hps']) ? (int) $data['hps'] : null,
+                    'hps_catatan' => '',
+                    'dokumen' => $dokumen,
+                ],
+            ])->save();
+
+            return $package;
+        });
+
+        if ($request->input('aksi') === 'lanjut') {
+            return redirect()
+                ->route('pbj.packages.schedule-requirements', $package)
+                ->with('status', "Draf paket {$package->nama} tersimpan. Lanjutkan mengatur jadwal dan persyaratan.");
+        }
+
+        return redirect()
+            ->route('pbj.packages.index')
+            ->with('status', "Draf paket {$package->nama} berhasil disimpan.");
+    }
+
+    /** Kode berurutan per tahun, mis. PKT-2026-016. Dipanggil di dalam transaksi. */
+    private function buatKode(int $tahun): string
+    {
+        $prefix = "PKT-{$tahun}-";
+
+        $terakhir = Package::query()
+            ->where('kode', 'like', $prefix.'%')
+            ->lockForUpdate()
+            ->max('kode');
+
+        $urut = $terakhir ? ((int) substr($terakhir, strlen($prefix))) + 1 : 1;
+
+        return $prefix.str_pad((string) $urut, 3, '0', STR_PAD_LEFT);
     }
 
     public function editScheduleRequirements(Package $package): View

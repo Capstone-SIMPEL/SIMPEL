@@ -94,15 +94,18 @@
                     </svg>
                     <span>Katalog pengadaan</span>
                 </a>
-                <span class="admin-nav-item vendor-nav-disabled" aria-disabled="true" title="Fitur tersedia pada tahap berikutnya">
+                <a
+                    href="{{ route('vendor.administration.index') }}"
+                    @class(['admin-nav-item', 'active' => request()->routeIs('vendor.administration.*')])
+                    @if (request()->routeIs('vendor.administration.*')) aria-current="page" @endif
+                >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                         <polyline points="14 2 14 8 20 8"/>
                         <path d="M8 13h8M8 17h5"/>
                     </svg>
                     <span>Dokumen administrasi</span>
-                    <small>Segera</small>
-                </span>
+                </a>
                 <span class="admin-nav-item vendor-nav-disabled" aria-disabled="true" title="Fitur tersedia pada tahap berikutnya">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="2" y="5" width="20" height="14" rx="2"/>
@@ -118,7 +121,11 @@
                     <span>Negosiasi saya</span>
                     <small>Segera</small>
                 </span>
-                <span class="admin-nav-item vendor-nav-disabled" aria-disabled="true" title="Fitur tersedia pada tahap berikutnya">
+                <a
+                    href="{{ route('vendor.results.index') }}"
+                    @class(['admin-nav-item', 'active' => request()->routeIs('vendor.results.*')])
+                    @if (request()->routeIs('vendor.results.*')) aria-current="page" @endif
+                >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 21h18"/>
                         <path d="M5 21V7l8-4v18"/>
@@ -126,8 +133,7 @@
                         <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
                     </svg>
                     <span>Hasil &amp; riwayat</span>
-                    <small>Segera</small>
-                </span>
+                </a>
             </nav>
 
             <div class="admin-sidebar-footer">
