@@ -24,35 +24,26 @@ class PbjPackageCreateTest extends TestCase
     }
 
     /**
-     * @return array<int, array{jenis: string, akses: string, file: UploadedFile}>
+     * @return array<int, array{jenis: string, file: UploadedFile}>
      */
-    private function fakeAllFiveDocuments(): array
+    private function fakeRequiredDocuments(): array
     {
         return [
             [
                 'jenis' => 'KAK / TOR',
-                'akses' => 'Vendor terdaftar',
                 'file' => UploadedFile::fake()->create('kak.pdf', 500, 'application/pdf'),
             ],
             [
                 'jenis' => 'Spesifikasi teknis',
-                'akses' => 'Vendor terdaftar',
                 'file' => UploadedFile::fake()->create('spesifikasi.png', 500, 'image/png'),
             ],
             [
                 'jenis' => 'Gambar kerja',
-                'akses' => 'Vendor terdaftar',
                 'file' => UploadedFile::fake()->create('gambar.jpg', 500, 'image/jpeg'),
             ],
             [
                 'jenis' => 'Template DKH',
-                'akses' => 'Vendor terdaftar',
                 'file' => UploadedFile::fake()->create('dkh.pdf', 500, 'application/pdf'),
-            ],
-            [
-                'jenis' => 'RAB acuan internal',
-                'akses' => 'Hanya admin',
-                'file' => UploadedFile::fake()->create('rab.pdf', 500, 'application/pdf'),
             ],
         ];
     }
@@ -84,9 +75,10 @@ class PbjPackageCreateTest extends TestCase
         $createResponse->assertSee('Unggah berkas');
         $createResponse->assertSee('Pratinjau berkas');
         $createResponse->assertSee('Edit berkas');
-        $createResponse->assertSee('Vendor terdaftar');
-        $createResponse->assertSee('Hanya admin');
+        $createResponse->assertSee('Lainnya');
 
+        $createResponse->assertDontSee('RAB acuan internal');
+        $createResponse->assertDontSee('Pilih akses');
         $createResponse->assertDontSee('Edit paket pengadaan');
         $createResponse->assertDontSee('Tahun pengadaan');
         $createResponse->assertDontSee('Pengalaman sejenis');
@@ -126,7 +118,7 @@ class PbjPackageCreateTest extends TestCase
             'kategori' => 'Teknologi informasi',
             'unit_penyelenggara' => 'Fakultas Psikologi Universitas Indonesia',
             'deskripsi' => 'Deskripsi paket pengadaan uji.',
-            'dokumen' => $this->fakeAllFiveDocuments(),
+            'dokumen' => $this->fakeRequiredDocuments(),
         ];
 
         $this->actingAs($admin)
@@ -152,16 +144,26 @@ class PbjPackageCreateTest extends TestCase
             'deskripsi' => 'Deskripsi pengadaan uji dokumen.',
         ];
 
-        // Tidak bisa simpan jika dokumen kosong / kurang dari semua jenis dokumen
+        // Dokumen yang tidak dibutuhkan boleh dihapus sehingga jumlah dokumen kurang dari default tetap bisa disimpan
         $this->actingAs($admin)
             ->post(route('pbj.packages.store'), array_merge($basePayload, [
-                'dokumen' => array_slice($this->fakeAllFiveDocuments(), 0, 2),
+                'dokumen' => array_slice($this->fakeRequiredDocuments(), 0, 2),
                 'action' => 'draft',
             ]))
-            ->assertSessionHasErrors('dokumen');
+            ->assertRedirect(route('pbj.packages.index'));
+
+        // Baris dokumen yang masih ada tetap wajib memiliki berkas
+        $this->actingAs($admin)
+            ->post(route('pbj.packages.store'), array_merge($basePayload, [
+                'dokumen' => [
+                    ['jenis' => 'KAK / TOR'],
+                ],
+                'action' => 'draft',
+            ]))
+            ->assertSessionHasErrors('dokumen.0.file');
 
         // Format selain PDF/JPG/PNG atau melebihi 10MB ditolak
-        $badDocs = $this->fakeAllFiveDocuments();
+        $badDocs = $this->fakeRequiredDocuments();
         $badDocs[0]['file'] = UploadedFile::fake()->create('arsip.zip', 500, 'application/zip');
         $badDocs[1]['file'] = UploadedFile::fake()->create('kebesaran.pdf', 11000, 'application/pdf');
 
@@ -186,7 +188,7 @@ class PbjPackageCreateTest extends TestCase
                 'unit_penyelenggara' => 'Fakultas Psikologi Universitas Indonesia',
                 'tanggal_pengadaan' => $today,
                 'deskripsi' => 'Uji validasi DKH.',
-                'dokumen' => $this->fakeAllFiveDocuments(),
+                'dokumen' => $this->fakeRequiredDocuments(),
                 'kebutuhan' => [
                     [
                         'nama' => 'Switch 24 Port',
@@ -206,6 +208,13 @@ class PbjPackageCreateTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $admin = $this->createAdminPbj();
         $today = now('Asia/Jakarta')->toDateString();
+
+        $documents = array_merge($this->fakeRequiredDocuments(), [
+            [
+                'jenis' => 'Berita Acara Survei',
+                'file' => UploadedFile::fake()->create('berita-acara.pdf', 500, 'application/pdf'),
+            ],
+        ]);
 
         $response = $this->actingAs($admin)->post(route('pbj.packages.store'), [
             'nama' => 'Pengadaan Server Baru',
@@ -231,7 +240,7 @@ class PbjPackageCreateTest extends TestCase
                 'NIB perusahaan · Wajib',
                 'Surat pernyataan · Wajib',
             ],
-            'dokumen' => $this->fakeAllFiveDocuments(),
+            'dokumen' => $documents,
             'kebutuhan' => [
                 [
                     'nama' => 'Server Rack 2U',
@@ -253,6 +262,7 @@ class PbjPackageCreateTest extends TestCase
         $this->assertNotNull($package->published_at);
         $this->assertCount(3, $package->persyaratan);
         $this->assertCount(5, $package->dokumen);
+        $this->assertSame('Berita Acara Survei', $package->dokumen[4]['jenis']);
         $this->assertCount(1, $package->kebutuhan);
         $this->assertSame("{$today}T08:30", $package->jadwal[0]['mulai']);
         $this->assertSame("{$today}T16:45", $package->jadwal[0]['selesai']);
@@ -364,7 +374,7 @@ class PbjPackageCreateTest extends TestCase
             'unit_penyelenggara' => 'Fakultas Psikologi Universitas Indonesia',
             'tanggal_pengadaan' => $today,
             'deskripsi' => 'Uji batas tanggal jadwal tahapan.',
-            'dokumen' => $this->fakeAllFiveDocuments(),
+            'dokumen' => $this->fakeRequiredDocuments(),
         ];
 
         $this->actingAs($admin)

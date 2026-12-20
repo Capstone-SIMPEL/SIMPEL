@@ -4,15 +4,17 @@ namespace App\Http\Controllers\Pbj;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdministrationResult;
+use App\Models\AuditLog;
 use App\Models\Package;
 use App\Models\Participation;
+use App\Models\ParticipationDocument;
 use App\Models\RequirementDocumentType;
+use App\Models\VendorNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use App\Models\ParticipationDocument;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -186,6 +188,7 @@ class ParticipantController extends Controller
     // ==========================================
 
     public function documents(
+        Request $request,
         Participation $participation
     ): View
     {
@@ -195,6 +198,7 @@ class ParticipantController extends Controller
             'vendor.user',
             'package',
             'documents.legalDocument',
+            'documents.reviewer',
         ]);
 
         abort_if(
@@ -216,153 +220,308 @@ class ParticipantController extends Controller
         $submittedAt =
             $participation->document_submitted_at;
 
-        // CATATAN PEMERIKSAAN DOKUMEN PESERTA
+        // DAFTAR PESERTA LAIN PADA PAKET YANG SAMA (UNTUK DROPDOWN)
 
-        $administrationResults = $participation
-            ->administrationResults()
-            ->with([
-                'documentType',
-                'reviewer',
-            ])
+        $packageParticipants = Participation::query()
+            ->with('vendor')
+            ->where('package_id', $package->id)
+            ->latest('registered_at')
             ->get();
 
-        $resultsByType = $administrationResults
-            ->keyBy('document_type_id');
+        // CHECKLIST DOKUMEN UTAMA (SESUAI PERSYARATAN PAKET)
 
-        $submittedFiles = $participation->administrationDocuments()
-            ->whereNotNull('submitted_at')
-            ->where('submitted_at', '<=', now())
-            ->get()->keyBy('document_type_id');
-        $disk = $this->documentDisk();
+        $uploadedByName = $participation->documents->keyBy(
+            static fn (ParticipationDocument $doc): string => mb_strtolower(trim($doc->document_name))
+        );
 
-        // JENIS DOKUMEN REFERENSI
+        $checklistItems = collect($package->resolved_document_requirements)
+            ->map(function (array $req) use ($uploadedByName): array {
+                $key = mb_strtolower(trim($req['name']));
+                /** @var ParticipationDocument|null $doc */
+                $doc = $uploadedByName->get($key);
+                $hasRealFile = $doc !== null && ($doc->hasRealFile() || ($doc->legalDocument?->hasRealFile() ?? false));
+                $mimeLower = strtolower((string) ($doc?->mime_type ?? $doc?->legalDocument?->mime_type ?? ''));
+                $extLower = strtolower(pathinfo((string) ($doc?->file_name ?? ''), PATHINFO_EXTENSION));
+                $previewKind = 'sheet';
+                if ($hasRealFile && (str_starts_with($mimeLower, 'image/') || in_array($extLower, ['jpg', 'jpeg', 'png'], true))) {
+                    $previewKind = 'image';
+                } elseif ($hasRealFile && ($mimeLower === 'application/pdf' || $extLower === 'pdf')) {
+                    $previewKind = 'pdf';
+                }
 
-        $documentTypes = RequirementDocumentType::query()
-            ->where(function ($query) use (
-                $administrationResults, $submittedFiles
-            ) {
-
-                $query->whereIn(
-                        'id',
-                        $administrationResults
-                            ->pluck('document_type_id')
-                    )->orWhereIn('id', $submittedFiles->keys());
-
-            })
-            ->orderByDesc('is_required')
-            ->orderBy('nama')
-            ->get();
-
-        // DAFTAR DAN PROGRES PEMERIKSAAN
-
-        $documents = $documentTypes->map(
-            function ($documentType) use ($resultsByType, $submittedFiles, $disk, $documentSubmitted) {
-
-                $result = $resultsByType
-                    ->get($documentType->id);
-
-                $file = $submittedFiles->get($documentType->id);
-                $available = $documentSubmitted && $file && $disk->exists($file->file_path);
-
-                $progress = match (true) {
-
-                    $result?->published_at !== null
-                        && $result->published_at->lte(now())
-                        && in_array(
-                            $result->hasil,
-                            ['sesuai', 'tidak_sesuai'],
-                            true
-                        ) => 'Dipublikasikan',
-
-                    $result?->reviewed_at !== null =>
-                        'Terverifikasi',
-
-                    $result?->review_started_at !== null =>
-                        'Dalam pemeriksaan',
-
-                    $result?->read_at !== null =>
-                        'Telah dibaca',
-
-                    $available => 'Terkirim',
-
-                    default =>
-                        'Belum ada catatan pemeriksaan',
+                $result = match (true) {
+                    $doc === null => 'tidak_diunggah',
+                    $doc->status === ParticipationDocument::STATUS_VALID => 'sesuai',
+                    $doc->status === ParticipationDocument::STATUS_TIDAK_VALID => 'tidak_sesuai',
+                    default => 'belum_diperiksa',
                 };
 
                 return [
-
-                    'id' => $documentType->id,
-
-                    'nama' => $documentType->nama,
-
-                    'is_required' =>
-                        (bool) $documentType->is_required,
-
-                    'is_reference' => $result === null && $file === null,
-
+                    'name' => $req['name'],
+                    'is_required' => (bool) $req['is_required'],
+                    'doc' => $doc,
+                    'doc_id' => $doc?->id,
+                    'uploaded' => $doc !== null,
+                    'file_name' => $doc?->file_name,
+                    'file_size' => $doc?->file_size ? $doc->formatted_size : null,
+                    'submitted_at' => $doc?->submitted_at ?? $doc?->uploaded_at,
+                    'preview_kind' => $previewKind,
+                    'preview_url' => $hasRealFile ? route('pbj.participants.documents.download', ['document' => $doc, 'preview' => 1]) : null,
+                    'download_url' => $doc ? route('pbj.participants.documents.download', $doc) : null,
                     'result' => $result,
-
-                    'progress' => $progress,
-
-                    'file_available' => (bool) $available,
-                    'file_name' => $file?->file_name,
-                    'file_size' => $file?->formatted_file_size,
-                    'submitted_at' => $file?->submitted_at,
-
+                    'review_note' => $doc?->review_note,
+                    'reviewed_at' => $doc?->reviewed_at,
+                    'reviewer_name' => $doc?->reviewer?->name,
+                    'published_at' => $doc?->published_at,
                 ];
-            }
-        );
+            })
+            ->values();
 
-        // RINGKASAN PEMERIKSAAN
+        $totalItems = $checklistItems->count();
+        $checkedItems = $checklistItems
+            ->filter(fn (array $item): bool => in_array($item['result'], ['sesuai', 'tidak_sesuai'], true))
+            ->count();
+        $missingRequiredItems = $checklistItems
+            ->filter(fn (array $item): bool => $item['is_required'] && $item['result'] === 'tidak_diunggah')
+            ->values();
+        $invalidItems = $checklistItems
+            ->filter(fn (array $item): bool => $item['result'] === 'tidak_sesuai')
+            ->values();
+        $uncheckedUploadedItems = $checklistItems
+            ->filter(fn (array $item): bool => $item['uploaded'] && $item['result'] === 'belum_diperiksa')
+            ->values();
 
-        $summary = [
+        $allUploadedChecked = $documentSubmitted
+            && $totalItems > 0
+            && $uncheckedUploadedItems->isEmpty();
 
-            'total' => $administrationResults->count(),
+        $canPublish = $allUploadedChecked;
+        $hasFailure = $invalidItems->isNotEmpty() || $missingRequiredItems->isNotEmpty();
 
-            'sesuai' => $administrationResults
-                ->where('hasil', 'sesuai')
-                ->count(),
+        $isResultPublished = in_array($participation->status, ['lulus_administrasi', 'tidak_lulus_administrasi', 'penawaran', 'negosiasi', 'selesai'], true)
+            && $checklistItems
+                ->filter(fn (array $item): bool => $item['uploaded'])
+                ->every(fn (array $item): bool => $item['published_at'] !== null);
 
-            'tidak_sesuai' => $administrationResults
-                ->where('hasil', 'tidak_sesuai')
-                ->count(),
+        $lastReviewedAt = $checklistItems
+            ->pluck('reviewed_at')
+            ->filter()
+            ->sortByDesc(fn ($dt) => $dt->timestamp)
+            ->first();
 
-            'belum_diperiksa' => $administrationResults
-                ->where('hasil', 'belum_diperiksa')
-                ->count(),
+        $lastReviewer = $checklistItems
+            ->filter(fn (array $item): bool => $item['reviewed_at'] !== null && $item['reviewer_name'] !== null)
+            ->sortByDesc(fn (array $item) => $item['reviewed_at']->timestamp)
+            ->first()['reviewer_name'] ?? null;
 
-            'dipublikasikan' => $administrationResults
-                ->filter(fn ($result) =>
-                    $result->published_at
-                    && $result->published_at->lte(now())
-                )
-                ->count(),
-
-        ];
+        $requestedDoc = trim((string) $request->query('dokumen', ''));
+        $activeItem = $checklistItems->first(
+            fn (array $item): bool => $requestedDoc !== '' && mb_strtolower($item['name']) === mb_strtolower($requestedDoc)
+        ) ?? $checklistItems->first();
 
         // DATA KE HALAMAN DOKUMEN PESERTA
 
         return view('pbj.participants.documents', [
             'participation' => $participation,
-
             'vendor' => $vendor,
-
             'package' => $package,
-
+            'packageParticipants' => $packageParticipants,
             'documentSubmitted' => $documentSubmitted,
-
             'submittedAt' => $submittedAt,
-
-            'documentTypes' => $documentTypes,
-
-            'documents' => $documents,
-
-            'administrationResults' => $administrationResults,
-            'legacyDocuments' => $participation->documents,
-
-            'summary' => $summary,
-
+            'checklistItems' => $checklistItems,
+            'activeItem' => $activeItem,
+            'totalItems' => $totalItems,
+            'checkedItems' => $checkedItems,
+            'uncheckedUploadedCount' => $uncheckedUploadedItems->count(),
+            'missingRequiredItems' => $missingRequiredItems,
+            'invalidItems' => $invalidItems,
+            'canPublish' => $canPublish,
+            'hasFailure' => $hasFailure,
+            'isResultPublished' => $isResultPublished,
+            'lastReviewedAt' => $lastReviewedAt,
+            'lastReviewer' => $lastReviewer,
         ]);
+    }
+
+    // ==========================================
+    // SIMPAN BUTIR PEMERIKSAAN CHECKLIST UTAMA
+    // ==========================================
+
+    public function saveChecklistItem(
+        Request $request,
+        Participation $participation
+    ): RedirectResponse
+    {
+        $participation->load(['package', 'documents']);
+
+        abort_if(! $participation->package, 404, 'Paket tidak ditemukan.');
+
+        $validated = $request->validate([
+            'document_name' => ['required', 'string', 'max:180'],
+            'hasil' => ['required', 'in:sesuai,tidak_sesuai'],
+            'review_note' => ['nullable', 'required_if:hasil,tidak_sesuai', 'string', 'max:2000'],
+        ], [
+            'hasil.required' => 'Pilih hasil pemeriksaan (Sesuai atau Tidak sesuai).',
+            'hasil.in' => 'Hasil pemeriksaan tidak valid.',
+            'review_note.required_if' => 'Alasan wajib diisi apabila hasil pemeriksaan Tidak sesuai.',
+        ]);
+
+        $docName = trim($validated['document_name']);
+        $doc = $participation->documents->first(
+            static fn (ParticipationDocument $d): bool => mb_strtolower(trim($d->document_name)) === mb_strtolower($docName)
+        );
+
+        if (! $doc) {
+            return redirect()
+                ->route('pbj.participants.documents', [
+                    'participation' => $participation->id,
+                    'dokumen' => $docName,
+                ])
+                ->with('error', "Dokumen \"{$docName}\" belum diunggah oleh vendor.");
+        }
+
+        $nextStatus = $validated['hasil'] === 'sesuai'
+            ? ParticipationDocument::STATUS_VALID
+            : ParticipationDocument::STATUS_TIDAK_VALID;
+
+        $doc->update([
+            'status' => $nextStatus,
+            'review_note' => $validated['hasil'] === 'tidak_sesuai'
+                ? trim((string) ($validated['review_note'] ?? ''))
+                : null,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now('Asia/Jakarta'),
+        ]);
+
+        return redirect()
+            ->route('pbj.participants.documents', [
+                'participation' => $participation->id,
+                'dokumen' => $doc->document_name,
+            ])
+            ->with('status', "Hasil pemeriksaan untuk \"{$doc->document_name}\" berhasil disimpan.");
+    }
+
+    // ==========================================
+    // SELESAIKAN & PUBLIKASIKAN HASIL CHECKLIST
+    // ==========================================
+
+    public function publishChecklist(
+        Request $request,
+        Participation $participation
+    ): RedirectResponse
+    {
+        $participation->load(['package', 'vendor', 'documents']);
+
+        $package = $participation->package;
+        $vendor = $participation->vendor;
+
+        abort_if(! $package || ! $vendor, 404, 'Data peserta tidak ditemukan.');
+
+        if (! $participation->is_document_submitted) {
+            return back()->with('error', 'Dokumen administrasi belum dikirim oleh vendor.');
+        }
+
+        $uploadedByName = $participation->documents->keyBy(
+            static fn (ParticipationDocument $doc): string => mb_strtolower(trim($doc->document_name))
+        );
+
+        $unchecked = [];
+        $invalidReasons = [];
+        $missingRequired = [];
+
+        foreach ($package->resolved_document_requirements as $req) {
+            $key = mb_strtolower(trim($req['name']));
+            /** @var ParticipationDocument|null $doc */
+            $doc = $uploadedByName->get($key);
+
+            if (! $doc) {
+                if ($req['is_required']) {
+                    $missingRequired[] = $req['name'];
+                }
+                continue;
+            }
+
+            if ($doc->status === ParticipationDocument::STATUS_VALID) {
+                continue;
+            }
+
+            if ($doc->status === ParticipationDocument::STATUS_TIDAK_VALID) {
+                $reason = trim((string) $doc->review_note);
+                $invalidReasons[] = $reason !== '' ? "{$req['name']} ({$reason})" : $req['name'];
+                continue;
+            }
+
+            $unchecked[] = $req['name'];
+        }
+
+        if (! empty($unchecked)) {
+            return back()->with('error', 'Masih ada butir dokumen yang belum diperiksa: '.implode(', ', $unchecked).'.');
+        }
+
+        $passed = empty($invalidReasons) && empty($missingRequired);
+        $now = now('Asia/Jakarta');
+
+        DB::transaction(function () use ($participation, $package, $vendor, $request, $passed, $invalidReasons, $missingRequired, $now): void {
+            $participation->documents()
+                ->update([
+                    'published_at' => $now,
+                ]);
+
+            $prevLabel = $participation->status_label;
+            $nextStatus = $passed ? 'lulus_administrasi' : 'tidak_lulus_administrasi';
+
+            $participation->update([
+                'status' => $nextStatus,
+            ]);
+
+            if ($passed) {
+                VendorNotification::create([
+                    'vendor_id' => $vendor->id,
+                    'package_id' => $package->id,
+                    'title' => 'Dokumen administrasi telah disetujui',
+                    'message' => "Seluruh dokumen administrasi Anda pada paket {$package->nama} ({$package->kode}) telah disetujui oleh Admin PBJ. Anda kini dapat melanjutkan ke tahap Harga penawaran.",
+                    'type' => VendorNotification::TYPE_SUCCESS,
+                ]);
+            } else {
+                $details = array_merge(
+                    ! empty($missingRequired) ? ['Dokumen wajib belum diunggah: '.implode(', ', $missingRequired)] : [],
+                    ! empty($invalidReasons) ? ['Tidak sesuai: '.implode('; ', $invalidReasons)] : []
+                );
+
+                VendorNotification::create([
+                    'vendor_id' => $vendor->id,
+                    'package_id' => $package->id,
+                    'title' => 'Dokumen administrasi tidak memenuhi',
+                    'message' => "Hasil verifikasi administrasi untuk paket {$package->nama} ({$package->kode}): ".implode('. ', $details).'.',
+                    'type' => VendorNotification::TYPE_WARNING,
+                ]);
+            }
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'package_id' => $package->id,
+                'package_code' => $package->kode,
+                'action' => AuditLog::ACTION_VERIFICATION_DONE,
+                'target_label' => ($passed ? 'Lulus administrasi' : 'Tidak lulus administrasi')." — {$vendor->nama_perusahaan}",
+                'reason' => $passed
+                    ? 'Seluruh dokumen administrasi dinyatakan sesuai.'
+                    : implode('; ', array_merge($missingRequired, $invalidReasons)),
+                'source_ref' => "verifikasi administrasi · {$package->kode}",
+                'changes' => [
+                    ['field' => 'Peserta', 'before' => '-', 'after' => $vendor->nama_perusahaan],
+                    ['field' => 'Status administrasi', 'before' => $prevLabel, 'after' => Participation::STATUS_LABELS[$nextStatus] ?? $nextStatus],
+                ],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        $msg = $passed
+            ? "Hasil verifikasi telah dipublikasikan. {$vendor->nama_perusahaan} dinyatakan lulus administrasi dan kini dapat mengakses Harga penawaran."
+            : "Hasil verifikasi telah dipublikasikan. {$vendor->nama_perusahaan} dinyatakan tidak lulus administrasi.";
+
+        return redirect()
+            ->route('pbj.participants.documents', $participation)
+            ->with('status', $msg);
     }
 
 
@@ -675,22 +834,29 @@ class ParticipantController extends Controller
         ]);
     }
 
-    public function downloadDocument(ParticipationDocument $document): Response
+    public function downloadDocument(Request $request, ParticipationDocument $document): Response
     {
         $document->load(['participation.vendor', 'participation.package', 'legalDocument']);
+        $inlinePreview = $request->boolean('preview');
 
         if ($document->hasRealFile()) {
-            return Storage::disk('local')->download(
-                (string) $document->file_path,
-                $document->file_name ?: basename((string) $document->file_path)
-            );
+            $disk = Storage::disk('local');
+            $filePath = (string) $document->file_path;
+            $fileName = $document->file_name ?: basename($filePath);
+
+            return $inlinePreview
+                ? $disk->response($filePath, $fileName)
+                : $disk->download($filePath, $fileName);
         }
 
         if ($document->legalDocument && $document->legalDocument->hasRealFile()) {
-            return Storage::disk('local')->download(
-                (string) $document->legalDocument->file_path,
-                $document->legalDocument->file_name ?: basename((string) $document->legalDocument->file_path)
-            );
+            $disk = Storage::disk('local');
+            $filePath = (string) $document->legalDocument->file_path;
+            $fileName = $document->legalDocument->file_name ?: basename($filePath);
+
+            return $inlinePreview
+                ? $disk->response($filePath, $fileName)
+                : $disk->download($filePath, $fileName);
         }
 
         $vendorName = $document->participation?->vendor?->nama_perusahaan ?? '-';

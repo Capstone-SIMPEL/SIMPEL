@@ -324,35 +324,92 @@
                 </label>
             </div>
 
-            <div class="pbj-req-grid">
+            <div class="pbj-req-grid" id="requirements-grid">
+                @php
+                    $knownReqLabels = $requirementOptions->pluck('label')->map(fn ($l) => mb_strtolower(trim($l)))->all();
+                    $customOldRequirements = is_array($selectedRequirements)
+                        ? collect($selectedRequirements)
+                            ->map(fn ($item) => trim((string) $item))
+                            ->filter(fn ($item) => $item !== '' && ! in_array(mb_strtolower($item), $knownReqLabels, true))
+                            ->values()
+                        : collect();
+                @endphp
+
                 @foreach($requirementOptions as $option)
                     @php
-                        $isChecked = is_array($selectedRequirements)
-                            ? in_array($option['label'], $selectedRequirements, true)
-                            : $option['is_required'];
+                        $isCore = (bool) ($option['is_core'] ?? false);
+                        $isChecked = $isCore || (is_array($selectedRequirements) && in_array($option['label'], $selectedRequirements, true));
                     @endphp
                     <label class="pbj-req-item">
-                        <input
-                            type="checkbox"
-                            name="persyaratan[]"
-                            value="{{ $option['label'] }}"
-                            class="pbj-req-checkbox"
-                            @checked($isChecked)
-                        >
+                        @if($isCore)
+                            <input type="hidden" name="persyaratan[]" value="{{ $option['label'] }}">
+                            <input
+                                type="checkbox"
+                                value="{{ $option['label'] }}"
+                                class="pbj-req-checkbox"
+                                data-req-core="1"
+                                checked
+                                disabled
+                            >
+                        @else
+                            <input
+                                type="checkbox"
+                                name="persyaratan[]"
+                                value="{{ $option['label'] }}"
+                                class="pbj-req-checkbox"
+                                @checked($isChecked)
+                            >
+                        @endif
                         <span>{{ $option['label'] }}</span>
                     </label>
                 @endforeach
+
+                @foreach($customOldRequirements as $customReq)
+                    <div class="pbj-req-item" data-custom-req-item style="justify-content: space-between;">
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 0;">
+                            <input
+                                type="checkbox"
+                                name="persyaratan[]"
+                                value="{{ $customReq }}"
+                                class="pbj-req-checkbox"
+                                checked
+                            >
+                            <span>{{ $customReq }}</span>
+                        </label>
+                        <button type="button" class="pbj-btn-icon is-danger" data-remove-req title="Hapus persyaratan" aria-label="Hapus persyaratan" style="width: 24px; height: 24px; flex-shrink: 0;">&times;</button>
+                    </div>
+                @endforeach
             </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+                <input
+                    type="text"
+                    id="custom-req-name"
+                    class="pbj-input"
+                    maxlength="200"
+                    placeholder="Ketik nama dokumen persyaratan lain..."
+                    style="flex: 1; min-width: 220px; height: 38px;"
+                >
+                <select id="custom-req-level" class="pbj-select" style="width: 130px; height: 38px;">
+                    <option value="Wajib">Wajib</option>
+                    <option value="Opsional">Opsional</option>
+                </select>
+                <button type="button" id="add-custom-req-btn" class="pbj-btn-outline-sm" style="height: 38px;">
+                    + Tambah dokumen
+                </button>
+            </div>
+
+            <p id="custom-req-error" class="pbj-field-error" style="margin: -4px 0 10px;"></p>
 
             <p class="pbj-req-note">Dokumen wajib yang hilang atau tidak valid menyebabkan peserta gugur dan tidak dapat melanjutkan ke harga.</p>
         </section>
 
-        {{-- 5. Dokumen paket & akses berkas --}}
+        {{-- 5. Dokumen paket --}}
         <section class="pbj-card" id="dokumen-section">
             <div class="pbj-card-header">
                 <div>
-                    <h2 class="pbj-card-title">Dokumen paket &amp; akses berkas</h2>
-                    <p class="pbj-card-subtitle">PDF/JPG/PNG · Maksimum 10 MB/berkas. Label akses menentukan siapa yang dapat melihat berkas.</p>
+                    <h2 class="pbj-card-title">Dokumen paket</h2>
+                    <p class="pbj-card-subtitle">PDF/JPG/PNG · Maksimum 10 MB/berkas. Tambahkan dokumen lain sesuai kebutuhan melalui tombol Unggah berkas.</p>
                 </div>
                 <button type="button" id="open-upload-doc-modal" class="pbj-btn-outline-sm">
                     + Unggah berkas
@@ -364,18 +421,16 @@
                     <thead>
                         <tr>
                             <th style="min-width: 180px;">Jenis dokumen</th>
-                            <th style="min-width: 220px;">Nama berkas</th>
-                            <th style="min-width: 150px;">Akses</th>
-                            <th style="min-width: 140px;">Tindakan</th>
+                            <th style="min-width: 240px;">Nama berkas</th>
+                            <th style="min-width: 160px;">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody id="document-rows">
                         @foreach($documentTypes as $docIndex => $docType)
-                            <tr data-doc-row data-doc-type="{{ $docType }}" data-doc-uploaded="0">
+                            <tr data-doc-row data-doc-type="{{ $docType }}" data-doc-custom="0" data-doc-uploaded="0">
                                 <td>
                                     <strong class="pbj-doc-type-label" data-doc-type-label>{{ $docType }}</strong>
                                     <input type="hidden" name="dokumen[{{ $docIndex }}][jenis]" value="{{ $docType }}" data-doc-jenis-input>
-                                    <input type="hidden" name="dokumen[{{ $docIndex }}][akses]" value="" data-doc-akses-input>
                                     <input
                                         type="file"
                                         name="dokumen[{{ $docIndex }}][file]"
@@ -387,11 +442,8 @@
                                 <td>
                                     <span class="pbj-doc-filename is-empty">Belum ada berkas diunggah</span>
                                 </td>
-                                <td data-doc-access-cell>
-                                    <span class="pbj-doc-placeholder">-</span>
-                                </td>
                                 <td data-doc-actions-cell>
-                                    <span class="pbj-doc-placeholder-sm">-</span>
+                                    <button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>
                                 </td>
                             </tr>
                         @endforeach
@@ -403,7 +455,7 @@
                 id="doc-section-error"
                 @class(['pbj-field-error', 'is-visible' => $errors->has('dokumen') || $errors->has('dokumen.*')])
                 style="margin-top: 10px;"
-            >{{ $errors->first('dokumen') ?: ($errors->first('dokumen.*') ?: 'Semua jenis dokumen wajib diunggah sebelum menyimpan atau mempublikasikan paket.') }}</p>
+            >{{ $errors->first('dokumen') ?: ($errors->first('dokumen.*') ?: 'Unggah berkas untuk setiap jenis dokumen yang tercantum, atau hapus jenis dokumen yang tidak dibutuhkan.') }}</p>
         </section>
 
         {{-- 6. Penyusun item DKH fleksibel --}}
@@ -537,7 +589,7 @@
                 <h3 id="upload-doc-modal-title" class="pbj-modal-title">Unggah berkas</h3>
                 <button type="button" class="pbj-btn-icon" data-close-upload-modal aria-label="Tutup">&times;</button>
             </div>
-            <p class="pbj-modal-sub">Pilih jenis dokumen, unggah berkas, lalu atur akses.</p>
+            <p class="pbj-modal-sub">Pilih jenis dokumen lalu unggah berkas.</p>
 
             <div class="pbj-field-group">
                 <label for="upload-doc-type" class="pbj-label">
@@ -548,7 +600,21 @@
                     @foreach($documentTypes as $docType)
                         <option value="{{ $docType }}">{{ $docType }}</option>
                     @endforeach
+                    <option value="__lainnya__">Lainnya</option>
                 </select>
+            </div>
+
+            <div class="pbj-field-group" id="upload-custom-type-group" style="display: none;">
+                <label for="upload-doc-custom-type" class="pbj-label">
+                    Nama dokumen <span class="pbj-req-mark">*</span>
+                </label>
+                <input
+                    type="text"
+                    id="upload-doc-custom-type"
+                    class="pbj-input"
+                    maxlength="255"
+                    placeholder="Ketik nama dokumen lainnya..."
+                >
             </div>
 
             <div class="pbj-field-group">
@@ -561,19 +627,6 @@
                 </div>
                 <input type="file" id="upload-doc-file" accept=".pdf,.jpg,.jpeg,.png" style="display: none;">
                 <div id="upload-selected-file" class="pbj-current-file-box" style="display: none;"></div>
-            </div>
-
-            <div class="pbj-field-group">
-                <label for="upload-doc-access" class="pbj-label">
-                    Akses <span class="pbj-req-mark">*</span>
-                </label>
-                <select id="upload-doc-access" class="pbj-select">
-                    <option value="">Pilih akses</option>
-                    @foreach($accessOptions as $accOpt)
-                        <option value="{{ $accOpt }}">{{ $accOpt }}</option>
-                    @endforeach
-                </select>
-                <div id="upload-access-info" class="pbj-modal-info">Pilih siapa yang boleh melihat berkas ini.</div>
             </div>
 
             <div id="upload-modal-warn" class="pbj-modal-warn"></div>
@@ -601,8 +654,6 @@
                 <dd id="preview-doc-nama">-</dd>
                 <dt>Ukuran</dt>
                 <dd id="preview-doc-ukuran">-</dd>
-                <dt>Akses</dt>
-                <dd id="preview-doc-akses">-</dd>
                 <dt>Terakhir diubah</dt>
                 <dd id="preview-doc-updated">-</dd>
             </dl>
@@ -622,7 +673,7 @@
                 <h3 id="edit-doc-modal-title" class="pbj-modal-title">Edit berkas</h3>
                 <button type="button" class="pbj-btn-icon" data-close-edit-modal aria-label="Tutup">&times;</button>
             </div>
-            <p class="pbj-modal-sub">Ubah jenis, akses, atau ganti berkas. Jika tidak memilih berkas baru, berkas saat ini dipertahankan.</p>
+            <p class="pbj-modal-sub">Ubah jenis atau ganti berkas. Jika tidak memilih berkas baru, berkas saat ini dipertahankan.</p>
 
             <div class="pbj-field-group">
                 <label for="edit-doc-type" class="pbj-label">
@@ -632,7 +683,21 @@
                     @foreach($documentTypes as $docType)
                         <option value="{{ $docType }}">{{ $docType }}</option>
                     @endforeach
+                    <option value="__lainnya__">Lainnya</option>
                 </select>
+            </div>
+
+            <div class="pbj-field-group" id="edit-custom-type-group" style="display: none;">
+                <label for="edit-doc-custom-type" class="pbj-label">
+                    Nama dokumen <span class="pbj-req-mark">*</span>
+                </label>
+                <input
+                    type="text"
+                    id="edit-doc-custom-type"
+                    class="pbj-input"
+                    maxlength="255"
+                    placeholder="Ketik nama dokumen lainnya..."
+                >
             </div>
 
             <div class="pbj-field-group">
@@ -645,18 +710,6 @@
                 </div>
                 <input type="file" id="edit-doc-file" accept=".pdf,.jpg,.jpeg,.png" style="display: none;">
                 <div id="edit-current-file-box" class="pbj-current-file-box"></div>
-            </div>
-
-            <div class="pbj-field-group">
-                <label for="edit-doc-access" class="pbj-label">
-                    Akses <span class="pbj-req-mark">*</span>
-                </label>
-                <select id="edit-doc-access" class="pbj-select">
-                    @foreach($accessOptions as $accOpt)
-                        <option value="{{ $accOpt }}">{{ $accOpt }}</option>
-                    @endforeach
-                </select>
-                <div id="edit-access-info" class="pbj-modal-info"></div>
             </div>
 
             <div id="edit-modal-warn" class="pbj-modal-warn"></div>
@@ -787,25 +840,145 @@
             hpsBeforeInput.addEventListener('input', syncHpsCalculation);
         }
 
-        // Persyaratan administrasi: Centang semua
+        // Persyaratan administrasi: Centang semua + Tambah dokumen persyaratan manual
         const checkAllBox = document.getElementById('check-all-requirements');
-        const reqCheckboxes = Array.from(document.querySelectorAll('.pbj-req-checkbox'));
+        const reqGrid = document.getElementById('requirements-grid');
+        const customReqName = document.getElementById('custom-req-name');
+        const customReqLevel = document.getElementById('custom-req-level');
+        const addCustomReqBtn = document.getElementById('add-custom-req-btn');
+        const customReqError = document.getElementById('custom-req-error');
+
+        function getOptionalReqCheckboxes() {
+            return Array.from(document.querySelectorAll('.pbj-req-checkbox:not([data-req-core="1"])'));
+        }
 
         function syncCheckAllState() {
-            if (!checkAllBox || reqCheckboxes.length === 0) return;
-            checkAllBox.checked = reqCheckboxes.every((cb) => cb.checked);
+            if (!checkAllBox) return;
+            const list = getOptionalReqCheckboxes();
+            checkAllBox.checked = list.length > 0 && list.every((cb) => cb.checked);
+        }
+
+        function normalizeReqName(val) {
+            return val.replace(/\s*[·•-]\s*(Wajib|Opsional)$/i, '').trim().toLowerCase();
+        }
+
+        function bindCustomReqItem(itemEl) {
+            const cb = itemEl.querySelector('.pbj-req-checkbox');
+            if (cb) cb.addEventListener('change', syncCheckAllState);
+            const removeBtn = itemEl.querySelector('[data-remove-req]');
+            if (removeBtn) {
+                removeBtn.addEventListener('click', () => {
+                    itemEl.remove();
+                    syncCheckAllState();
+                });
+            }
+        }
+
+        if (reqGrid) {
+            Array.from(reqGrid.querySelectorAll('[data-custom-req-item]')).forEach(bindCustomReqItem);
         }
 
         if (checkAllBox) {
             syncCheckAllState();
             checkAllBox.addEventListener('change', function () {
-                reqCheckboxes.forEach((cb) => {
+                getOptionalReqCheckboxes().forEach((cb) => {
                     cb.checked = checkAllBox.checked;
                 });
             });
-            reqCheckboxes.forEach((cb) => {
+            getOptionalReqCheckboxes().forEach((cb) => {
                 cb.addEventListener('change', syncCheckAllState);
             });
+        }
+
+        function showCustomReqError(msg) {
+            if (!customReqError) return;
+            if (msg) {
+                customReqError.textContent = msg;
+                customReqError.classList.add('is-visible');
+            } else {
+                customReqError.textContent = '';
+                customReqError.classList.remove('is-visible');
+            }
+        }
+
+        function addCustomRequirement() {
+            if (!reqGrid || !customReqName || !customReqLevel) return;
+            const rawName = customReqName.value.trim();
+            if (!rawName) {
+                showCustomReqError('Nama dokumen persyaratan wajib diisi.');
+                customReqName.focus();
+                return;
+            }
+
+            const targetKey = normalizeReqName(rawName);
+            const existing = Array.from(reqGrid.querySelectorAll('.pbj-req-checkbox'))
+                .some((cb) => normalizeReqName(cb.value) === targetKey);
+            if (existing) {
+                showCustomReqError(`Dokumen "${rawName}" sudah ada dalam daftar persyaratan.`);
+                return;
+            }
+
+            const level = customReqLevel.value === 'Opsional' ? 'Opsional' : 'Wajib';
+            const labelText = `${rawName} · ${level}`;
+
+            const itemEl = document.createElement('div');
+            itemEl.className = 'pbj-req-item';
+            itemEl.setAttribute('data-custom-req-item', '');
+            itemEl.style.justifyContent = 'space-between';
+
+            const labelEl = document.createElement('label');
+            labelEl.style.display = 'flex';
+            labelEl.style.alignItems = 'center';
+            labelEl.style.gap = '10px';
+            labelEl.style.cursor = 'pointer';
+            labelEl.style.flex = '1';
+            labelEl.style.minWidth = '0';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'persyaratan[]';
+            checkbox.value = labelText;
+            checkbox.className = 'pbj-req-checkbox';
+            checkbox.checked = true;
+
+            const textSpan = document.createElement('span');
+            textSpan.textContent = labelText;
+
+            labelEl.appendChild(checkbox);
+            labelEl.appendChild(textSpan);
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'pbj-btn-icon is-danger';
+            removeBtn.setAttribute('data-remove-req', '');
+            removeBtn.title = 'Hapus persyaratan';
+            removeBtn.setAttribute('aria-label', 'Hapus persyaratan');
+            removeBtn.style.width = '24px';
+            removeBtn.style.height = '24px';
+            removeBtn.style.flexShrink = '0';
+            removeBtn.innerHTML = '&times;';
+
+            itemEl.appendChild(labelEl);
+            itemEl.appendChild(removeBtn);
+            reqGrid.appendChild(itemEl);
+
+            bindCustomReqItem(itemEl);
+            customReqName.value = '';
+            showCustomReqError('');
+            syncCheckAllState();
+        }
+
+        if (addCustomReqBtn) {
+            addCustomReqBtn.addEventListener('click', addCustomRequirement);
+        }
+        if (customReqName) {
+            customReqName.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addCustomRequirement();
+                }
+            });
+            customReqName.addEventListener('input', () => showCustomReqError(''));
         }
 
         // Jadwal tahapan: tambah tahap dengan datetime-local mulai & selesai (minimal hari pembuatan paket)
@@ -880,18 +1053,21 @@
             });
         }
 
-        // Dokumen paket & akses berkas (Unggah, Pratinjau, Edit)
+        // Dokumen paket (Unggah, Tambah Manual/Lainnya, Pratinjau, Edit, Hapus dokumen tambahan)
+        const CUSTOM_DOC_OPTION = '__lainnya__';
+        const DEFAULT_DOC_TYPES = new Set(@json(array_values($documentTypes)));
+
         const documentRows = document.getElementById('document-rows');
         const docSectionError = document.getElementById('doc-section-error');
         const openUploadModalBtn = document.getElementById('open-upload-doc-modal');
 
         const uploadModal = document.getElementById('upload-doc-modal');
         const uploadTypeSelect = document.getElementById('upload-doc-type');
+        const uploadCustomGroup = document.getElementById('upload-custom-type-group');
+        const uploadCustomInput = document.getElementById('upload-doc-custom-type');
         const uploadDropzone = document.getElementById('upload-dropzone');
         const uploadFileInput = document.getElementById('upload-doc-file');
         const uploadSelectedBox = document.getElementById('upload-selected-file');
-        const uploadAccessSelect = document.getElementById('upload-doc-access');
-        const uploadAccessInfo = document.getElementById('upload-access-info');
         const uploadModalWarn = document.getElementById('upload-modal-warn');
         const confirmUploadBtn = document.getElementById('confirm-upload-doc-btn');
 
@@ -899,23 +1075,23 @@
         const previewDocJenis = document.getElementById('preview-doc-jenis');
         const previewDocNama = document.getElementById('preview-doc-nama');
         const previewDocUkuran = document.getElementById('preview-doc-ukuran');
-        const previewDocAkses = document.getElementById('preview-doc-akses');
         const previewDocUpdated = document.getElementById('preview-doc-updated');
         const previewDocContent = document.getElementById('preview-doc-content');
 
         const editDocModal = document.getElementById('edit-doc-modal');
         const editTypeSelect = document.getElementById('edit-doc-type');
+        const editCustomGroup = document.getElementById('edit-custom-type-group');
+        const editCustomInput = document.getElementById('edit-doc-custom-type');
         const editDropzone = document.getElementById('edit-dropzone');
         const editFileInput = document.getElementById('edit-doc-file');
         const editCurrentFileBox = document.getElementById('edit-current-file-box');
-        const editAccessSelect = document.getElementById('edit-doc-access');
-        const editAccessInfo = document.getElementById('edit-access-info');
         const editModalWarn = document.getElementById('edit-modal-warn');
         const confirmEditBtn = document.getElementById('confirm-edit-doc-btn');
 
         const MAX_DOC_BYTES = 10 * 1024 * 1024;
         const ALLOWED_DOC_EXTS = ['pdf', 'jpg', 'jpeg', 'png'];
         const docStateByType = new Map();
+        let nextDocIdx = documentRows ? documentRows.querySelectorAll('[data-doc-row]').length : 0;
 
         let pendingUploadFile = null;
         let pendingEditFile = null;
@@ -935,21 +1111,6 @@
                 minute: '2-digit',
                 timeZone: 'Asia/Jakarta',
             }).format(new Date()).replace(':', '.') + ' WIB';
-        }
-
-        function getAccessDescription(accessValue) {
-            if (accessValue === 'Vendor terdaftar') {
-                return 'Hanya dapat dilihat oleh vendor yang sudah terdaftar dan terverifikasi (serta Admin).';
-            }
-            if (accessValue === 'Hanya admin') {
-                return 'Bersifat rahasia internal. Hanya dapat dilihat oleh Admin.';
-            }
-            return 'Pilih siapa yang boleh melihat berkas ini.';
-        }
-
-        function renderAccessPillHtml(accessValue) {
-            const cls = accessValue === 'Hanya admin' ? 'is-internal' : 'is-vendor';
-            return `<span class="pbj-access-pill ${cls}">${escapeHtml(accessValue)}</span>`;
         }
 
         function validateChosenDocFile(file) {
@@ -983,20 +1144,118 @@
                 .find((r) => r.getAttribute('data-doc-type') === type) || null;
         }
 
-        function applyFileToRow(row, type, file, access) {
+        function hasDocTypeIgnoreCase(type, excludeType = null) {
+            const target = type.trim().toLowerCase();
+            const excluded = excludeType !== null ? excludeType.trim().toLowerCase() : null;
+            for (const key of docStateByType.keys()) {
+                const lower = key.trim().toLowerCase();
+                if (excluded !== null && lower === excluded) continue;
+                if (lower === target) return true;
+            }
+            if (documentRows) {
+                for (const row of documentRows.querySelectorAll('[data-doc-row]')) {
+                    const rowType = (row.getAttribute('data-doc-type') || '').trim().toLowerCase();
+                    if (excluded !== null && rowType === excluded) continue;
+                    if (rowType === target) return true;
+                }
+            }
+            return false;
+        }
+
+        function createDocRow(type, isCustom = true) {
+            const idx = nextDocIdx++;
+            const tr = document.createElement('tr');
+            tr.setAttribute('data-doc-row', '');
+            tr.setAttribute('data-doc-type', type);
+            tr.setAttribute('data-doc-custom', isCustom ? '1' : '0');
+            tr.setAttribute('data-doc-uploaded', '0');
+
+            const tdType = document.createElement('td');
+            const labelEl = document.createElement('strong');
+            labelEl.className = 'pbj-doc-type-label';
+            labelEl.setAttribute('data-doc-type-label', '');
+            labelEl.textContent = type;
+
+            const jenisInput = document.createElement('input');
+            jenisInput.type = 'hidden';
+            jenisInput.name = `dokumen[${idx}][jenis]`;
+            jenisInput.value = type;
+            jenisInput.setAttribute('data-doc-jenis-input', '');
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.name = `dokumen[${idx}][file]`;
+            fileInput.accept = '.pdf,.jpg,.jpeg,.png';
+            fileInput.className = 'pbj-doc-file-input';
+            fileInput.style.display = 'none';
+
+            tdType.appendChild(labelEl);
+            tdType.appendChild(jenisInput);
+            tdType.appendChild(fileInput);
+
+            const tdName = document.createElement('td');
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'pbj-doc-filename is-empty';
+            nameSpan.textContent = 'Belum ada berkas diunggah';
+            tdName.appendChild(nameSpan);
+
+            const tdActions = document.createElement('td');
+            tdActions.setAttribute('data-doc-actions-cell', '');
+            tdActions.innerHTML = '<button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>';
+            tdActions.querySelector('[data-delete-doc]')?.addEventListener('click', () => removeDocRow(tr, type));
+
+            tr.appendChild(tdType);
+            tr.appendChild(tdName);
+            tr.appendChild(tdActions);
+            documentRows.appendChild(tr);
+
+            return tr;
+        }
+
+        function removeDocRow(row, type) {
+            const state = docStateByType.get(type);
+            if (state && state.objectUrl) {
+                URL.revokeObjectURL(state.objectUrl);
+            }
+            docStateByType.delete(type);
+            row.remove();
+            if (docSectionError && areAllDocsUploaded()) {
+                docSectionError.classList.remove('is-visible');
+            }
+        }
+
+        if (documentRows) {
+            Array.from(documentRows.querySelectorAll('[data-doc-row]')).forEach((row) => {
+                const rowType = row.getAttribute('data-doc-type') || '';
+                row.querySelector('[data-delete-doc]')?.addEventListener('click', () => removeDocRow(row, rowType));
+            });
+        }
+
+        function toggleCustomTypeField(selectEl, groupEl, inputEl, focusOnShow = false) {
+            if (!selectEl || !groupEl || !inputEl) return;
+            const isCustom = selectEl.value === CUSTOM_DOC_OPTION;
+            groupEl.style.display = isCustom ? '' : 'none';
+            if (isCustom && focusOnShow) {
+                inputEl.focus();
+            } else if (!isCustom) {
+                inputEl.value = '';
+            }
+        }
+
+        function applyFileToRow(row, type, file) {
             const dt = new DataTransfer();
             dt.items.add(file);
 
             const fileInput = row.querySelector('.pbj-doc-file-input');
             const jenisInput = row.querySelector('[data-doc-jenis-input]');
-            const aksesInput = row.querySelector('[data-doc-akses-input]');
+            const labelEl = row.querySelector('[data-doc-type-label]');
             const nameEl = row.querySelector('.pbj-doc-filename');
-            const accessCell = row.querySelector('[data-doc-access-cell]');
             const actionsCell = row.querySelector('[data-doc-actions-cell]');
 
             if (fileInput) fileInput.files = dt.files;
             if (jenisInput) jenisInput.value = type;
-            if (aksesInput) aksesInput.value = access;
+            if (labelEl) labelEl.textContent = type;
+            row.setAttribute('data-doc-type', type);
 
             const prevState = docStateByType.get(type);
             if (prevState && prevState.objectUrl && prevState.file !== file) {
@@ -1009,7 +1268,6 @@
             const state = {
                 type,
                 file,
-                access,
                 sizeLabel: formatFileSizeMb(file.size),
                 updatedAt: formatNowWib(),
                 objectUrl,
@@ -1021,19 +1279,19 @@
                 nameEl.textContent = `${file.name} · ${state.sizeLabel}`;
                 nameEl.classList.remove('is-empty');
             }
-            if (accessCell) {
-                accessCell.innerHTML = renderAccessPillHtml(access);
-            }
             if (actionsCell) {
                 actionsCell.innerHTML = `
                     <div class="pbj-doc-actions-inline">
                         <button type="button" class="pbj-doc-link" data-preview-doc>Pratinjau</button>
                         <span class="pbj-doc-sep">·</span>
                         <button type="button" class="pbj-doc-link" data-edit-doc>Ganti</button>
+                        <span class="pbj-doc-sep">·</span>
+                        <button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>
                     </div>
                 `;
                 actionsCell.querySelector('[data-preview-doc]')?.addEventListener('click', () => openDocPreviewModal(type));
                 actionsCell.querySelector('[data-edit-doc]')?.addEventListener('click', () => openDocEditModal(type));
+                actionsCell.querySelector('[data-delete-doc]')?.addEventListener('click', () => removeDocRow(row, type));
             }
 
             if (docSectionError && areAllDocsUploaded()) {
@@ -1043,38 +1301,33 @@
 
         function clearRowUpload(row, type) {
             const fileInput = row.querySelector('.pbj-doc-file-input');
-            const aksesInput = row.querySelector('[data-doc-akses-input]');
             const nameEl = row.querySelector('.pbj-doc-filename');
-            const accessCell = row.querySelector('[data-doc-access-cell]');
             const actionsCell = row.querySelector('[data-doc-actions-cell]');
 
             if (fileInput) fileInput.value = '';
-            if (aksesInput) aksesInput.value = '';
             row.setAttribute('data-doc-uploaded', '0');
 
             if (nameEl) {
                 nameEl.textContent = 'Belum ada berkas diunggah';
                 nameEl.classList.add('is-empty');
             }
-            if (accessCell) {
-                accessCell.innerHTML = '<span class="pbj-doc-placeholder">-</span>';
-            }
             if (actionsCell) {
-                actionsCell.innerHTML = '<span class="pbj-doc-placeholder-sm">-</span>';
+                actionsCell.innerHTML = '<button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>';
+                actionsCell.querySelector('[data-delete-doc]')?.addEventListener('click', () => removeDocRow(row, type));
             }
             docStateByType.delete(type);
         }
 
         function areAllDocsUploaded() {
-            if (!documentRows) return false;
+            if (!documentRows) return true;
             const rows = Array.from(documentRows.querySelectorAll('[data-doc-row]'));
-            return rows.length > 0 && rows.every((r) => r.getAttribute('data-doc-uploaded') === '1');
+            return rows.every((r) => r.getAttribute('data-doc-uploaded') === '1');
         }
 
         function syncUploadTypeDropdown() {
             if (!uploadTypeSelect) return;
             Array.from(uploadTypeSelect.options).forEach((opt) => {
-                if (!opt.value) return;
+                if (!opt.value || opt.value === CUSTOM_DOC_OPTION) return;
                 const uploaded = docStateByType.has(opt.value);
                 opt.disabled = uploaded;
                 opt.textContent = uploaded ? `${opt.value} (Sudah diunggah)` : opt.value;
@@ -1105,28 +1358,31 @@
             });
         }
 
+        if (uploadTypeSelect) {
+            uploadTypeSelect.addEventListener('change', () => {
+                toggleCustomTypeField(uploadTypeSelect, uploadCustomGroup, uploadCustomInput, true);
+                showModalWarning(uploadModalWarn, null);
+            });
+        }
+
+        if (editTypeSelect) {
+            editTypeSelect.addEventListener('change', () => {
+                toggleCustomTypeField(editTypeSelect, editCustomGroup, editCustomInput, true);
+                showModalWarning(editModalWarn, null);
+            });
+        }
+
         if (openUploadModalBtn && uploadModal) {
             openUploadModalBtn.addEventListener('click', () => {
                 syncUploadTypeDropdown();
                 uploadTypeSelect.value = '';
-                uploadAccessSelect.value = '';
+                toggleCustomTypeField(uploadTypeSelect, uploadCustomGroup, uploadCustomInput, false);
                 uploadFileInput.value = '';
                 pendingUploadFile = null;
                 uploadSelectedBox.style.display = 'none';
                 uploadSelectedBox.textContent = '';
-                uploadAccessInfo.textContent = getAccessDescription('');
-                if (areAllDocsUploaded()) {
-                    showModalWarning(uploadModalWarn, 'Semua jenis dokumen sudah diunggah. Gunakan tombol Ganti pada tabel untuk memperbarui berkas.');
-                } else {
-                    showModalWarning(uploadModalWarn, null);
-                }
+                showModalWarning(uploadModalWarn, null);
                 uploadModal.classList.add('is-open');
-            });
-        }
-
-        if (uploadAccessSelect) {
-            uploadAccessSelect.addEventListener('change', () => {
-                uploadAccessInfo.textContent = getAccessDescription(uploadAccessSelect.value);
             });
         }
 
@@ -1147,31 +1403,46 @@
 
         if (confirmUploadBtn) {
             confirmUploadBtn.addEventListener('click', () => {
-                const chosenType = uploadTypeSelect.value;
-                const chosenAccess = uploadAccessSelect.value;
-
-                if (!chosenType) {
+                const selectedOption = uploadTypeSelect.value;
+                if (!selectedOption) {
                     showModalWarning(uploadModalWarn, 'Jenis dokumen wajib dipilih.');
                     return;
                 }
-                if (docStateByType.has(chosenType)) {
+
+                const isCustomChoice = selectedOption === CUSTOM_DOC_OPTION;
+                const chosenType = isCustomChoice
+                    ? (uploadCustomInput ? uploadCustomInput.value.trim() : '')
+                    : selectedOption;
+
+                if (isCustomChoice && !chosenType) {
+                    showModalWarning(uploadModalWarn, 'Nama dokumen wajib diisi.');
+                    uploadCustomInput?.focus();
+                    return;
+                }
+
+                if (isCustomChoice && hasDocTypeIgnoreCase(chosenType)) {
+                    showModalWarning(uploadModalWarn, `Jenis dokumen "${chosenType}" sudah ada. Gunakan tombol Ganti pada tabel.`);
+                    return;
+                }
+
+                if (!isCustomChoice && docStateByType.has(chosenType)) {
                     showModalWarning(uploadModalWarn, 'Jenis dokumen ini sudah diunggah. Gunakan menu Ganti / Edit berkas.');
                     return;
                 }
+
                 const fileErr = validateChosenDocFile(pendingUploadFile);
                 if (fileErr) {
                     showModalWarning(uploadModalWarn, fileErr);
                     return;
                 }
-                if (!chosenAccess) {
-                    showModalWarning(uploadModalWarn, 'Akses berkas wajib dipilih.');
-                    return;
-                }
 
-                const targetRow = getRowByDocType(chosenType);
+                let targetRow = getRowByDocType(chosenType);
+                if (!targetRow) {
+                    targetRow = createDocRow(chosenType, isCustomChoice);
+                }
                 if (!targetRow) return;
 
-                applyFileToRow(targetRow, chosenType, pendingUploadFile, chosenAccess);
+                applyFileToRow(targetRow, chosenType, pendingUploadFile);
                 uploadModal.classList.remove('is-open');
             });
         }
@@ -1187,7 +1458,6 @@
             previewDocJenis.textContent = state.type;
             previewDocNama.textContent = state.file.name;
             previewDocUkuran.textContent = state.sizeLabel;
-            previewDocAkses.innerHTML = renderAccessPillHtml(state.access);
             previewDocUpdated.textContent = state.updatedAt;
 
             const ext = (state.file.name.split('.').pop() || '').toLowerCase();
@@ -1224,23 +1494,24 @@
             editFileInput.value = '';
 
             Array.from(editTypeSelect.options).forEach((opt) => {
+                if (!opt.value || opt.value === CUSTOM_DOC_OPTION) return;
                 const usedByOther = docStateByType.has(opt.value) && opt.value !== type;
                 opt.disabled = usedByOther;
                 opt.textContent = usedByOther ? `${opt.value} (Sudah diunggah)` : opt.value;
             });
 
-            editTypeSelect.value = type;
-            editAccessSelect.value = state.access;
-            editAccessInfo.textContent = getAccessDescription(state.access);
+            if (DEFAULT_DOC_TYPES.has(type)) {
+                editTypeSelect.value = type;
+                toggleCustomTypeField(editTypeSelect, editCustomGroup, editCustomInput, false);
+            } else {
+                editTypeSelect.value = CUSTOM_DOC_OPTION;
+                toggleCustomTypeField(editTypeSelect, editCustomGroup, editCustomInput, false);
+                if (editCustomInput) editCustomInput.value = type;
+            }
+
             editCurrentFileBox.textContent = `Berkas saat ini: ${state.file.name} · ${state.sizeLabel}`;
             showModalWarning(editModalWarn, null);
             editDocModal.classList.add('is-open');
-        }
-
-        if (editAccessSelect) {
-            editAccessSelect.addEventListener('change', () => {
-                editAccessInfo.textContent = getAccessDescription(editAccessSelect.value);
-            });
         }
 
         bindDropzone(editDropzone, editFileInput, (file) => {
@@ -1262,32 +1533,54 @@
                 const prevState = docStateByType.get(activeEditType);
                 if (!prevState) return;
 
-                const newType = editTypeSelect.value;
-                const newAccess = editAccessSelect.value;
-                const nextFile = pendingEditFile || prevState.file;
-
-                if (!newType) {
+                const selectedOption = editTypeSelect.value;
+                if (!selectedOption) {
                     showModalWarning(editModalWarn, 'Jenis dokumen wajib dipilih.');
                     return;
                 }
-                if (newType !== activeEditType && docStateByType.has(newType)) {
+
+                const isCustomChoice = selectedOption === CUSTOM_DOC_OPTION;
+                const newType = isCustomChoice
+                    ? (editCustomInput ? editCustomInput.value.trim() : '')
+                    : selectedOption;
+                const nextFile = pendingEditFile || prevState.file;
+
+                if (isCustomChoice && !newType) {
+                    showModalWarning(editModalWarn, 'Nama dokumen wajib diisi.');
+                    editCustomInput?.focus();
+                    return;
+                }
+
+                if (newType.toLowerCase() !== activeEditType.toLowerCase() && hasDocTypeIgnoreCase(newType, activeEditType)) {
                     showModalWarning(editModalWarn, 'Jenis dokumen tujuan sudah memiliki berkas.');
                     return;
                 }
-                if (!newAccess) {
-                    showModalWarning(editModalWarn, 'Akses berkas wajib dipilih.');
-                    return;
+
+                const oldRow = getRowByDocType(activeEditType);
+                if (!oldRow) return;
+                const oldIsCustom = oldRow.getAttribute('data-doc-custom') === '1';
+
+                if (newType === activeEditType) {
+                    applyFileToRow(oldRow, newType, nextFile);
+                } else if (oldIsCustom && isCustomChoice) {
+                    docStateByType.delete(activeEditType);
+                    docStateByType.set(newType, prevState);
+                    applyFileToRow(oldRow, newType, nextFile);
+                } else {
+                    let targetRow = getRowByDocType(newType);
+                    if (!targetRow) {
+                        targetRow = createDocRow(newType, isCustomChoice);
+                    }
+                    if (!targetRow) return;
+
+                    if (oldIsCustom) {
+                        removeDocRow(oldRow, activeEditType);
+                    } else {
+                        clearRowUpload(oldRow, activeEditType);
+                    }
+                    applyFileToRow(targetRow, newType, nextFile);
                 }
 
-                if (newType !== activeEditType) {
-                    const oldRow = getRowByDocType(activeEditType);
-                    if (oldRow) clearRowUpload(oldRow, activeEditType);
-                }
-
-                const targetRow = getRowByDocType(newType);
-                if (!targetRow) return;
-
-                applyFileToRow(targetRow, newType, nextFile, newAccess);
                 editDocModal.classList.remove('is-open');
             });
         }

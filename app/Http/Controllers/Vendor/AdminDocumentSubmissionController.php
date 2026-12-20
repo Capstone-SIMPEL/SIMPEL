@@ -337,18 +337,26 @@ class AdminDocumentSubmissionController extends Controller
             403
         );
 
+        $inlinePreview = $request->boolean('preview');
+
         if ($document->hasRealFile()) {
-            return Storage::disk('local')->download(
-                (string) $document->file_path,
-                $document->file_name ?: basename((string) $document->file_path)
-            );
+            $disk = Storage::disk('local');
+            $filePath = (string) $document->file_path;
+            $fileName = $document->file_name ?: basename($filePath);
+
+            return $inlinePreview
+                ? $disk->response($filePath, $fileName)
+                : $disk->download($filePath, $fileName);
         }
 
         if ($document->legalDocument && $document->legalDocument->hasRealFile()) {
-            return Storage::disk('local')->download(
-                (string) $document->legalDocument->file_path,
-                $document->legalDocument->file_name ?: basename((string) $document->legalDocument->file_path)
-            );
+            $disk = Storage::disk('local');
+            $filePath = (string) $document->legalDocument->file_path;
+            $fileName = $document->legalDocument->file_name ?: basename($filePath);
+
+            return $inlinePreview
+                ? $disk->response($filePath, $fileName)
+                : $disk->download($filePath, $fileName);
         }
 
         $package = $document->participation->package;

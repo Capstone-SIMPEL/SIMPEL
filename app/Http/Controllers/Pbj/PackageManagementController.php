@@ -124,22 +124,22 @@ class PackageManagementController extends Controller
             ],
         ];
 
-        $baseRequirements = collect([
-            ['nama' => 'NPWP perusahaan', 'is_required' => true],
-            ['nama' => 'Spesifikasi teknis penawaran', 'is_required' => true],
-            ['nama' => 'NIB perusahaan', 'is_required' => true],
-            ['nama' => 'Surat dukungan / garansi', 'is_required' => true],
-            ['nama' => 'Surat pernyataan', 'is_required' => true],
-        ]);
+        $baseRequirements = collect(Package::CORE_REQUIRED_DOCUMENTS)
+            ->map(fn (string $name): array => [
+                'nama' => $name,
+                'is_required' => true,
+                'is_core' => true,
+            ]);
 
         $masterDocuments = RequirementDocumentType::query()
             ->where('status', RequirementDocumentType::STATUS_AKTIF)
             ->orderBy('nama')
             ->get()
-            ->filter(fn (RequirementDocumentType $doc): bool => mb_strtolower(trim($doc->nama)) !== 'pengalaman sejenis')
+            ->filter(fn (RequirementDocumentType $doc): bool => ! in_array(mb_strtolower(trim($doc->nama)), Package::EXCLUDED_MASTER_REQUIREMENTS, true))
             ->map(fn (RequirementDocumentType $doc): array => [
                 'nama' => $doc->nama,
                 'is_required' => $doc->is_required,
+                'is_core' => false,
             ]);
 
         $requirementOptions = $baseRequirements
@@ -151,6 +151,7 @@ class PackageManagementController extends Controller
                 return [
                     'nama' => $item['nama'],
                     'is_required' => $item['is_required'],
+                    'is_core' => (bool) ($item['is_core'] ?? false),
                     'label' => "{$item['nama']} · {$suffix}",
                 ];
             })
@@ -161,12 +162,6 @@ class PackageManagementController extends Controller
             'Spesifikasi teknis',
             'Gambar kerja',
             'Template DKH',
-            'RAB acuan internal',
-        ];
-
-        $accessOptions = [
-            'Vendor terdaftar',
-            'Hanya admin',
         ];
 
         return view('pbj.packages.create', [
@@ -177,7 +172,6 @@ class PackageManagementController extends Controller
             'defaultStages' => $defaultStages,
             'requirementOptions' => $requirementOptions,
             'documentTypes' => $documentTypes,
-            'accessOptions' => $accessOptions,
             'ppnRate' => Package::PPN_RATE,
         ]);
     }
@@ -198,13 +192,6 @@ class PackageManagementController extends Controller
         }
 
         $isPublish = ($rawInput['action'] ?? 'draft') === 'publish';
-        $requiredDocumentTypes = [
-            'KAK / TOR',
-            'Spesifikasi teknis',
-            'Gambar kerja',
-            'Template DKH',
-            'RAB acuan internal',
-        ];
 
         $rules = [
             'nama' => ['required', 'string', 'max:255'],
@@ -224,9 +211,8 @@ class PackageManagementController extends Controller
             'kebutuhan.*.jumlah' => $isPublish ? ['required', 'string', 'max:60'] : ['nullable', 'string', 'max:60'],
             'kebutuhan.*.satuan' => $isPublish ? ['required', 'string', 'max:60'] : ['nullable', 'string', 'max:60'],
             'kebutuhan.*.spesifikasi' => $isPublish ? ['required', 'string', 'max:500'] : ['nullable', 'string', 'max:500'],
-            'dokumen' => ['required', 'array', 'min:' . count($requiredDocumentTypes)],
-            'dokumen.*.jenis' => ['required', 'string', Rule::in($requiredDocumentTypes)],
-            'dokumen.*.akses' => ['required', 'string', Rule::in(['Vendor terdaftar', 'Hanya admin'])],
+            'dokumen' => ['nullable', 'array'],
+            'dokumen.*.jenis' => ['required', 'string', 'max:255'],
             'dokumen.*.file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
             'action' => ['nullable', 'in:draft,publish'],
         ];
@@ -250,28 +236,13 @@ class PackageManagementController extends Controller
                 'kebutuhan.*.jumlah.required' => 'field ini wajib diisi',
                 'kebutuhan.*.satuan.required' => 'field ini wajib diisi',
                 'kebutuhan.*.spesifikasi.required' => 'field ini wajib diisi',
-                'dokumen.required' => 'Semua jenis dokumen paket wajib diunggah.',
-                'dokumen.min' => 'Semua jenis dokumen paket wajib diunggah.',
+                'dokumen.*.jenis.required' => 'Jenis dokumen wajib diisi.',
+                'dokumen.*.jenis.max' => 'Nama jenis dokumen maksimal 255 karakter.',
                 'dokumen.*.file.required' => 'Berkas wajib diunggah untuk setiap jenis dokumen.',
                 'dokumen.*.file.max' => 'Ukuran berkas maksimal 10 MB.',
                 'dokumen.*.file.mimes' => 'Format berkas harus PDF, JPG, atau PNG.',
-                'dokumen.*.akses.required' => 'Akses berkas wajib dipilih.',
             ]
         );
-
-        $validator->after(function ($validator) use ($request, $requiredDocumentTypes): void {
-            $submittedTypes = collect($request->input('dokumen', []))
-                ->filter(fn (array $doc, $idx): bool => $request->hasFile("dokumen.{$idx}.file"))
-                ->pluck('jenis')
-                ->map(fn ($v): string => trim((string) $v))
-                ->all();
-
-            foreach ($requiredDocumentTypes as $type) {
-                if (! in_array($type, $submittedTypes, true)) {
-                    $validator->errors()->add('dokumen', "Dokumen {$type} wajib diunggah.");
-                }
-            }
-        });
 
         $validated = $validator->validate();
 
@@ -306,9 +277,22 @@ class PackageManagementController extends Controller
             ->values()
             ->all();
 
-        $persyaratan = collect($validated['persyaratan'] ?? [])
+        $coreRequirements = collect(Package::CORE_REQUIRED_DOCUMENTS)
+            ->map(fn (string $name): string => "{$name} · Wajib");
+
+        $submittedRequirements = collect($validated['persyaratan'] ?? [])
             ->map(fn ($item): string => trim((string) $item))
-            ->filter(fn (string $item): bool => $item !== '')
+            ->filter(fn (string $item): bool => $item !== '');
+
+        $persyaratan = $coreRequirements
+            ->merge($submittedRequirements)
+            ->unique(function (string $item): string {
+                if (preg_match('/^(.+?)\s*[·•-]\s*(Wajib|Opsional)$/iu', $item, $matches)) {
+                    return mb_strtolower(trim($matches[1]));
+                }
+
+                return mb_strtolower(trim($item));
+            })
             ->values()
             ->all();
 
@@ -333,7 +317,6 @@ class PackageManagementController extends Controller
         $dokumen = [];
         foreach (($request->input('dokumen') ?? []) as $index => $docMeta) {
             $jenis = trim((string) ($docMeta['jenis'] ?? ''));
-            $akses = trim((string) ($docMeta['akses'] ?? 'Vendor terdaftar'));
             $file = $request->file("dokumen.{$index}.file");
 
             if ($jenis === '' && ! $file) {
@@ -344,7 +327,7 @@ class PackageManagementController extends Controller
 
             $dokumen[] = [
                 'jenis' => $jenis !== '' ? $jenis : 'Dokumen pendukung',
-                'akses' => $akses !== '' ? $akses : 'Vendor terdaftar',
+                'akses' => 'Vendor terdaftar',
                 'file_name' => $file?->getClientOriginalName(),
                 'file_path' => $storedPath,
                 'file_size' => $file?->getSize(),
@@ -409,9 +392,22 @@ class PackageManagementController extends Controller
             ->values()
             ->all();
 
-        $persyaratan = collect($validated['persyaratan'] ?? [])
+        $coreRequirements = collect(Package::CORE_REQUIRED_DOCUMENTS)
+            ->map(fn (string $name): string => "{$name} · Wajib");
+
+        $submittedRequirements = collect($validated['persyaratan'] ?? [])
             ->map(fn ($item): string => trim((string) $item))
-            ->filter(fn (string $item): bool => $item !== '')
+            ->filter(fn (string $item): bool => $item !== '');
+
+        $persyaratan = $coreRequirements
+            ->merge($submittedRequirements)
+            ->unique(function (string $item): string {
+                if (preg_match('/^(.+?)\s*[·•-]\s*(Wajib|Opsional)$/iu', $item, $matches)) {
+                    return mb_strtolower(trim($matches[1]));
+                }
+
+                return mb_strtolower(trim($item));
+            })
             ->values()
             ->all();
 

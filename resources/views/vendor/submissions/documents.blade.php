@@ -77,6 +77,45 @@
                     </p>
                 </div>
             </div>
+        @elseif ($canProceedToOffer)
+            <div class="vendor-alert vendor-alert-success" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                <div>
+                    <strong>Dokumen administrasi telah disetujui</strong>
+                    <p>
+                        Seluruh dokumen administrasi Anda telah diverifikasi dan disetujui oleh Admin PBJ.
+                        Anda kini dapat melanjutkan ke tahap
+                        <a href="{{ route('vendor.offers.index', ['paket' => $package?->kode]) }}" class="vendor-inline-link">Harga penawaran &rarr;</a>
+                    </p>
+                </div>
+            </div>
+        @elseif ($selectedParticipation?->status === 'tidak_lulus_administrasi')
+            <div class="vendor-alert vendor-alert-locked" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <div>
+                    <strong>Dokumen administrasi tidak disetujui</strong>
+                    <p>
+                        @php
+                            $rejectedNotes = collect($checklistRows)
+                                ->filter(fn (array $r): bool => ($r['uploaded']?->status ?? null) === \App\Models\ParticipationDocument::STATUS_TIDAK_VALID)
+                                ->map(fn (array $r): string => $r['name'] . ($r['uploaded']->review_note ? " ({$r['uploaded']->review_note})" : ''))
+                                ->values();
+                        @endphp
+                        @if ($rejectedNotes->isNotEmpty())
+                            Catatan Admin PBJ: {{ $rejectedNotes->implode('; ') }}.
+                        @else
+                            Terdapat dokumen wajib yang tidak memenuhi persyaratan hasil verifikasi Admin PBJ.
+                        @endif
+                    </p>
+                </div>
+            </div>
         @elseif ($isSubmitted)
             <div class="vendor-alert vendor-alert-success" role="status">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -207,6 +246,15 @@
                                                     &middot; {{ $uploaded->uploaded_at->translatedFormat('j M Y, H:i') }} WIB
                                                 @endif
                                             </small>
+                                            @if ($uploaded->published_at)
+                                                @if ($uploaded->status === \App\Models\ParticipationDocument::STATUS_VALID)
+                                                    <small style="color: #166534; font-weight: 600;">Hasil pemeriksaan: Sesuai</small>
+                                                @elseif ($uploaded->status === \App\Models\ParticipationDocument::STATUS_TIDAK_VALID)
+                                                    <small style="color: #991b1b; font-weight: 600;">
+                                                        Hasil pemeriksaan: Tidak sesuai{{ $uploaded->review_note ? " — {$uploaded->review_note}" : '' }}
+                                                    </small>
+                                                @endif
+                                            @endif
                                         @else
                                             <span class="is-muted">Belum ada berkas terlampir</span>
                                             @if ($profileMatch)
@@ -220,49 +268,44 @@
 
                                 <td data-label="Status">
                                     @if ($uploaded)
-                                        <span @class([
-                                            'legal-status-pill',
-                                            'is-saved' => in_array($uploaded->status, ['terkirim', 'valid'], true),
-                                            'is-ready' => $uploaded->status === 'diunggah',
-                                            'is-warning' => $uploaded->status === 'tidak_valid',
-                                        ])>
-                                            {{ $uploaded->status_label }}
-                                        </span>
+                                        <span class="legal-status-pill is-saved">Sudah Diunggah</span>
                                     @else
-                                        <span class="legal-status-pill is-missing">Belum diunggah</span>
+                                        <span class="legal-status-pill is-missing">Belum Diunggah</span>
                                     @endif
                                 </td>
 
                                 <td data-label="Tindakan">
                                     <div class="legal-row-actions">
                                         @if ($uploaded)
-                                            <a
-                                                href="{{ route('vendor.admin-docs.download', $uploaded) }}"
-                                                class="legal-action-link"
+                                            @php
+                                                $mimeLower = strtolower((string) ($uploaded->mime_type ?? $uploaded->legalDocument?->mime_type ?? ''));
+                                                $extLower = strtolower(pathinfo((string) ($uploaded->file_name ?? ''), PATHINFO_EXTENSION));
+                                                $hasRealDoc = $uploaded->hasRealFile() || ($uploaded->legalDocument?->hasRealFile() ?? false);
+                                                $previewKind = 'sheet';
+                                                if ($hasRealDoc && (str_starts_with($mimeLower, 'image/') || in_array($extLower, ['jpg', 'jpeg', 'png'], true))) {
+                                                    $previewKind = 'image';
+                                                } elseif ($hasRealDoc && ($mimeLower === 'application/pdf' || $extLower === 'pdf')) {
+                                                    $previewKind = 'pdf';
+                                                }
+                                            @endphp
+                                            <button
+                                                type="button"
+                                                class="legal-action-btn"
+                                                data-preview-admin-doc
+                                                data-preview-kind="{{ $previewKind }}"
+                                                data-preview-title="{{ $row['name'] }}"
+                                                data-preview-file-name="{{ $uploaded->file_name ?: 'Berkas terlampir' }}"
+                                                data-preview-file-size="{{ $uploaded->file_size ? $uploaded->formatted_size : '' }}"
+                                                data-preview-updated="{{ $uploaded->uploaded_at ? $uploaded->uploaded_at->translatedFormat('j M Y, H:i').' WIB' : '-' }}"
+                                                data-preview-file-url="{{ $hasRealDoc ? route('vendor.admin-docs.download', ['document' => $uploaded, 'preview' => 1]) : '' }}"
+                                                data-preview-download-url="{{ route('vendor.admin-docs.download', $uploaded) }}"
                                             >
-                                                Unduh
-                                            </a>
+                                                Pratinjau
+                                            </button>
                                         @endif
 
                                         @if (! $isLocked)
                                             @if ($uploaded)
-                                                <span class="legal-action-sep" aria-hidden="true">&middot;</span>
-                                            @endif
-
-                                            @if ($profileMatch && (! $uploaded || $uploaded->vendor_legal_document_id !== $profileMatch->id))
-                                                <form
-                                                    method="POST"
-                                                    action="{{ route('vendor.admin-docs.upload', $selectedParticipation) }}"
-                                                    class="inline-action-form"
-                                                >
-                                                    @csrf
-                                                    <input type="hidden" name="document_name" value="{{ $row['name'] }}">
-                                                    <input type="hidden" name="source_type" value="profile">
-                                                    <input type="hidden" name="vendor_legal_document_id" value="{{ $profileMatch->id }}">
-                                                    <button type="submit" class="legal-action-btn">
-                                                        Pakai profil
-                                                    </button>
-                                                </form>
                                                 <span class="legal-action-sep" aria-hidden="true">&middot;</span>
                                             @endif
 
@@ -272,7 +315,7 @@
                                                 data-modal-open="upload-admin-doc-modal"
                                                 data-doc-name="{{ $row['name'] }}"
                                             >
-                                                {{ $uploaded ? 'Ganti' : 'Unggah' }}
+                                                {{ $uploaded ? 'Edit' : 'Upload' }}
                                             </button>
                                         @elseif (! $uploaded)
                                             <span class="is-muted-text">Terkunci</span>
@@ -315,6 +358,29 @@
                 </form>
             </div>
         </section>
+
+        {{-- Modal Pratinjau Berkas Administrasi Paket --}}
+        <div
+            id="preview-admin-doc-modal"
+            class="admin-modal"
+            data-modal
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="preview-admin-doc-title"
+        >
+            <div class="admin-modal-dialog legal-preview-modal-dialog">
+                <div class="admin-modal-head legal-preview-modal-head">
+                    <div class="legal-preview-modal-heading">
+                        <h3 id="preview-admin-doc-title">Pratinjau dokumen</h3>
+                        <p id="preview-admin-doc-meta" class="legal-preview-modal-meta"></p>
+                    </div>
+                    <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup pratinjau">&times;</button>
+                </div>
+                <div class="admin-modal-body legal-preview-modal-body">
+                    <div id="preview-admin-doc-stage" class="legal-preview-modal-stage"></div>
+                </div>
+            </div>
+        </div>
 
         {{-- Modal Unggah Berkas Administrasi Paket --}}
         @if (! $isLocked)
@@ -436,6 +502,89 @@
             if (modal) {
                 modal.querySelectorAll('[data-modal-close]').forEach((btn) => {
                     btn.addEventListener('click', resetModalFile);
+                });
+            }
+
+            // Modal Pratinjau Dokumen Administrasi
+            const previewModal = document.getElementById('preview-admin-doc-modal');
+            if (previewModal) {
+                const titleEl = document.getElementById('preview-admin-doc-title');
+                const metaEl = document.getElementById('preview-admin-doc-meta');
+                const stageEl = document.getElementById('preview-admin-doc-stage');
+
+                const clearStage = () => {
+                    if (stageEl) stageEl.innerHTML = '';
+                };
+
+                const closePreview = () => {
+                    previewModal.classList.remove('is-open');
+                    document.body.classList.remove('modal-open');
+                    clearStage();
+                };
+
+                document.querySelectorAll('[data-preview-admin-doc]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const kind = btn.dataset.previewKind || 'sheet';
+                        const title = btn.dataset.previewTitle || 'Pratinjau dokumen';
+                        const fileName = btn.dataset.previewFileName || title;
+                        const fileSize = btn.dataset.previewFileSize || '';
+                        const updated = btn.dataset.previewUpdated || '-';
+                        const fileUrl = btn.dataset.previewFileUrl || '';
+                        const downloadUrl = btn.dataset.previewDownloadUrl || '#';
+
+                        if (titleEl) titleEl.textContent = title;
+                        if (metaEl) {
+                            const parts = [fileName];
+                            if (fileSize) parts.push(fileSize);
+                            if (updated && updated !== '-') parts.push(updated);
+                            metaEl.textContent = parts.join(' · ');
+                        }
+
+                        clearStage();
+                        if (stageEl) {
+                            if (kind === 'image' && fileUrl) {
+                                const wrap = document.createElement('div');
+                                wrap.className = 'legal-preview-modal-media';
+                                const img = document.createElement('img');
+                                img.className = 'legal-preview-modal-img';
+                                img.alt = `Pratinjau ${title}`;
+                                img.src = fileUrl;
+                                wrap.appendChild(img);
+                                stageEl.appendChild(wrap);
+                            } else if (kind === 'pdf' && fileUrl) {
+                                const iframe = document.createElement('iframe');
+                                iframe.className = 'legal-preview-modal-iframe';
+                                iframe.title = `Pratinjau ${title}`;
+                                iframe.src = fileUrl;
+                                stageEl.appendChild(iframe);
+                            } else {
+                                const sheet = document.createElement('div');
+                                sheet.className = 'legal-preview-sheet';
+                                const p = document.createElement('p');
+                                p.textContent = `Pratinjau langsung tidak tersedia untuk berkas "${fileName}".`;
+                                const a = document.createElement('a');
+                                a.href = downloadUrl;
+                                a.className = 'btn btn-outline';
+                                a.textContent = 'Unduh berkas';
+                                sheet.appendChild(p);
+                                sheet.appendChild(a);
+                                stageEl.appendChild(sheet);
+                            }
+                        }
+
+                        previewModal.classList.add('is-open');
+                        document.body.classList.add('modal-open');
+                    });
+                });
+
+                previewModal.querySelectorAll('[data-modal-close]').forEach((btn) => {
+                    btn.addEventListener('click', closePreview);
+                });
+                previewModal.addEventListener('click', (e) => {
+                    if (e.target === previewModal) closePreview();
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && previewModal.classList.contains('is-open')) closePreview();
                 });
             }
 

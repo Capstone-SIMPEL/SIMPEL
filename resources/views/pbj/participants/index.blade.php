@@ -674,8 +674,8 @@
 
                                         </a>
 
-                    <a href="{{ route('pbj.participants.offer', [
-                        'participation' => $selectedParticipant->id
+                    <a href="{{ route('pbj.price-evaluation.index', [
+                        'package' => $selectedPackage?->kode
                     ]) }}"
                     class="pr-outline-button">
 

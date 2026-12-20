@@ -3,489 +3,305 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Package;
 use App\Models\Participation;
+use App\Models\ParticipationDocument;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VendorResultController extends Controller
 {
-    public function index(Request $request): View|JsonResponse
+    public function index(Request $request): View
     {
         $vendor = $request->user()->vendor;
-
-        abort_unless($vendor, 403);
-
-        // ==========================================
-        // FILTER RIWAYAT PENGADAAN
-        // ==========================================
-
-        $request->validate([
-            'date' => 'nullable|date_format:Y-m-d',
-        ]);
+        abort_unless($vendor !== null, 403);
 
         $search = trim($request->string('q')->toString());
-        $date = $request->input('date');
-        $result = $request->string('result')->toString();
+        $year = trim($request->string('tahun')->toString());
+        $resultFilter = trim($request->string('result')->toString());
 
-        // ==========================================
-        // DATA KEIKUTSERTAAN VENDOR
-        // ==========================================
-
-        $query = Participation::query()
-            ->with('package')
-            ->where('vendor_id', $vendor->id)
-            ->whereHas('package');
-
-        // Pencarian berdasarkan nama atau kode paket
-
-        if ($search !== '') {
-            $query->whereHas('package', function ($q) use ($search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('nama', 'like', "%{$search}%")
-                        ->orWhere('kode', 'like', "%{$search}%");
-                });
-            });
-        }
-
-        // Filter berdasarkan tanggal pengadaan
-
-        if ($date) {
-            $query->whereDate('registered_at', $date);
-        }
-
-        // ==========================================
-        // FILTER HASIL PENGADAAN
-        // ==========================================
-
-        $resultOptions = Participation::STATUS_LABELS;
-
-        if (array_key_exists($result, $resultOptions)) {
-            $query->where('status', $result);
-        }
-
-        // ==========================================
-        // RIWAYAT KEIKUTSERTAAN DAN PEMERIKSAAN
-        // ==========================================
-
-        $participations = $query
+        $baseQuery = Participation::query()
             ->with([
-                'administrationResults' => function ($q) {
+                'package.awardedVendor',
+                'offer',
+                'negotiations',
+                'documents.reviewer',
+                'administrationResults' => function ($q): void {
                     $q->with(['documentType', 'reviewer'])
                         ->whereNotNull('published_at')
                         ->where('published_at', '<=', now())
                         ->orderBy('reviewed_at');
                 },
             ])
-            ->latest('registered_at')
-            ->orderByDesc('id')
-            ->paginate(5)
-            ->withQueryString();
+            ->where('vendor_id', $vendor->id)
+            ->whereHas('package');
 
-        // ==========================================
-        // DETAIL PENGADAAN YANG DIPILIH
-        // ==========================================
+        $allForYears = (clone $baseQuery)->get();
+        $availableYears = $allForYears
+            ->map(fn (Participation $p): ?int => $p->registered_at?->year ?? $p->created_at?->year)
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
 
-        $selectedId = $request
-            ->string('participation')
-            ->toString();
+        if ($availableYears->isEmpty()) {
+            $availableYears = collect([now('Asia/Jakarta')->year]);
+        }
 
-        $selectedParticipation = $selectedId !== ''
-            ? Participation::query()
-                ->with('package')
-                ->where('vendor_id', $vendor->id)
-                ->whereHas('package')
-                ->findOrFail($selectedId)
-            : null;
-
-        // ==========================================
-        // HASIL PEMERIKSAAN ADMINISTRASI
-        // ==========================================
-
-        $administrationResults = collect();
-
-        if ($selectedParticipation) {
-            $administrationResults = $selectedParticipation
-                ->administrationResults()
-                ->with(['documentType', 'reviewer'])
-                ->whereNotNull('published_at')
-                ->where('published_at', '<=', now())
-                ->orderBy('reviewed_at')
-                ->get();
-
-            $administrationResults->each(function ($item) {
-                $item->nama_dokumen =
-                    $item->documentType?->nama ?? '-';
+        if ($search !== '') {
+            $baseQuery->whereHas('package', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('nama', 'like', "%{$search}%")
+                        ->orWhere('kode', 'like', "%{$search}%");
+                });
             });
         }
 
-        // ==========================================
-        // RINGKASAN HASIL PEMERIKSAAN
-        // ==========================================
+        if ($year !== '' && $year !== 'all' && is_numeric($year)) {
+            $baseQuery->whereYear('registered_at', (int) $year);
+        }
 
-        $summary = [
-            'total' => $administrationResults->count(),
-
-            'sesuai' => $administrationResults
-                ->where('hasil', 'sesuai')
-                ->count(),
-
-            'tidak_sesuai' => $administrationResults
-                ->where('hasil', 'tidak_sesuai')
-                ->count(),
-
-            'belum_diperiksa' => $administrationResults
-                ->where('hasil', 'belum_diperiksa')
-                ->count(),
-        ];
-
-        // ==========================================
-        // DATA MODAL DETAIL PEMERIKSAAN
-        // ==========================================
-
-        $modalData = $participations->getCollection()
-            ->mapWithKeys(function ($participation) {
-
-                $results = $participation->administrationResults;
-
-                return [
-                    $participation->id => [
-
-                        'id' => $participation->id,
-
-                        'nama_paket' =>
-                            $participation->package?->nama ?? '-',
-
-                        'kode_paket' =>
-                            $participation->package?->kode ?? '-',
-
-                        'status' =>
-                            $participation->status_label,
-
-                        'status_administrasi' =>
-                            $participation->administration_status,
-
-                        'tanggal' =>
-                            $participation->registered_at
-                                ?->copy()
-                                ->timezone('Asia/Jakarta')
-                                ->locale('id')
-                                ->translatedFormat('d F Y') ?? '-',
-
-                        'persyaratan_paket' => array_values((array) ($participation->package?->persyaratan ?? [])),
-
-                        'belum_dipublikasikan' => $results->isEmpty(),
-
-                        'total_dokumen' =>
-                            $results->count(),
-
-                        'sesuai' =>
-                            $results->where('hasil', 'sesuai')->count(),
-
-                        'tidak_sesuai' =>
-                            $results->where('hasil', 'tidak_sesuai')->count(),
-
-                        'belum_diperiksa' =>
-                            $results->where('hasil', 'belum_diperiksa')->count(),
-
-                        'documents' => $results->map(function ($item) {
-
-                            return [
-
-                                'nama_dokumen' =>
-                                    $item->documentType?->nama ?? '-',
-
-                                'hasil' =>
-                                    $item->hasil,
-
-                                'hasil_label' =>
-                                    $item->hasil_label,
-
-                                'catatan' =>
-                                    $item->catatan ?? '-',
-
-                                'pemeriksa' =>
-                                    $item->reviewer?->name ?? '-',
-
-                                'tanggal_pemeriksaan' =>
-                                    $item->reviewed_at
-                                        ?->copy()
-                                        ->timezone('Asia/Jakarta')
-                                        ->locale('id')
-                                        ->translatedFormat('d F Y') ?? '-',
-
-                            ];
-
-                        })->values(),
-
-                    ],
-                ];
-
-            });
-
-        // ==========================================
-        // RINGKASAN PENGADAAN TERBARU
-        // ==========================================
-
-        $overviewParticipations = Participation::query()
-            ->with('package')
-            ->where('vendor_id', $vendor->id)
-            ->whereHas('package')
-            ->whereNotNull('registered_at')
+        $rows = $baseQuery
             ->latest('registered_at')
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->get();
+            ->get()
+            ->map(fn (Participation $p): array => $this->buildRow($p));
 
-        $latestParticipation = $overviewParticipations->first();
-        $latestPackage = $latestParticipation?->package;
-        $latestStatus = $latestParticipation?->status;
-
-        $overviewSlides = $overviewParticipations->map(
-            fn (Participation $participation) => $this->overviewSlide($participation)
-        )->values();
-
-        // ==========================================
-        // TAHAPAN PENGADAAN
-        // ==========================================
-
-        $procurementSteps = [
-            'Administrasi',
-            'Penawaran harga',
-            'Negosiasi',
-            'Penetapan',
-            'Hasil',
-        ];
-
-        $latestOverview = $this->overviewSlide($latestParticipation);
-        $currentStep = $latestOverview['currentStep'];
-        $noticeType = $latestOverview['noticeType'];
-        $noticeTitle = $latestOverview['noticeTitle'];
-        $noticeDescription = $latestOverview['noticeDescription'];
-        $finalResult = $latestOverview['finalResult'];
-
-        // Endpoint pembaruan melalui URL halaman yang sama (?format=json).
-        // Filter dan pagination tetap mengikuti URL yang sedang dibuka.
-        if ($request->query('format') === 'json') {
-            return response()->json([
-                'overviewSlides' => $overviewSlides,
-                'procurementSteps' => $procurementSteps,
-                'modalData' => (object) $modalData->all(),
-                'pagination' => [
-                    'current_page' => $participations->currentPage(),
-                    'last_page' => $participations->lastPage(),
-                    'total' => $participations->total(),
-                ],
-            ])->header('Cache-Control', 'private, no-store');
+        if ($resultFilter !== '') {
+            $rows = $rows
+                ->filter(fn (array $row): bool => $row['result_key'] === $resultFilter)
+                ->values();
         }
 
-        // ==========================================
-        // MENGIRIM DATA KE HALAMAN VENDOR
-        // ==========================================
+        $requestedId = trim($request->string('participation')->toString());
+        $selectedRow = $requestedId !== ''
+            ? ($rows->first(fn (array $r): bool => $r['participation']->id === $requestedId) ?? $rows->first())
+            : $rows->first();
 
-        return view('Vendor.results', [
+        $resultOptions = [
+            'terpilih' => 'Terpilih',
+            'tidak_terpilih' => 'Tidak terpilih',
+            'tidak_lulus' => 'Administrasi tidak lulus',
+            'dibatalkan' => 'Dibatalkan',
+            'berjalan' => 'Dalam proses',
+        ];
 
-            // Data utama vendor
-
+        return view('vendor.results', [
             'vendor' => $vendor,
-
-            'participations' => $participations,
-
-            'selectedParticipation' => $selectedParticipation,
-
-            // Data pemeriksaan administrasi
-
-            'administrationResults' => $administrationResults,
-
-            'summary' => $summary,
-
-            'modalData' => $modalData,
-
-            // Data ringkasan pengadaan terbaru
-
-            'overviewSlides' => $overviewSlides,
-
-            'latestParticipation' => $latestParticipation,
-
-            'latestPackage' => $latestPackage,
-
-            'procurementSteps' => $procurementSteps,
-
-            'currentStep' => $currentStep,
-
-            'noticeType' => $noticeType,
-
-            'noticeTitle' => $noticeTitle,
-
-            'noticeDescription' => $noticeDescription,
-
-            // Data hasil penetapan
-
-            'finalResult' => $finalResult,
-
-            // Data filter pencarian
-
+            'rows' => $rows,
+            'selectedRow' => $selectedRow,
+            'availableYears' => $availableYears,
             'resultOptions' => $resultOptions,
-
             'filters' => [
                 'q' => $search,
-                'date' => $date,
-                'result' => $result,
+                'tahun' => $year,
+                'result' => $resultFilter,
             ],
-
         ]);
     }
-    /**
-     * Ringkasan per paket. Tidak mengubah status atau membuat hasil dummy.
-     */
-    private function overviewSlide(?Participation $participation): array
+
+    public function downloadAnnouncement(Request $request, Participation $participation): StreamedResponse
     {
-        $latestStatus = $participation?->status;
-        $package = $participation?->package;
+        $vendor = $request->user()->vendor;
+        $participation->load(['package', 'offer', 'negotiations']);
 
-        $currentStep = match ($latestStatus) {
+        abort_unless($vendor !== null && $participation->vendor_id === $vendor->id, 403);
 
-            'penawaran' => 1,
+        $package = $participation->package;
+        abort_unless($package !== null, 404);
 
-            'negosiasi' => 2,
+        $row = $this->buildRow($participation);
 
-            'selesai', 'dibatalkan', 'terdaftar', null => -1,
+        $lines = [
+            'SIMPEL — FAKULTAS PSIKOLOGI UNIVERSITAS INDONESIA',
+            'PENGUMUMAN HASIL KEIKUTSERTAAN PENGADAAN',
+            str_repeat('=', 56),
+            "Perusahaan      : {$vendor->nama_perusahaan}",
+            "Kode Paket      : {$package->kode}",
+            "Nama Paket      : {$package->nama}",
+            "Status Paket    : {$row['package_status_label']}",
+            "Hasil Perusahaan: {$row['result_label']}",
+            'Tanggal Daftar  : '.($participation->registered_at?->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y') ?? '-'),
+        ];
 
-            default => 0,
+        if ($row['is_published'] && $package->result_published_at) {
+            $lines[] = 'Dipublikasikan  : '.$package->result_published_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i').' WIB';
+        }
 
+        if ($row['final_total'] !== null) {
+            $lines[] = str_repeat('-', 56);
+            $lines[] = 'Harga Akhir Sebelum PPN : Rp'.number_format($row['final_subtotal'], 0, ',', '.');
+            $lines[] = "PPN ({$row['ppn_rate']}%)               : Rp".number_format($row['final_ppn'], 0, ',', '.');
+            $lines[] = 'Harga Akhir Setelah PPN : Rp'.number_format($row['final_total'], 0, ',', '.');
+        }
+
+        if ($row['is_winner'] && $package->awarded_reason) {
+            $lines[] = str_repeat('-', 56);
+            $lines[] = "Alasan Penetapan: {$package->awarded_reason}";
+        } elseif ($row['is_published'] && $package->result_summary) {
+            $lines[] = str_repeat('-', 56);
+            $lines[] = "Ringkasan       : {$package->result_summary}";
+        }
+
+        $content = implode("\n", $lines)."\n";
+        $filename = Str::slug("pengumuman-{$package->kode}-{$vendor->nama_perusahaan}").'.txt';
+
+        return response()->streamDownload(static function () use ($content): void {
+            echo $content;
+        }, $filename, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Susun data tampilan satu keikutsertaan (hanya data privat milik vendor sendiri).
+     *
+     * @return array<string, mixed>
+     */
+    private function buildRow(Participation $participation): array
+    {
+        /** @var Package $package */
+        $package = $participation->package;
+        $isPublished = $package->result_published_at !== null;
+        $isAwarded = $package->awarded_at !== null && $package->awarded_participation_id !== null;
+        $isWinner = $isPublished && $isAwarded && $package->awarded_participation_id === $participation->id;
+        $isNotSelected = $isPublished && $isAwarded && $package->awarded_participation_id !== $participation->id && $participation->status !== 'tidak_lulus_administrasi' && $participation->status !== 'dibatalkan';
+        $isAdminFailed = $participation->status === 'tidak_lulus_administrasi';
+        $isCancelled = $participation->status === 'dibatalkan';
+
+        $resultKey = match (true) {
+            $isWinner => 'terpilih',
+            $isNotSelected => 'tidak_terpilih',
+            $isAdminFailed => 'tidak_lulus',
+            $isCancelled => 'dibatalkan',
+            default => 'berjalan',
         };
 
-        // ==========================================
-        // WARNA INFORMASI STATUS PENGADAAN
-        // ==========================================
+        $resultLabel = match (true) {
+            $isWinner => 'Terpilih',
+            $isNotSelected => 'Tidak terpilih',
+            $isAdminFailed => 'Administrasi tidak lulus',
+            $isCancelled => 'Proses dihentikan',
+            default => $participation->status_label,
+        };
 
-        $noticeType = match ($latestStatus) {
-
-            'lulus_administrasi', 'penawaran', 'negosiasi' => 'success',
-
-            'tidak_lulus_administrasi',
-            'dibatalkan' => 'danger',
-
-            'dokumen_belum_lengkap' => 'warning',
-
+        $resultBadge = match (true) {
+            $isWinner => 'ok',
+            $isNotSelected => 'muted',
+            $isAdminFailed => 'plain',
+            $isCancelled => 'plain',
             default => 'info',
-
         };
 
-        // ==========================================
-        // JUDUL INFORMASI STATUS PENGADAAN
-        // ==========================================
-
-        $noticeTitle = match ($latestStatus) {
-
-            'terdaftar' =>
-                'Perusahaan Anda telah terdaftar',
-
-            'lulus_administrasi' =>
-                'Perusahaan Anda lulus administrasi',
-
-            'tidak_lulus_administrasi' =>
-                'Perusahaan Anda tidak lulus administrasi',
-
-            'dokumen_belum_lengkap' =>
-                'Dokumen administrasi belum lengkap',
-
-            'sedang_diperiksa' =>
-                'Dokumen sedang dalam pemeriksaan',
-
-            'penawaran' =>
-                'Tahap penawaran harga',
-
-            'negosiasi' =>
-                'Tahap negosiasi',
-
-            'selesai' =>
-                'Keikutsertaan telah selesai',
-
-            'dibatalkan' =>
-                'Keikutsertaan dibatalkan',
-
-            default =>
-                'Informasi pengadaan belum tersedia',
-
+        $packageStatusLabel = match (true) {
+            $isCancelled => 'Dibatalkan',
+            $isAdminFailed => 'Gagal',
+            $package->is_selesai || $isPublished => 'Selesai',
+            default => $package->tahap_label,
         };
 
-        // ==========================================
-        // DESKRIPSI INFORMASI STATUS PENGADAAN
-        // ==========================================
-
-        $noticeDescription = match ($latestStatus) {
-
-            'terdaftar' =>
-                'Perusahaan Anda telah mengikuti paket pengadaan. Pastikan seluruh persyaratan administrasi telah dipenuhi.',
-
-            'lulus_administrasi' =>
-                'Perusahaan Anda telah memenuhi persyaratan administrasi. Pantau informasi pengadaan untuk mengetahui tahapan berikutnya.',
-
-            'tidak_lulus_administrasi' =>
-                'Silakan lihat rincian hasil dan catatan pemeriksaan melalui tombol Lihat detail pada tabel riwayat.',
-
-            'dokumen_belum_lengkap' =>
-                'Pastikan dokumen administrasi telah dilengkapi sesuai persyaratan paket pengadaan.',
-
-            'sedang_diperiksa' =>
-                'Dokumen perusahaan sedang diperiksa. Hasil pemeriksaan akan tersedia setelah dipublikasikan oleh Admin PBJ.',
-
-            'penawaran' =>
-                'Perusahaan Anda berada pada tahap penawaran harga. Perhatikan ketentuan dan jadwal pengadaan.',
-
-            'negosiasi' =>
-                'Perusahaan Anda sedang berada pada tahap negosiasi pengadaan.',
-
-            'selesai' =>
-                'Proses keikutsertaan telah selesai. Hasil akhir hanya ditampilkan apabila sudah tersedia dan dipublikasikan.',
-
-            'dibatalkan' =>
-                'Keikutsertaan pada paket pengadaan ini telah dibatalkan.',
-
-            default =>
-                'Pantau perkembangan dan informasi pengadaan secara berkala.',
-
+        $packageStatusBadge = match (true) {
+            $isCancelled => 'warn',
+            $isAdminFailed => 'bad',
+            $package->is_selesai || $isPublished => 'ok',
+            default => 'info',
         };
 
-        // ==========================================
-        // HASIL PENETAPAN
-        // ==========================================
+        // Harga akhir milik vendor sendiri (negosiasi terakhir jika ada, selain itu penawaran awal)
+        $latestNeg = $participation->negotiations->sortByDesc('round')->first();
+        $offer = $participation->offer;
+        $ppnRate = (int) ($package->ppn_persen ?? Package::PPN_RATE);
 
-        $finalResult = null;
+        $finalSubtotal = null;
+        $finalPpn = null;
+        $finalTotal = null;
 
-        // Status selesai tidak membuktikan penetapan atau publikasi hasil.
-        // Harga dan hasil tahap lanjutan belum memiliki sumber data terverifikasi.
-        $summaryTitle = match ($latestStatus) {
-            'penawaran' => 'Ringkasan penawaran harga',
-            'negosiasi' => 'Ringkasan negosiasi',
-            'selesai' => 'Ringkasan keikutsertaan',
-            default => 'Ringkasan administrasi',
+        if ($latestNeg) {
+            $finalSubtotal = (int) $latestNeg->harga_negosiasi_sebelum_ppn;
+            $finalPpn = (int) $latestNeg->ppn_nominal;
+            $finalTotal = (int) $latestNeg->total_setelah_ppn;
+            $ppnRate = (int) $latestNeg->ppn_persen;
+        } elseif ($offer && $offer->isSubmitted()) {
+            $finalSubtotal = (int) $offer->subtotal;
+            $finalPpn = (int) $offer->ppn_nominal;
+            $finalTotal = (int) $offer->total_penawaran;
+            $ppnRate = (int) $offer->ppn_persen;
+        }
+
+        // Dokumen administrasi (utamakan participation_documents, fallback administrationResults)
+        $docResults = $participation->documents
+            ->filter(fn (ParticipationDocument $d): bool => $d->published_at !== null || in_array($d->status, [ParticipationDocument::STATUS_VALID, ParticipationDocument::STATUS_TIDAK_VALID], true))
+            ->map(function (ParticipationDocument $d): array {
+                $isOk = $d->status === ParticipationDocument::STATUS_VALID;
+
+                return [
+                    'nama' => $d->document_name,
+                    'hasil' => $isOk ? 'sesuai' : 'tidak_sesuai',
+                    'hasil_label' => $isOk ? 'Sesuai' : 'Tidak sesuai',
+                    'catatan' => $d->review_note ?: ($isOk ? 'Dokumen sesuai persyaratan' : 'Tidak memenuhi persyaratan'),
+                    'reviewer' => $d->reviewer?->name,
+                    'published_at' => $d->published_at,
+                ];
+            })
+            ->values();
+
+        if ($docResults->isEmpty() && $participation->administrationResults->isNotEmpty()) {
+            $docResults = $participation->administrationResults
+                ->map(fn ($r): array => [
+                    'nama' => $r->documentType?->nama ?? '-',
+                    'hasil' => $r->hasil,
+                    'hasil_label' => $r->hasil === 'sesuai' ? 'Sesuai' : ($r->hasil === 'tidak_sesuai' ? 'Tidak sesuai' : 'Belum diperiksa'),
+                    'catatan' => $r->catatan ?: '—',
+                    'reviewer' => $r->reviewer?->name,
+                    'published_at' => $r->published_at,
+                ])
+                ->values();
+        }
+
+        $hasMismatch = $docResults->contains(fn (array $d): bool => $d['hasil'] === 'tidak_sesuai');
+        $lastDocPublishedAt = $docResults->pluck('published_at')->filter()->sortByDesc(fn ($dt) => $dt->timestamp)->first();
+        $lastReviewer = $docResults->pluck('reviewer')->filter()->first() ?? 'Admin PBJ';
+
+        // Stepper progress (0=Administrasi, 1=Penawaran, 2=Negosiasi, 3=Penetapan, 4=Hasil)
+        $activeStep = match (true) {
+            $isPublished => 4,
+            $isAwarded => 3,
+            $participation->status === 'negosiasi' => 2,
+            $participation->status === 'penawaran', $participation->status === 'lulus_administrasi' => 1,
+            default => 0,
         };
+
+        $displayDate = $package->result_published_at
+            ?? $package->awarded_at
+            ?? $participation->registered_at
+            ?? $participation->created_at;
 
         return [
-            'id' => $participation?->id,
-            'nama_paket' => $package?->nama ?? '-',
-            'kode_paket' => $package?->kode ?? '-',
-            'status_paket' => $package?->status_judul ?? '-',
-            'tahap_paket' => $package?->tahap_label ?? '-',
-            'status' => $latestStatus,
-            'status_label' => $participation?->status_label ?? '-',
-            'status_administrasi' => $participation?->administration_status ?? '-',
-            'tanggal' => $participation?->registered_at?->copy()
-                ->timezone('Asia/Jakarta')->locale('id')
-                ->translatedFormat('d F Y') ?? '-',
-            'tanggal_publikasi' => $package?->published_at?->copy()
-                ->timezone('Asia/Jakarta')->locale('id')
-                ->translatedFormat('d F Y') ?? '-',
-            'currentStep' => $currentStep,
-            'noticeType' => $noticeType,
-            'noticeTitle' => $noticeTitle,
-            'noticeDescription' => $noticeDescription,
-            'summaryTitle' => $summaryTitle,
-            'harga_penawaran' => null,
-            'harga_negosiasi' => null,
-            'finalResult' => $finalResult,
+            'participation' => $participation,
+            'package' => $package,
+            'package_status_label' => $packageStatusLabel,
+            'package_status_badge' => $packageStatusBadge,
+            'result_key' => $resultKey,
+            'result_label' => $resultLabel,
+            'result_badge' => $resultBadge,
+            'is_winner' => $isWinner,
+            'is_not_selected' => $isNotSelected,
+            'is_admin_failed' => $isAdminFailed,
+            'is_cancelled' => $isCancelled,
+            'is_published' => $isPublished,
+            'is_awarded' => $isAwarded,
+            'display_date' => $displayDate,
+            'ppn_rate' => $ppnRate,
+            'final_subtotal' => $finalSubtotal,
+            'final_ppn' => $finalPpn,
+            'final_total' => $finalTotal,
+            'doc_results' => $docResults,
+            'has_mismatch' => $hasMismatch,
+            'last_doc_published_at' => $lastDocPublishedAt,
+            'last_reviewer' => $lastReviewer,
+            'active_step' => $activeStep,
         ];
     }
 }

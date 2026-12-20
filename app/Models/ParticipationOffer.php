@@ -18,6 +18,18 @@ class ParticipationOffer extends Model
 
     public const STATUS_TERKIRIM = 'terkirim';
 
+    public const EVAL_PERLU_TINJAUAN = 'perlu_tinjauan';
+
+    public const EVAL_LULUS_HARGA = 'lulus_harga';
+
+    public const EVAL_GUGUR_HPS = 'gugur_hps';
+
+    public const EVAL_LABELS = [
+        self::EVAL_PERLU_TINJAUAN => 'Perlu tinjauan',
+        self::EVAL_LULUS_HARGA => 'Lulus harga',
+        self::EVAL_GUGUR_HPS => 'Gugur · Melebihi HPS',
+    ];
+
     public const STATUS_LABELS = [
         self::STATUS_DRAF => 'Draf tersimpan',
         self::STATUS_TERKIRIM => 'Terkirim',
@@ -39,6 +51,9 @@ class ParticipationOffer extends Model
         'mime_type',
         'file_size',
         'status',
+        'evaluation_status',
+        'evaluated_by',
+        'evaluated_at',
         'submitted_at',
     ];
 
@@ -54,6 +69,7 @@ class ParticipationOffer extends Model
             'ppn_nominal' => 'integer',
             'total_penawaran' => 'integer',
             'file_size' => 'integer',
+            'evaluated_at' => 'datetime',
             'submitted_at' => 'datetime',
         ];
     }
@@ -64,6 +80,14 @@ class ParticipationOffer extends Model
     public function participation(): BelongsTo
     {
         return $this->belongsTo(Participation::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function evaluator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'evaluated_by');
     }
 
     public function getStatusLabelAttribute(): string

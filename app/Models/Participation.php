@@ -44,6 +44,10 @@ class Participation extends Model
         'invited_at',
         'document_submitted_at',
         'offer_submitted_at',
+        'negotiation_closed_at',
+        'negotiation_closing_note',
+        'additional_eval_status',
+        'additional_eval_note',
     ];
 
     /**
@@ -57,6 +61,7 @@ class Participation extends Model
             'invited_at' => 'datetime',
             'document_submitted_at' => 'datetime',
             'offer_submitted_at' => 'datetime',
+            'negotiation_closed_at' => 'datetime',
         ];
     }
 
@@ -94,6 +99,14 @@ class Participation extends Model
     public function offer(): HasOne
     {
         return $this->hasOne(ParticipationOffer::class);
+    }
+
+    /**
+     * @return HasMany<PriceNegotiation, $this>
+     */
+    public function negotiations(): HasMany
+    {
+        return $this->hasMany(PriceNegotiation::class)->orderBy('round');
     }
 
     // ==========================================

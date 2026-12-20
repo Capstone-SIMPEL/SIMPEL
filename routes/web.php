@@ -15,12 +15,16 @@ use App\Http\Controllers\Vendor\LegalDocumentController;
 use App\Http\Controllers\Vendor\ParticipationController;
 use App\Http\Controllers\Vendor\PriceOfferController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
+use App\Http\Controllers\Vendor\VendorNegotiationController;
 use App\Http\Controllers\Vendor\VendorResultController;
 use App\Http\Controllers\Vendor\VendorAdministrationController;
 
 // Admin PBJ
+use App\Http\Controllers\Pbj\FinalEvaluationController;
+use App\Http\Controllers\Pbj\NegotiationController;
 use App\Http\Controllers\Pbj\PackageManagementController;
 use App\Http\Controllers\Pbj\ParticipantController;
+use App\Http\Controllers\Pbj\PriceEvaluationController;
 use App\Http\Controllers\Pbj\ProcurementProcessController;
 
 // SuperAdmin
@@ -254,6 +258,22 @@ Route::middleware(['auth', 'role:vendor'])
 
 
         // ==========================================
+        // NEGOSIASI SAYA (PRIVAT PER VENDOR)
+        // ==========================================
+
+        Route::controller(VendorNegotiationController::class)
+            ->group(function (): void {
+
+                Route::get('/negosiasi', 'index')
+                    ->name('negotiations.index');
+
+                Route::post('/negosiasi/{negotiation}/respons', 'respond')
+                    ->name('negotiations.respond');
+
+            });
+
+
+        // ==========================================
         // KEIKUTSERTAAN VENDOR
         // ==========================================
 
@@ -289,6 +309,9 @@ Route::middleware(['auth', 'role:vendor'])
 
         Route::get('/results', [VendorResultController::class, 'index'])
             ->name('results.index');
+
+        Route::get('/results/{participation}/unduh-pengumuman', [VendorResultController::class, 'downloadAnnouncement'])
+            ->name('results.download');
 
     });
 
@@ -421,11 +444,89 @@ Route::middleware(['auth', 'role:admin_pbj'])
                     'downloadDocument'
                 )->name('participants.documents.download');
 
+                // Simpan butir pemeriksaan checklist utama (Sesuai / Tidak sesuai)
+                Route::post(
+                    '/peserta-respons/{participation}/dokumen-utama/simpan',
+                    'saveChecklistItem'
+                )->name('participants.documents.save-item');
+
+                // Selesaikan & publikasikan hasil verifikasi administrasi
+                Route::post(
+                    '/peserta-respons/{participation}/dokumen-utama/publikasi',
+                    'publishChecklist'
+                )->name('participants.documents.publish-all');
+
                 // Unduh dokumen penawaran peserta (Admin PBJ)
                 Route::get(
                     '/peserta-respons/{participation}/penawaran/unduh',
                     'downloadOffer'
                 )->name('participants.offer.download');
+
+            });
+
+
+        // ==========================================
+        // EVALUASI HARGA & HASIL SELEKSI
+        // ==========================================
+
+        Route::controller(PriceEvaluationController::class)
+            ->group(function (): void {
+
+                Route::get('/evaluasi-harga', 'index')
+                    ->name('price-evaluation.index');
+
+                Route::post('/evaluasi-harga/{offer}/tindakan', 'updateAction')
+                    ->name('price-evaluation.update-action');
+
+                Route::get('/evaluasi-harga/ekspor', 'export')
+                    ->name('price-evaluation.export');
+
+            });
+
+
+        // ==========================================
+        // NEGOSIASI VENDOR (PRIVAT, MAKS. 2 PUTARAN)
+        // ==========================================
+
+        Route::controller(NegotiationController::class)
+            ->group(function (): void {
+
+                Route::get('/negosiasi', 'index')
+                    ->name('negotiations.index');
+
+                Route::get('/negosiasi/{participation}/detail', 'show')
+                    ->name('negotiations.show');
+
+                Route::post('/negosiasi/{participation}', 'store')
+                    ->name('negotiations.store');
+
+                Route::post('/negosiasi/{participation}/tutup', 'close')
+                    ->name('negotiations.close');
+
+                Route::patch('/negosiasi/{negotiation}/status', 'updateStatus')
+                    ->name('negotiations.update-status');
+
+            });
+
+
+        // ==========================================
+        // EVALUASI AKHIR & PENETAPAN
+        // ==========================================
+
+        Route::controller(FinalEvaluationController::class)
+            ->group(function (): void {
+
+                Route::get('/evaluasi-penetapan', 'index')
+                    ->name('final-evaluation.index');
+
+                Route::post('/evaluasi-penetapan/{package}/evaluasi-tambahan', 'saveAdditionalEval')
+                    ->name('final-evaluation.save-additional');
+
+                Route::post('/evaluasi-penetapan/{package}/tetapkan', 'award')
+                    ->name('final-evaluation.award');
+
+                Route::post('/evaluasi-penetapan/{package}/publikasi', 'publish')
+                    ->name('final-evaluation.publish');
 
             });
 

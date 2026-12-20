@@ -125,7 +125,6 @@
                                 <tr>
                                     <th>Jenis dokumen</th>
                                     <th>Nama berkas</th>
-                                    <th>Akses</th>
                                     <th>Tindakan</th>
                                 </tr>
                             </thead>
@@ -134,7 +133,6 @@
                                     <tr>
                                         <td><strong>{{ $doc['jenis'] ?? '-' }}</strong></td>
                                         <td>{{ $doc['file_name'] ?? '-' }}</td>
-                                        <td>{{ $doc['akses'] ?? '-' }}</td>
                                         <td>
                                             @if (! empty($doc['file_path']))
                                                 <a href="{{ route('procurement.document', ['package' => $package, 'index' => $doc['index']]) }}" class="btn btn-outline" style="padding: 5px 10px; font-size: 12px;">

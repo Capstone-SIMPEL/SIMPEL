@@ -3,845 +3,660 @@
 @section('title', 'Hasil pemeriksaan & riwayat')
 
 @push('styles')
-    <link rel="stylesheet"
-          href="{{ asset('css/vendor-results.css') }}">
+    <style>
+        .hr-breadcrumb {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+        .hr-header h1 {
+            margin: 0 0 4px;
+            font-size: 27px;
+            font-weight: 800;
+            color: #092d58;
+            letter-spacing: -0.02em;
+        }
+        .hr-header p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: #64748b;
+        }
+        .hr-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .hr-search {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex: 1;
+            min-width: 240px;
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid #dbe3ed;
+            border-radius: 10px;
+            background: #ffffff;
+        }
+        .hr-search svg {
+            width: 17px;
+            height: 17px;
+            color: #64748b;
+            flex-shrink: 0;
+        }
+        .hr-search input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 13.5px;
+            color: #0f172a;
+            font-family: inherit;
+        }
+        .hr-select {
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid #dbe3ed;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            outline: none;
+        }
+        .hr-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px 22px;
+            margin-bottom: 18px;
+            min-width: 0;
+        }
+        .hr-card h2 {
+            margin: 0 0 4px;
+            font-size: 16.5px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .hr-card-sub {
+            margin: 0 0 14px;
+            font-size: 12.5px;
+            color: #64748b;
+        }
+        .hr-table-wrap {
+            overflow-x: auto;
+        }
+        .hr-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        .hr-table thead th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 11px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .hr-table tbody td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13.5px;
+            color: #334155;
+            vertical-align: middle;
+        }
+        .hr-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .hr-table tbody tr.is-active {
+            background: #f8fafc;
+        }
+        .hr-pkg-name {
+            display: block;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .hr-pkg-code {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .hr-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .hr-pill.is-ok {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .hr-pill.is-bad {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .hr-pill.is-warn {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+        .hr-pill.is-info {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .hr-pill.is-muted {
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .hr-detail-link {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .hr-detail-link:hover {
+            color: #092d58;
+            text-decoration: underline;
+        }
+        .hr-detail-link.is-open {
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .hr-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background: linear-gradient(115deg, #09264a, #0e3769);
+            color: #ffffff;
+            padding: 24px 28px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--yellow);
+            flex-wrap: wrap;
+        }
+        .hr-hero-eyebrow {
+            font-size: 12px;
+            font-weight: 700;
+            color: #facc15;
+            margin-bottom: 6px;
+        }
+        .hr-hero h3 {
+            margin: 0 0 6px;
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .hr-hero p {
+            margin: 0;
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+        .hr-hero-pill {
+            background: #ffffff;
+            color: #092d58;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .hr-stepper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 13px 20px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+        }
+        .hr-step {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+            white-space: nowrap;
+        }
+        .hr-step.is-active {
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .hr-step-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .hr-step.is-done .hr-step-circle,
+        .hr-step.is-active .hr-step-circle {
+            background: var(--yellow);
+            color: #0f172a;
+        }
+        .hr-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .hr-banner svg {
+            width: 19px;
+            height: 19px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .hr-banner strong {
+            display: block;
+            font-size: 13.5px;
+            margin-bottom: 2px;
+            color: #0f172a;
+        }
+        .hr-banner.is-success {
+            background: #eef9f2;
+            border: 1px solid #ccebd7;
+            color: #166534;
+        }
+        .hr-banner.is-danger {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+        .hr-banner.is-info {
+            background: #f1f5f9;
+            border: 1px solid #dbe3ed;
+            color: #334155;
+        }
+        .hr-bottom-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+        .hr-price {
+            display: block;
+            font-size: 26px;
+            font-weight: 800;
+            color: #092d58;
+            letter-spacing: -0.02em;
+            margin: 6px 0 10px;
+            font-variant-numeric: tabular-nums;
+        }
+        .hr-footnote {
+            margin: 12px 0 0;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.55;
+        }
+        .hr-saved-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: #475569;
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+        .hr-saved-box strong {
+            display: block;
+            color: #0f172a;
+            margin-bottom: 2px;
+        }
+        @media (max-width: 960px) {
+            .hr-bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 @endpush
 
 @section('content')
+@php
+    $formatRp = fn (?int $amount): string => $amount !== null ? 'Rp'.number_format($amount, 0, ',', '.') : '—';
+    $formatShortDate = fn ($dt): string => $dt
+        ? $dt->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y')
+        : '—';
+    $formatFullDateTime = fn ($dt): string => $dt
+        ? $dt->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') . ' WIB'
+        : '—';
+    $stepLabels = ['Administrasi', 'Penawaran harga', 'Negosiasi', 'Penetapan', 'Hasil'];
+@endphp
 
-{{-- BREADCRUMB --}}
+<div class="hr-breadcrumb">Vendor / Hasil pemeriksaan &amp; riwayat</div>
 
-<div class="admin-breadcrumb">
-    Vendor / Hasil pemeriksaan &amp; riwayat
-</div>
-
-{{-- HEADER HALAMAN --}}
-
-<div class="vr-page-heading">
-
+<div class="hr-header">
     <h1>Hasil pemeriksaan &amp; riwayat</h1>
-
-    <p>
-        Pantau hasil pemeriksaan administrasi dan riwayat
-        pengadaan perusahaan
-        {{ $vendor->nama_perusahaan ?? auth()->user()->name }}.
-    </p>
-
+    <p>Hanya hasil {{ $vendor->nama_perusahaan }}.</p>
 </div>
 
-{{-- FILTER PENCARIAN --}}
-
-<form method="GET"
-      action="{{ route('vendor.results.index') }}"
-      class="vr-filter">
-
-    <div class="vr-search">
-
-        <svg width="19" height="19" viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="1.7">
-
+{{-- Filter Toolbar --}}
+<form method="GET" action="{{ route('vendor.results.index') }}" class="hr-toolbar">
+    <div class="hr-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
             <circle cx="11" cy="11" r="7"/>
             <path d="m16 16 4 4"/>
-
         </svg>
-
-        <input type="search"
-               name="q"
-               placeholder="Cari nama atau kode paket..."
-               value="{{ $filters['q'] }}">
-
+        <input
+            type="search"
+            name="q"
+            value="{{ $filters['q'] }}"
+            placeholder="Cari nama atau kode paket..."
+        >
     </div>
 
-    <input
-        type="date"
-        name="date"
-        class="vr-date-filter"
-        value="{{ $filters['date'] }}"
-        title="Pilih tanggal pengadaan"
-        onchange="this.form.submit()"
-    >
-
-    <select name="result"
-            onchange="this.form.submit()">
-
-        <option value="">Semua hasil</option>
-
-        @foreach ($resultOptions as $value => $label)
-
-            <option value="{{ $value }}"
-                @selected($filters['result'] === $value)>
-
-                {{ $label }}
-
-            </option>
-
+    <select name="tahun" class="hr-select" onchange="this.form.submit()" aria-label="Filter tahun">
+        <option value="all" @selected($filters['tahun'] === 'all' || $filters['tahun'] === '')>Semua tahun</option>
+        @foreach ($availableYears as $yr)
+            <option value="{{ $yr }}" @selected((string) $filters['tahun'] === (string) $yr)>Tahun {{ $yr }}</option>
         @endforeach
-
     </select>
 
-    <button type="submit" class="vr-search-button">
-        Cari
-    </button>
-
+    <select name="result" class="hr-select" onchange="this.form.submit()" aria-label="Filter hasil">
+        <option value="">Semua hasil</option>
+        @foreach ($resultOptions as $key => $label)
+            <option value="{{ $key }}" @selected($filters['result'] === $key)>{{ $label }}</option>
+        @endforeach
+    </select>
 </form>
 
-{{-- RIWAYAT KEIKUTSERTAAN --}}
+{{-- Riwayat keikutsertaan --}}
+<section class="hr-card">
+    <h2>Riwayat keikutsertaan</h2>
+    <p class="hr-card-sub">Pilih satu riwayat untuk melihat hasil perusahaan Anda.</p>
 
-<section class="vr-card">
-
-    <div class="vr-card-heading">
-
-        <h2>Riwayat keikutsertaan</h2>
-
-        <p>
-            Pilih paket pengadaan untuk melihat
-            rincian hasil pemeriksaan perusahaan Anda.
-        </p>
-
-    </div>
-
-    <div class="vr-table-wrapper">
-
-        <table class="vr-table" id="vr-history-table">
-
+    <div class="hr-table-wrap">
+        <table class="hr-table">
             <thead>
                 <tr>
-                    <th>Paket</th>
-                    <th>Status paket</th>
-                    <th>Hasil perusahaan</th>
-                    <th>Tanggal pendaftaran</th>
-                    <th>Tindakan</th>
+                    <th style="min-width: 240px;">Paket</th>
+                    <th style="min-width: 130px;">Status paket</th>
+                    <th style="min-width: 180px;">Hasil perusahaan</th>
+                    <th style="min-width: 120px;">Tanggal</th>
+                    <th style="min-width: 120px;"></th>
                 </tr>
             </thead>
-
             <tbody>
-
-                @forelse ($participations as $participation)
-
+                @forelse ($rows as $row)
                     @php
-                        $package = $participation->package;
+                        $p = $row['participation'];
+                        $pkg = $row['package'];
+                        $isSelected = $selectedRow && $selectedRow['participation']->id === $p->id;
+                        $pkgBadgeClass = match ($row['package_status_badge']) {
+                            'ok' => 'is-ok',
+                            'bad' => 'is-bad',
+                            'warn' => 'is-warn',
+                            default => 'is-info',
+                        };
+                        $resBadgeClass = match ($row['result_badge']) {
+                            'ok' => 'is-ok',
+                            'muted' => 'is-muted',
+                            'info' => 'is-info',
+                            default => '',
+                        };
+                        $detailUrl = route('vendor.results.index', array_filter([
+                            'q' => $filters['q'],
+                            'tahun' => $filters['tahun'],
+                            'result' => $filters['result'],
+                            'participation' => $p->id,
+                        ])).'#detail-hasil';
                     @endphp
-
-                    <tr>
-
+                    <tr class="{{ $isSelected ? 'is-active' : '' }}">
                         <td>
-
-                            <div class="vr-package-name">
-                                {{ $package->nama }}
-                            </div>
-
-                            <div class="vr-package-code">
-                                {{ $package->kode }}
-                            </div>
-
+                            <span class="hr-pkg-name">{{ $pkg->nama }}</span>
+                            <span class="hr-pkg-code">{{ $pkg->kode }}</span>
                         </td>
-
                         <td>
-
-                            <span class="vr-badge
-                                vr-stage-{{ $package->tahap }}">
-
-                                {{ $package->tahap_label }}
-
-                            </span>
-
+                            <span class="hr-pill {{ $pkgBadgeClass }}">{{ $row['package_status_label'] }}</span>
                         </td>
-
                         <td>
-
-                            <span class="vr-badge
-                                vr-status-{{ $participation->status }}">
-
-                                {{ $participation->status_label }}
-
-                            </span>
-
+                            @if ($resBadgeClass !== '')
+                                <span class="hr-pill {{ $resBadgeClass }}">{{ $row['result_label'] }}</span>
+                            @else
+                                <span>{{ $row['result_label'] }}</span>
+                            @endif
                         </td>
-
-                        <td class="vr-date">
-
-                            {{
-                                $participation->registered_at
-                                    ?->copy()
-                                    ->timezone('Asia/Jakarta')
-                                    ->locale('id')
-                                    ->translatedFormat('d F Y')
-                                ?? '-'
-                            }}
-
+                        <td style="white-space: nowrap;">{{ $formatShortDate($row['display_date']) }}</td>
+                        <td style="text-align: right;">
+                            <a href="{{ $detailUrl }}" class="hr-detail-link {{ $isSelected ? 'is-open' : '' }}">
+                                {{ $isSelected ? 'Detail terbuka ↓' : 'Lihat detail' }}
+                            </a>
                         </td>
-
-                        <td>
-
-                            <button
-                                type="button"
-                                class="vr-modal-trigger"
-                                data-participation="{{ $participation->id }}"
-                            >
-
-                                Lihat detail
-
-                                <svg viewBox="0 0 24 24"
-                                     fill="none"
-                                     stroke="currentColor"
-                                     stroke-width="1.8">
-
-                                    <path d="M7 17 17 7"/>
-                                    <path d="M7 7h10v10"/>
-
-                                </svg>
-
-                            </button>
-
-                        </td>
-
                     </tr>
-
                 @empty
-
                     <tr>
-
-                        <td colspan="5" class="vr-empty">
-                            Belum ada riwayat pengadaan
-                            yang tersedia.
+                        <td colspan="5" style="text-align: center; color: #64748b; padding: 26px;">
+                            Belum ada riwayat keikutsertaan yang sesuai filter.
                         </td>
-
                     </tr>
-
                 @endforelse
-
             </tbody>
-
         </table>
-
     </div>
-
-    @if ($participations->hasPages())
-
-        <div class="vr-pagination">
-            {{ $participations->links() }}
-        </div>
-
-    @endif
-
 </section>
 
-{{-- CAROUSEL RINGKASAN PENGADAAN --}}
-<section class="vr-overview" id="vr-carousel" aria-label="Ringkasan pengadaan">
-    <div class="vr-overview-heading">
-        <div><h2>Ringkasan pengadaan</h2><p>Perkembangan paket yang diikuti perusahaan Anda.</p></div>
-        <div id="vr-carousel-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <button type="button" class="vr-modal-trigger" id="vr-prev" aria-label="Paket sebelumnya">&#10094;</button>
-            <button type="button" class="vr-modal-trigger" id="vr-next" aria-label="Paket berikutnya">&#10095;</button>
-        </div>
-    </div>
-    <p id="vr-sync" role="status" style="font-size:12px;color:#64748b">Status sistem</p>
-    <div id="vr-carousel-content"></div>
-    <div id="vr-dots" style="display:flex;justify-content:center;gap:8px;margin:16px 0"></div>
-    <p id="vr-counter" style="text-align:center;font-size:12px;color:#64748b"></p>
-    <noscript>Aktifkan JavaScript untuk melihat ringkasan pengadaan.</noscript>
-</section>
+{{-- Detail Paket Terpilih --}}
+@if ($selectedRow)
+    @php
+        $selPart = $selectedRow['participation'];
+        $selPkg = $selectedRow['package'];
+        $activeStep = $selectedRow['active_step'];
+        $docResults = $selectedRow['doc_results'];
+    @endphp
 
-<template id="vr-slide-template">
-    <div class="vr-overview-banner">
-        <div><div class="vr-overview-meta" data-field="kode_paket"></div><h2 data-field="nama_paket"></h2><p>Fakultas Psikologi Universitas Indonesia <span data-field="tanggal_publikasi"></span></p></div>
-        <span class="vr-overview-status" data-field="status_paket"></span>
-    </div>
-    <div class="vr-overview-timeline" data-timeline aria-label="Tahapan pengadaan"></div>
-    <div class="vr-overview-notice" data-notice>
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/></svg>
-        <div><strong data-field="noticeTitle"></strong><p data-field="noticeDescription"></p></div>
-    </div>
-    <div class="vr-overview-grid">
-        <section class="vr-card vr-overview-card">
-            <div class="vr-card-heading"><h2 data-field="summaryTitle"></h2><p>Informasi perkembangan keikutsertaan perusahaan.</p></div>
-            <div class="vr-overview-details">
-                <div class="vr-overview-row"><span>Nama perusahaan</span><strong>{{ $vendor->nama_perusahaan ?? auth()->user()->name }}</strong></div>
-                <div class="vr-overview-row"><span>Kode paket</span><strong data-field="kode_paket"></strong></div>
-                <div class="vr-overview-row"><span>Status keikutsertaan</span><span class="vr-badge" data-field="status_label" data-status></span></div>
-                <div class="vr-overview-row"><span>Status administrasi</span><strong data-field="status_administrasi"></strong></div>
-                <div class="vr-overview-row"><span>Tanggal pendaftaran</span><strong data-field="tanggal"></strong></div>
-                <div class="vr-overview-row"><span>Tahap paket</span><strong data-field="tahap_paket"></strong></div>
-                <div data-extra></div>
+    <div id="detail-hasil">
+        {{-- Hero Paket --}}
+        <section class="hr-hero">
+            <div>
+                <div class="hr-hero-eyebrow">
+                    {{ $selPkg->kode }}
+                    @if ($selPkg->jenis || $selPkg->kategori)
+                        / {{ collect([$selPkg->jenis, $selPkg->kategori])->filter()->implode(' · ') }}
+                    @endif
+                </div>
+                <h3>{{ $selPkg->nama }}</h3>
+                <p>
+                    {{ $selPkg->unit_penyelenggara ?: 'Fakultas Psikologi Universitas Indonesia' }}
+                    @if ($selPkg->published_at)
+                        · {{ $selPkg->published_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y') }}
+                    @endif
+                </p>
             </div>
-            <div class="vr-overview-footnote">Rincian pemeriksaan dapat dilihat melalui tombol Lihat detail pada tabel riwayat.</div>
+            <span class="hr-hero-pill">
+                {{ $selectedRow['is_published'] ? 'Hasil dipublikasikan' : $selPkg->tahap_label }}
+            </span>
         </section>
-        <div class="vr-overview-side">
-            <section class="vr-card vr-overview-card">
-                <div class="vr-card-heading"><h2>Hasil penetapan</h2><p>Harga akhir perusahaan Anda</p></div>
-                <div class="vr-overview-price">&mdash;</div>
-                <p class="vr-overview-description">Informasi harga akhir dan hasil penetapan belum tersedia.</p>
-                <div class="vr-overview-divider"></div>
-                <div class="vr-overview-result-info"><span>Status penetapan</span><strong>Informasi belum tersedia</strong></div>
+
+        {{-- Stepper --}}
+        <div class="hr-stepper" aria-label="Tahapan pengadaan">
+            @foreach ($stepLabels as $idx => $label)
+                @php
+                    $isDone = $idx < $activeStep;
+                    $isActive = $idx === $activeStep;
+                @endphp
+                <div class="hr-step {{ $isDone ? 'is-done' : '' }} {{ $isActive ? 'is-active' : '' }}">
+                    <span class="hr-step-circle">{!! $isDone ? '&#10003;' : ($idx + 1) !!}</span>
+                    <span>{{ $label }}</span>
+                </div>
+            @endforeach
+        </div>
+
+        {{-- Banner Status Hasil --}}
+        @if ($selectedRow['is_winner'])
+            <div class="hr-banner is-success" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                <div>
+                    <strong>Perusahaan Anda terpilih</strong>
+                    Ditetapkan {{ $formatFullDateTime($selPkg->awarded_at) }}
+                    @if ($selPkg->result_published_at)
+                        dan dipublikasikan {{ $formatFullDateTime($selPkg->result_published_at) }}.
+                    @else
+                        .
+                    @endif
+                    @if ($selectedRow['final_total'] !== null)
+                        Penawaran akhir Anda {{ $formatRp($selectedRow['final_total']) }} setelah PPN {{ $selectedRow['ppn_rate'] }}%.
+                    @endif
+                </div>
+            </div>
+        @elseif ($selectedRow['is_admin_failed'])
+            <div class="hr-banner is-danger" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <div>
+                    <strong>Administrasi tidak lulus</strong>
+                    Periksa rincian alasan ketidaksesuaian pada tabel hasil administrasi di bawah ini.
+                </div>
+            </div>
+        @elseif ($selectedRow['is_not_selected'])
+            <div class="hr-banner is-info" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <div>
+                    <strong>Perusahaan Anda tidak terpilih</strong>
+                    {{ $selPkg->result_summary ?: 'Hasil pengadaan telah dipublikasikan. Terima kasih atas partisipasi perusahaan Anda.' }}
+                </div>
+            </div>
+        @else
+            <div class="hr-banner is-info" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <div>
+                    <strong>Status keikutsertaan: {{ $selPart->status_label }}</strong>
+                    Hasil akhir akan tampil di sini setelah penetapan dan publikasi resmi oleh Admin PBJ.
+                </div>
+            </div>
+        @endif
+
+        {{-- Grid Bawah: Hasil administrasi Anda (Kiri) + Hasil penetapan & Riwayat tersimpan (Kanan) --}}
+        <div class="hr-bottom-grid">
+            <section class="hr-card">
+                <h2>Hasil administrasi Anda</h2>
+                <p class="hr-card-sub">
+                    Pemeriksa: {{ $selectedRow['last_reviewer'] }}
+                    @if ($selectedRow['last_doc_published_at'])
+                        · Dipublikasikan {{ $formatFullDateTime($selectedRow['last_doc_published_at']) }}
+                    @endif
+                </p>
+
+                <div class="hr-table-wrap">
+                    <table class="hr-table">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 190px;">Dokumen</th>
+                                <th style="min-width: 115px;">Hasil</th>
+                                <th style="min-width: 210px;">Catatan pemeriksa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($docResults as $doc)
+                                <tr>
+                                    <td><strong>{{ $doc['nama'] }}</strong></td>
+                                    <td>
+                                        @if ($doc['hasil'] === 'sesuai')
+                                            <span class="hr-pill is-ok">Sesuai</span>
+                                        @elseif ($doc['hasil'] === 'tidak_sesuai')
+                                            <span class="hr-pill is-bad">Tidak sesuai</span>
+                                        @else
+                                            <span class="hr-pill is-warn">{{ $doc['hasil_label'] }}</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $doc['catatan'] }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="3" style="text-align: center; color: #64748b; padding: 20px;">
+                                        Hasil pemeriksaan administrasi belum dipublikasikan untuk paket ini.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($docResults->isNotEmpty())
+                    <p class="hr-footnote">
+                        {{ $selectedRow['has_mismatch']
+                            ? 'Terdapat dokumen yang tidak sesuai. Alasan dari pemeriksa ditampilkan per dokumen pada tabel di atas.'
+                            : 'Tidak ada ketidaksesuaian pada paket ini. Alasan akan ditampilkan per dokumen apabila hasil tidak sesuai.' }}
+                    </p>
+                @endif
             </section>
-            <div class="vr-overview-history"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/></svg><div><strong>Riwayat tersimpan</strong><p>Hasil pemeriksaan yang dipublikasikan dapat diakses kembali melalui riwayat pengadaan.</p></div></div>
-        </div>
-    </div>
-</template>
-
-{{-- ==========================================
-     MODAL HASIL PEMERIKSAAN ADMINISTRASI
-========================================== --}}
-
-<dialog
-    id="vr-result-modal"
-    class="vr-modal"
-    aria-labelledby="vr-modal-title"
->
-
-    {{-- HEADER MODAL --}}
-
-    <div class="vr-modal-header">
-
-        <div>
-
-            <div class="vr-modal-code"
-                 id="modal-package-code">
-            </div>
-
-            <h2 id="vr-modal-title">
-                Detail hasil pemeriksaan
-            </h2>
-
-            <p id="modal-package-name"></p>
-
-        </div>
-
-        <button
-            type="button"
-            class="vr-modal-close"
-            data-close-modal
-            aria-label="Tutup detail pemeriksaan"
-        >
-
-            &times;
-
-        </button>
-
-    </div>
-
-    {{-- ISI MODAL --}}
-
-    <div class="vr-modal-body">
-
-        {{-- INFORMASI PERUSAHAAN --}}
-
-        <div class="vr-modal-info-grid">
-
-            <div class="vr-modal-info">
-
-                <span>Nama perusahaan</span>
-
-                <strong>
-                    {{ $vendor->nama_perusahaan
-                        ?? auth()->user()->name }}
-                </strong>
-
-            </div>
-
-            <div class="vr-modal-info">
-
-                <span>Status keikutsertaan</span>
-
-                <strong id="modal-status"></strong>
-
-            </div>
-
-            <div class="vr-modal-info">
-
-                <span>Tanggal pendaftaran</span>
-
-                <strong id="modal-date"></strong>
-
-            </div>
-
-            <div class="vr-modal-info">
-
-                <span>Status administrasi</span>
-
-                <strong id="modal-admin-status"></strong>
-
-            </div>
-
-        </div>
-
-        {{-- RINGKASAN DOKUMEN --}}
-
-        <div class="vr-modal-summary">
-
-            <div class="vr-summary-card">
-
-                <span>Total hasil dipublikasikan</span>
-
-                <strong id="modal-total">0</strong>
-
-            </div>
-
-            <div class="vr-summary-card vr-summary-success">
-
-                <span>Dokumen sesuai</span>
-
-                <strong id="modal-success">0</strong>
-
-            </div>
-
-            <div class="vr-summary-card vr-summary-danger">
-
-                <span>Tidak sesuai</span>
-
-                <strong id="modal-failed">0</strong>
-
-            </div>
-
-            <div class="vr-summary-card vr-summary-pending">
-
-                <span>Belum diperiksa</span>
-
-                <strong id="modal-pending">0</strong>
-
-            </div>
-
-        </div>
-
-        {{-- PERSYARATAN PAKET --}}
-        <div class="vr-modal-section">
-            <h3>Persyaratan paket pengadaan</h3>
-            <ul id="modal-package-requirements"></ul>
-        </div>
-
-        {{-- HASIL PEMERIKSAAN --}}
-
-        <div class="vr-modal-section">
-
-            <h3>Hasil pemeriksaan administrasi</h3>
-
-            <p>
-                Hasil pemeriksaan dokumen yang telah dipublikasikan oleh Admin PBJ.
-            </p>
-
-        </div>
-
-        <div class="vr-table-wrapper">
-
-            <table class="vr-table vr-modal-table">
-
-                <thead>
-
-                    <tr>
-                        <th>No.</th>
-                        <th>Dokumen</th>
-                        <th>Hasil</th>
-                        <th>Catatan pemeriksa</th>
-                    </tr>
-
-                </thead>
-
-                <tbody id="modal-document-list">
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        {{-- INFORMASI PEMERIKSAAN --}}
-
-        <div class="vr-modal-review-info">
 
             <div>
+                <section class="hr-card">
+                    <h2>Hasil penetapan</h2>
+                    <span class="hr-card-sub" style="display: block; margin: 10px 0 0;">Harga akhir perusahaan Anda</span>
+                    <strong class="hr-price">{{ $formatRp($selectedRow['final_total']) }}</strong>
 
-                <span>Petugas pada tanggal pemeriksaan terakhir</span>
+                    @if ($selectedRow['final_subtotal'] !== null)
+                        <p class="hr-footnote" style="margin-top: 0;">
+                            {{ $formatRp($selectedRow['final_subtotal']) }} sebelum PPN · PPN {{ $selectedRow['ppn_rate'] }}%: {{ $formatRp($selectedRow['final_ppn']) }}
+                        </p>
+                    @endif
 
-                <strong id="modal-reviewer">-</strong>
+                    @if ($selectedRow['is_winner'] && $selPkg->awarded_reason)
+                        <p class="hr-footnote">Alasan: {{ $selPkg->awarded_reason }}</p>
+                    @elseif ($selectedRow['is_published'] && $selPkg->result_summary)
+                        <p class="hr-footnote">{{ $selPkg->result_summary }}</p>
+                    @endif
 
+                    <div style="margin-top: 16px;">
+                        <a
+                            href="{{ route('vendor.results.download', $selPart) }}"
+                            class="btn btn-outline"
+                        >
+                            Unduh pengumuman
+                        </a>
+                    </div>
+                </section>
+
+                <div class="hr-saved-box">
+                    <div>
+                        <strong>Riwayat tersimpan</strong>
+                        Dokumen, bukti kirim, dan negosiasi perusahaan Anda tetap dapat diakses meskipun paket selesai.
+                    </div>
+                </div>
             </div>
-
-            <div>
-
-                <span>Tanggal pemeriksaan terakhir</span>
-
-                <strong id="modal-review-date">-</strong>
-
-            </div>
-
         </div>
-
-        {{-- CATATAN INFORMASI --}}
-
-        <div class="vr-modal-notice">
-
-            <svg viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.8">
-
-                <circle cx="12" cy="12" r="9"/>
-                <path d="M12 11v5"/>
-                <circle cx="12" cy="8" r=".7"/>
-
-            </svg>
-
-            <div>
-
-                <strong>Informasi pemeriksaan</strong>
-
-                <p id="modal-notice-text"></p>
-
-            </div>
-
-        </div>
-
     </div>
-
-    {{-- FOOTER MODAL --}}
-
-    <div class="vr-modal-footer">
-
-        <button
-            type="button"
-            class="vr-modal-close-button"
-            data-close-modal
-        >
-
-            Tutup
-
-        </button>
-
-    </div>
-
-</dialog>
-
+@endif
 @endsection
-
-{{-- ==========================================
-     JAVASCRIPT MODAL
-========================================== --}}
-
-@push('scripts')
-
-<script>
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    let modalData = {{ \Illuminate\Support\Js::from($modalData) }};
-
-    const modal = document.getElementById('vr-result-modal');
-
-    const documentList = document.getElementById(
-        'modal-document-list'
-    );
-
-    function setText(id, value) {
-
-        document.getElementById(id).textContent = value ?? '-';
-
-    }
-
-    function openModal(id) {
-
-        const data = modalData[id];
-
-        if (!data) {
-            return;
-        }
-
-        setText('modal-package-code', data.kode_paket);
-        setText('modal-package-name', data.nama_paket);
-        setText('modal-status', data.status);
-        setText('modal-date', data.tanggal);
-        setText('modal-admin-status', data.status_administrasi);
-
-        setText('modal-total', data.total_dokumen);
-        setText('modal-success', data.sesuai);
-        setText('modal-failed', data.tidak_sesuai);
-        setText('modal-pending', Number(data.belum_diperiksa ?? 0));
-
-        const requirements = document.getElementById('modal-package-requirements');
-        requirements.replaceChildren();
-        const items = Array.isArray(data.persyaratan_paket)
-            ? data.persyaratan_paket : [];
-        const texts = items.filter(item => typeof item === 'string' && item.trim());
-        (texts.length ? texts : ['Rincian persyaratan belum tersedia dalam format daftar teks.'])
-            .forEach(function (item) {
-                const li = document.createElement('li');
-                li.textContent = item;
-                requirements.appendChild(li);
-            });
-
-        documentList.replaceChildren();
-
-        const documents = Array.isArray(data.documents)
-            ? data.documents
-            : [];
-
-        if (documents.length === 0) {
-
-            const row = document.createElement('tr');
-            const cell = document.createElement('td');
-
-            cell.colSpan = 4;
-            cell.className = 'vr-empty';
-
-            cell.textContent =
-                'Hasil pemeriksaan administrasi belum dipublikasikan.';
-
-            row.appendChild(cell);
-            documentList.appendChild(row);
-
-            setText('modal-reviewer', '-');
-            setText('modal-review-date', '-');
-
-            setText(
-                'modal-notice-text',
-                'Hasil pemeriksaan akan tersedia setelah Admin PBJ memublikasikan hasilnya.'
-            );
-
-        } else {
-
-            documents.forEach(function (item, index) {
-
-                const row = document.createElement('tr');
-
-                const numberCell = document.createElement('td');
-                numberCell.textContent = index + 1;
-
-                const nameCell = document.createElement('td');
-                nameCell.textContent = item.nama_dokumen ?? '-';
-
-                const resultCell = document.createElement('td');
-
-                const badge = document.createElement('span');
-
-                badge.classList.add('vr-badge');
-
-                if (item.hasil === 'sesuai') {
-
-                    badge.classList.add('vr-badge-success');
-
-                } else if (item.hasil === 'tidak_sesuai') {
-
-                    badge.classList.add('vr-badge-danger');
-
-                } else {
-
-                    badge.classList.add('vr-badge-pending');
-
-                }
-
-                badge.textContent = item.hasil_label ?? '-';
-
-                resultCell.appendChild(badge);
-
-                const noteCell = document.createElement('td');
-
-                noteCell.textContent = item.catatan ?? '-';
-
-                row.append(
-                    numberCell,
-                    nameCell,
-                    resultCell,
-                    noteCell
-                );
-
-                documentList.appendChild(row);
-
-            });
-
-            const reviewedDocuments = documents.filter(
-                item => item.tanggal_pemeriksaan
-                    && item.tanggal_pemeriksaan !== '-'
-            );
-
-            // Tanggal dikirim sebagai teks Indonesia tanpa jam; jangan menebak urutan.
-            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-            function dateKey(item) {
-                const [day, month, year] = item.tanggal_pemeriksaan.split(' ');
-                return Number(year) * 10000 + (months.indexOf(month) + 1) * 100 + Number(day);
-            }
-            reviewedDocuments.sort((a, b) => dateKey(b) - dateKey(a));
-            const latest = reviewedDocuments[0] ?? null;
-            const tied = latest ? reviewedDocuments.filter(item => dateKey(item) === dateKey(latest)) : [];
-            const reviewers = [...new Set(tied.map(item => item.pemeriksa ?? '-'))];
-
-            setText('modal-reviewer', reviewers.length > 1 ? reviewers.join(', ') : latest?.pemeriksa);
-            setText('modal-review-date', latest?.tanggal_pemeriksaan);
-
-            if (data.tidak_sesuai > 0) {
-
-                setText(
-                    'modal-notice-text',
-                    'Terdapat dokumen yang tidak sesuai dengan persyaratan administrasi. Silakan perhatikan catatan pemeriksa.'
-                );
-
-            } else if (Number(data.belum_dipublikasikan ?? 0) > 0 || Number(data.belum_diperiksa ?? 0) > 0) {
-
-                setText(
-                    'modal-notice-text',
-                    'Sebagian daftar belum memiliki hasil final yang dipublikasikan. Referensi umum bukan bukti pengiriman atau pemeriksaan dokumen.'
-                );
-
-            } else {
-
-                setText(
-                    'modal-notice-text',
-                    'Seluruh hasil yang ditampilkan telah dinyatakan sesuai oleh pemeriksa. Hal ini tidak membuktikan seluruh persyaratan paket telah diperiksa.'
-                );
-
-            }
-
-        }
-
-        modal.showModal();
-
-        document.body.classList.add('vr-modal-open');
-
-    }
-
-    document.getElementById('vr-history-table').addEventListener('click', function (event) {
-        const button = event.target.closest('[data-participation]');
-        if (button) openModal(button.dataset.participation);
-    });
-
-    document.querySelectorAll('[data-close-modal]')
-        .forEach(function (button) {
-
-            button.addEventListener('click', function () {
-
-                modal.close();
-
-            });
-
-        });
-
-    modal.addEventListener('click', function (event) {
-
-        const rect = modal.getBoundingClientRect();
-
-        const outside =
-            event.clientX < rect.left ||
-            event.clientX > rect.right ||
-            event.clientY < rect.top ||
-            event.clientY > rect.bottom;
-
-        if (outside) {
-
-            modal.close();
-
-        }
-
-    });
-
-    modal.addEventListener('close', function () {
-
-        document.body.classList.remove('vr-modal-open');
-
-    });
-
-    // CAROUSEL DAN SINKRONISASI DATABASE
-    let slides = {{ \Illuminate\Support\Js::from($overviewSlides) }};
-    let steps = {{ \Illuminate\Support\Js::from($procurementSteps) }};
-    let active = 0;
-    let busy = false;
-    const content = document.getElementById('vr-carousel-content');
-    const dots = document.getElementById('vr-dots');
-    const template = document.getElementById('vr-slide-template');
-    const token = value => String(value ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
-    const money = value => value == null ? 'Belum tersedia' : new Intl.NumberFormat('id-ID', {style:'currency',currency:'IDR',maximumFractionDigits:0}).format(value);
-
-    function renderSlide(animate = false) {
-        content.replaceChildren(); dots.replaceChildren();
-        document.getElementById('vr-carousel-controls').hidden = slides.length < 2;
-        document.getElementById('vr-carousel-controls').style.display = slides.length < 2 ? 'none' : 'flex';
-        if (!slides.length) {
-            content.textContent = 'Belum ada ringkasan pengadaan.';
-            document.getElementById('vr-counter').textContent = '';
-            return;
-        }
-        const slide = slides[active];
-        const fragment = template.content.cloneNode(true);
-        fragment.querySelectorAll('[data-field]').forEach(el => {
-            el.textContent = slide[el.dataset.field] ?? '-';
-        });
-        fragment.querySelector('[data-status]').classList.add('vr-status-' + token(slide.status));
-        fragment.querySelector('[data-notice]').classList.add('vr-overview-notice-' + token(slide.noticeType));
-        const timeline = fragment.querySelector('[data-timeline]');
-        steps.forEach((label, i) => {
-            const step = document.createElement('div'); step.className = 'vr-overview-step';
-            const circle = document.createElement('span'); circle.className = 'vr-overview-circle';
-            const text = document.createElement('span'); text.textContent = label;
-            if (i === slide.currentStep) { step.classList.add('vr-current-step'); step.setAttribute('aria-current','step'); }
-            if (i <= slide.currentStep) circle.classList.add('vr-circle-active');
-            circle.textContent = i < slide.currentStep || (i === 0 && slide.status === 'lulus_administrasi') ? '✓' : i+1;
-            step.append(circle,text); timeline.append(step);
-        });
-        const extra = fragment.querySelector('[data-extra]');
-        function addRow(label,value) {
-            const row = document.createElement('div'); row.className = 'vr-overview-row';
-            const key = document.createElement('span'); key.textContent = label;
-            const val = document.createElement('strong'); val.textContent = value;
-            row.append(key,val); extra.append(row);
-        }
-        if (['penawaran','negosiasi'].includes(slide.status)) addRow('Harga penawaran',money(slide.harga_penawaran));
-        if (slide.status === 'negosiasi') addRow('Harga hasil negosiasi',money(slide.harga_negosiasi));
-        content.append(fragment);
-        if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && content.animate) content.animate([{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:250});
-        slides.forEach((item,i) => {
-            const button = document.createElement('button'); button.type = 'button';
-            button.setAttribute('aria-label','Tampilkan paket '+(i+1));
-            button.setAttribute('aria-pressed',String(i===active));
-            Object.assign(button.style,{width:i===active?'26px':'10px',height:'10px',border:'0',borderRadius:'10px',background:i===active?'#092d58':'#cbd5e1',cursor:'pointer',padding:'0'});
-            button.addEventListener('click',()=>{active=i;renderSlide(true);dots.children[i]?.focus();}); dots.append(button);
-        });
-        document.getElementById('vr-counter').textContent = `Paket ${active+1} dari ${slides.length}`;
-    }
-    function move(delta) { if(slides.length>1){active=(active+delta+slides.length)%slides.length;renderSlide(true);} }
-    document.getElementById('vr-prev').addEventListener('click',()=>move(-1));
-    document.getElementById('vr-next').addEventListener('click',()=>move(1));
-    renderSlide();
-
-    async function refreshData() {
-        if(busy || document.hidden || modal.open) return;
-        busy=true;
-        try {
-            const url=new URL(window.location.href); url.searchParams.set('format','json');
-            const response=await fetch(url,{headers:{Accept:'application/json'},credentials:'same-origin',cache:'no-store'});
-            if(!response.ok) throw new Error('HTTP '+response.status);
-            const data=await response.json();
-            if(!Array.isArray(data.overviewSlides)||!data.modalData) throw new Error('Format data tidak sesuai');
-            const oldId=slides[active]?.id;
-            const changed=JSON.stringify(slides)!==JSON.stringify(data.overviewSlides);
-            slides=data.overviewSlides; steps=data.procurementSteps??steps; modalData=data.modalData;
-            active=Math.max(0,slides.findIndex(item=>item.id===oldId));
-            if(changed) renderSlide();
-            // Ambil HTML halaman yang sama untuk memperbarui tabel dan pagination,
-            // termasuk perubahan keanggotaan hasil filter.
-            url.searchParams.delete('format');
-            const page=await fetch(url,{headers:{Accept:'text/html'},credentials:'same-origin',cache:'no-store'});
-            if(!page.ok) throw new Error('Gagal memperbarui riwayat');
-            const parsed=new DOMParser().parseFromString(await page.text(),'text/html');
-            const fresh=parsed.querySelector('#vr-history-table tbody');
-            const current=document.querySelector('#vr-history-table tbody');
-            if(!fresh||!current) throw new Error('Riwayat tidak tersedia');
-            if(!modal.open && !current.contains(document.activeElement)) {
-                if(current.innerHTML!==fresh.innerHTML) current.replaceChildren(...Array.from(fresh.children).map(el=>document.importNode(el,true)));
-                const oldPagination=document.querySelector('.vr-pagination');
-                const newPagination=parsed.querySelector('.vr-pagination');
-                if(oldPagination&&newPagination) {if(oldPagination.innerHTML!==newPagination.innerHTML)oldPagination.replaceWith(document.importNode(newPagination,true));}
-                else if(oldPagination)oldPagination.remove();
-                else if(newPagination)document.getElementById('vr-history-table').closest('.vr-card').append(document.importNode(newPagination,true));
-            }
-            document.getElementById('vr-sync').textContent='Status sistem · Diperbarui '+new Date().toLocaleTimeString('id-ID');
-        } catch(error) {
-            document.getElementById('vr-sync').textContent='Pembaruan tertunda. Data terakhir tetap ditampilkan.';
-        } finally {busy=false;}
-    }
-    setInterval(refreshData,10000);
-
-});
-
-</script>
-
-@endpush

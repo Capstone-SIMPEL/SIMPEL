@@ -47,6 +47,10 @@ class ParticipationDocument extends Model
         'mime_type',
         'file_size',
         'status',
+        'review_note',
+        'reviewed_by',
+        'reviewed_at',
+        'published_at',
         'uploaded_at',
         'submitted_at',
     ];
@@ -59,6 +63,8 @@ class ParticipationDocument extends Model
         return [
             'is_required' => 'boolean',
             'file_size' => 'integer',
+            'reviewed_at' => 'datetime',
+            'published_at' => 'datetime',
             'uploaded_at' => 'datetime',
             'submitted_at' => 'datetime',
         ];
@@ -78,6 +84,14 @@ class ParticipationDocument extends Model
     public function legalDocument(): BelongsTo
     {
         return $this->belongsTo(VendorLegalDocument::class, 'vendor_legal_document_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     public function getStatusLabelAttribute(): string

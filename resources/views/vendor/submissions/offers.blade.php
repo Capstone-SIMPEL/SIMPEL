@@ -1,11 +1,397 @@
 @extends('layouts.vendor')
 
-@section('title', 'Harga penawaran')
+@section('title', 'Harga penawaran / Form DKH')
+
+@push('styles')
+    <style>
+        .dkh-breadcrumb {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+        .dkh-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .dkh-header h1 {
+            margin: 0 0 4px;
+            font-size: 27px;
+            font-weight: 800;
+            color: #092d58;
+            letter-spacing: -0.02em;
+        }
+        .dkh-header p {
+            margin: 0;
+            font-size: 13px;
+            color: #64748b;
+        }
+        .dkh-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background: linear-gradient(115deg, #09264a, #0e3769);
+            color: #ffffff;
+            padding: 24px 28px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--yellow);
+            flex-wrap: wrap;
+        }
+        .dkh-hero-eyebrow {
+            font-size: 12px;
+            font-weight: 700;
+            color: #facc15;
+            margin-bottom: 6px;
+        }
+        .dkh-hero h2 {
+            margin: 0 0 6px;
+            font-size: 23px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .dkh-hero p {
+            margin: 0;
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+        .dkh-hero-pill {
+            background: #ffffff;
+            color: #092d58;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .dkh-stepper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 13px 20px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+        }
+        .dkh-step {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+            white-space: nowrap;
+        }
+        .dkh-step.is-active {
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .dkh-step-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .dkh-step.is-done .dkh-step-circle,
+        .dkh-step.is-active .dkh-step-circle {
+            background: var(--yellow);
+            color: #0f172a;
+        }
+        .dkh-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .dkh-banner svg {
+            width: 19px;
+            height: 19px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .dkh-banner strong {
+            display: block;
+            font-size: 13.5px;
+            margin-bottom: 2px;
+        }
+        .dkh-banner p {
+            margin: 0;
+        }
+        .dkh-banner.is-success {
+            background: #eef9f2;
+            border: 1px solid #ccebd7;
+            color: #166534;
+        }
+        .dkh-banner.is-success strong {
+            color: #0f172a;
+        }
+        .dkh-banner.is-locked {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+        .dkh-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 22px 24px;
+            margin-bottom: 18px;
+        }
+        .dkh-card h2 {
+            margin: 0 0 4px;
+            font-size: 17px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .dkh-card-sub {
+            margin: 0 0 18px;
+            font-size: 12.5px;
+            color: #64748b;
+        }
+        .dkh-table-wrap {
+            overflow-x: auto;
+        }
+        .dkh-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        .dkh-table thead th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 11px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .dkh-table tbody td {
+            padding: 16px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13.5px;
+            color: #334155;
+            vertical-align: middle;
+        }
+        .dkh-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .dkh-item-name {
+            display: block;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .dkh-item-spec {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .dkh-price-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .dkh-price-input {
+            width: 100%;
+            min-width: 180px;
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid #dbe3ed;
+            border-radius: 9px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 500;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+        .dkh-price-input:focus {
+            border-color: var(--navy);
+            box-shadow: 0 0 0 3px rgba(9, 45, 88, 0.08);
+        }
+        .dkh-price-input:disabled,
+        .dkh-price-input[readonly] {
+            background: #f8fafc;
+            color: #475569;
+        }
+        .dkh-price-input.is-invalid {
+            border-color: #dc2626;
+            background: #fffafb;
+        }
+        .dkh-line-total {
+            white-space: nowrap;
+            font-weight: 500;
+            color: #334155;
+            font-variant-numeric: tabular-nums;
+        }
+        .dkh-table-foot {
+            margin: 14px 0 0;
+            font-size: 12px;
+            color: #64748b;
+        }
+        .dkh-bottom-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+        .dkh-check-list {
+            list-style: none;
+            margin: 14px 0 18px;
+            padding: 0;
+            display: grid;
+            gap: 10px;
+        }
+        .dkh-check-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            font-size: 13px;
+            color: #334155;
+        }
+        .dkh-check-icon {
+            color: #0f172a;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .dkh-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .dkh-receipt {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: #eef9f2;
+            border: 1px solid #ccebd7;
+            border-radius: 12px;
+            padding: 16px 18px;
+            color: #1e3a2f;
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+        .dkh-receipt svg {
+            width: 19px;
+            height: 19px;
+            color: #15803d;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .dkh-receipt strong {
+            display: block;
+            font-size: 13.5px;
+            color: #0f172a;
+            margin-bottom: 3px;
+        }
+        .dkh-total-label {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+        .dkh-subtotal-val {
+            display: block;
+            font-size: 22px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+        .dkh-ppn-box {
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid #dbe3ed;
+            border-radius: 9px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .dkh-ppn-amount {
+            font-size: 13px;
+            color: #475569;
+            margin: 0 0 16px;
+            font-variant-numeric: tabular-nums;
+        }
+        .dkh-grand-val {
+            display: block;
+            font-size: 26px;
+            font-weight: 800;
+            color: #092d58;
+            margin-bottom: 14px;
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+        }
+        .dkh-status-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .dkh-status-pill.is-sent {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .dkh-status-pill.is-draft {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .dkh-status-pill.is-empty {
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .dkh-error-box {
+            margin-bottom: 14px;
+            padding: 11px 14px;
+            border-radius: 9px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+        @media (max-width: 960px) {
+            .dkh-bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+@endpush
 
 @section('content')
     @php
         $package = $selectedParticipation?->package;
         $isSubmitted = $offer?->isSubmitted() ?? false;
+        $isDraft = $offer !== null && ! $isSubmitted;
         $initialSubtotal = 0;
 
         foreach ($dkhRows as $row) {
@@ -16,14 +402,27 @@
 
         $initialPpn = (int) round($initialSubtotal * ($ppnRate / 100));
         $initialTotal = $initialSubtotal + $initialPpn;
+
+        $shortCode = str_replace('PKT-', '', (string) ($package?->kode ?? ''));
+        $receiptCode = $offer?->submitted_at
+            ? "PEN-{$shortCode}-" . strtoupper(substr(str_replace('-', '', (string) $offer->id), -4))
+            : null;
     @endphp
 
-    <div class="admin-breadcrumb">Vendor / Harga penawaran</div>
+    <div class="dkh-breadcrumb">Vendor / Harga penawaran / Form DKH</div>
 
-    <div class="vendor-page-head">
+    <div class="dkh-header">
         <div>
-            <h1>Harga penawaran</h1>
-            <p>Susun rincian harga penawaran (DKH) dan kirim sebelum batas waktu server (WIB).</p>
+            <h1>Harga penawaran / Form DKH</h1>
+            <p>
+                @if ($isSubmitted && $offer?->submitted_at)
+                    Penawaran terkirim · {{ $offer->submitted_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB.
+                @elseif ($isDraft)
+                    Draf penawaran tersimpan · lengkapi dan kirim sebelum batas waktu server (WIB).
+                @else
+                    Susun rincian harga penawaran (DKH) dan kirim sebelum batas waktu server (WIB).
+                @endif
+            </p>
         </div>
 
         @if ($selectedParticipation && $package)
@@ -45,28 +444,74 @@
             </a>
         </section>
     @else
-        {{-- Pemilih Paket Pengadaan --}}
-        <form method="GET" action="{{ route('vendor.offers.index') }}" class="vendor-pkg-selector-bar">
-            <span class="vendor-pkg-selector-label">Paket pengadaan aktif</span>
-            <div class="custom-select" data-custom-select>
-                <select name="paket" data-auto-submit aria-label="Pilih paket pengadaan">
-                    @foreach ($participations as $item)
-                        @if ($item->package)
-                            <option
-                                value="{{ $item->package->kode }}"
-                                @selected($selectedParticipation && $selectedParticipation->id === $item->id)
-                            >
-                                {{ $item->package->kode }} &mdash; {{ $item->package->nama }} ({{ $item->status_label }})
-                            </option>
-                        @endif
-                    @endforeach
-                </select>
-            </div>
-        </form>
+        {{-- Pemilih Paket Pengadaan (jika mengikuti lebih dari 1 paket) --}}
+        @if ($participations->count() > 1)
+            <form method="GET" action="{{ route('vendor.offers.index') }}" class="vendor-pkg-selector-bar">
+                <span class="vendor-pkg-selector-label">Paket pengadaan aktif</span>
+                <div class="custom-select" data-custom-select>
+                    <select name="paket" data-auto-submit aria-label="Pilih paket pengadaan">
+                        @foreach ($participations as $item)
+                            @if ($item->package)
+                                <option
+                                    value="{{ $item->package->kode }}"
+                                    @selected($selectedParticipation && $selectedParticipation->id === $item->id)
+                                >
+                                    {{ $item->package->kode }} &mdash; {{ $item->package->nama }} ({{ $item->status_label }})
+                                </option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+            </form>
+        @endif
 
-        {{-- Banner Status Administrasi & Tenggat --}}
+        {{-- Hero Paket --}}
+        <section class="dkh-hero">
+            <div>
+                <div class="dkh-hero-eyebrow">
+                    {{ $package?->kode }}
+                    @if ($package?->jenis || $package?->kategori)
+                        / {{ collect([$package?->jenis, $package?->kategori])->filter()->implode(' · ') }}
+                    @endif
+                </div>
+                <h2>{{ $package?->nama }}</h2>
+                <p>
+                    {{ $package?->unit_penyelenggara ?: 'Fakultas Psikologi Universitas Indonesia' }}
+                    @if ($package?->published_at)
+                        · {{ $package->published_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y') }}
+                    @endif
+                </p>
+            </div>
+            <span class="dkh-hero-pill">Penawaran harga</span>
+        </section>
+
+        {{-- Stepper --}}
+        <div class="dkh-stepper" aria-label="Tahapan pengadaan">
+            <div class="dkh-step {{ $canSubmitOffer ? 'is-done' : '' }}">
+                <span class="dkh-step-circle">{!! $canSubmitOffer ? '&#10003;' : '1' !!}</span>
+                <span>Administrasi</span>
+            </div>
+            <div class="dkh-step is-active">
+                <span class="dkh-step-circle">2</span>
+                <span>Penawaran harga</span>
+            </div>
+            <div class="dkh-step">
+                <span class="dkh-step-circle">3</span>
+                <span>Negosiasi</span>
+            </div>
+            <div class="dkh-step">
+                <span class="dkh-step-circle">4</span>
+                <span>Penetapan</span>
+            </div>
+            <div class="dkh-step">
+                <span class="dkh-step-circle">5</span>
+                <span>Hasil</span>
+            </div>
+        </div>
+
+        {{-- Banner Status --}}
         @if (! $canSubmitOffer)
-            <div class="vendor-alert vendor-alert-locked" role="status">
+            <div class="dkh-banner is-locked" role="status">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
@@ -84,7 +529,7 @@
                 </div>
             </div>
         @elseif ($isDeadlinePassed)
-            <div class="vendor-alert vendor-alert-locked" role="status">
+            <div class="dkh-banner is-locked" role="status">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
@@ -94,74 +539,24 @@
                     <p>
                         Batas waktu pengiriman penawaran harga untuk paket {{ $package?->kode }} telah berakhir
                         @if ($deadline)
-                            ({{ $deadline->translatedFormat('j F Y, H:i') }} WIB)
+                            ({{ $deadline->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB)
                         @endif
-                        sehingga rincian harga bersifat hanya baca.
+                        sehingga isian dan pengiriman ulang dikunci.
                     </p>
                 </div>
             </div>
-        @elseif ($isSubmitted)
-            <div class="vendor-alert vendor-alert-success" role="status">
+        @else
+            <div class="dkh-banner is-success" role="status">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                     <polyline points="22 4 12 14.01 9 11.01"/>
                 </svg>
                 <div>
-                    <strong>Penawaran harga telah dikirim</strong>
-                    <p>
-                        Tercatat pada {{ $offer->submitted_at->translatedFormat('j F Y, H:i') }} WIB.
-                        Anda masih dapat memperbarui penawaran sebelum tenggat waktu server WIB berakhir.
-                    </p>
-                </div>
-            </div>
-        @else
-            <div class="vendor-legal-notice" role="status">
-                <span class="legal-notice-icon" aria-hidden="true">i</span>
-                <div>
-                    <strong>Administrasi lulus — penawaran harga dibuka</strong>
-                    <p>
-                        Isi harga satuan seluruh item kebutuhan di bawah ini. PPN {{ $ppnRate }}% dihitung otomatis sesuai pengaturan sistem,
-                        dan penawaran Anda bersifat rahasia bagi vendor lain.
-                    </p>
+                    <strong>Anda telah lulus administrasi</strong>
+                    <p>Penawaran harga hanya dapat diisi oleh peserta yang lulus administrasi. Nilai penawaran Anda bersifat rahasia bagi vendor lain.</p>
                 </div>
             </div>
         @endif
-
-        {{-- 3 Kartu Ringkasan --}}
-        <section class="vendor-sub-stats-grid" aria-label="Ringkasan penawaran harga">
-            <article class="vendor-stat-card">
-                <span class="vendor-stat-accent" aria-hidden="true"></span>
-                <p>Batas penawaran WIB</p>
-                <strong class="vendor-stat-date-val">
-                    {{ $deadline ? $deadline->translatedFormat('j M Y') : 'Belum diatur' }}
-                </strong>
-                <small>
-                    @if ($deadline)
-                        Pukul {{ $deadline->format('H:i') }} WIB · {{ $isDeadlinePassed ? 'Terkunci' : 'Masih dibuka' }}
-                    @else
-                        Ikuti jadwal pada detail paket
-                    @endif
-                </small>
-            </article>
-
-            <article class="vendor-stat-card">
-                <span class="vendor-stat-accent" aria-hidden="true"></span>
-                <p>Status penawaran</p>
-                <strong class="vendor-stat-date-val">
-                    {{ $offer ? $offer->status_label : $selectedParticipation->offer_status }}
-                </strong>
-                <small>Administrasi: {{ $selectedParticipation->administration_status }}</small>
-            </article>
-
-            <article class="vendor-stat-card">
-                <span class="vendor-stat-accent" aria-hidden="true"></span>
-                <p>Total penawaran</p>
-                <strong class="vendor-stat-money-val" data-summary-total-top>
-                    Rp{{ number_format($initialTotal, 0, ',', '.') }}
-                </strong>
-                <small>Termasuk PPN {{ $ppnRate }}%</small>
-            </article>
-        </section>
 
         <form
             method="POST"
@@ -173,36 +568,26 @@
         >
             @csrf
 
-            {{-- Tabel Rincian DKH --}}
-            <section class="vendor-card vendor-legal-list-card">
-                <div class="vendor-card-heading">
-                    <div>
-                        <h2>Rincian penawaran harga (DKH) &middot; {{ $package?->kode }}</h2>
-                        <p>Masukkan harga satuan sebelum PPN dalam Rupiah (Rp) untuk setiap item kebutuhan.</p>
-                    </div>
-
-                    @if ($offer)
-                        <a href="{{ route('vendor.offers.download', $selectedParticipation) }}" class="vendor-small-link">
-                            Unduh penawaran
-                        </a>
-                    @endif
-                </div>
+            {{-- Tabel Daftar Kuantitas dan Harga (DKH) --}}
+            <section class="dkh-card">
+                <h2>Daftar Kuantitas dan Harga (DKH)</h2>
+                <p class="dkh-card-sub">Harga satuan dalam rupiah sebelum PPN. Nilai pada kotak dapat diubah hingga batas waktu server.</p>
 
                 @if ($errors->any())
-                    <div class="vendor-inline-error" role="alert">
+                    <div class="dkh-error-box" role="alert">
                         {{ $errors->first() }}
                     </div>
                 @endif
 
-                <div class="vendor-table-wrap">
-                    <table class="vendor-table offer-dkh-table">
+                <div class="dkh-table-wrap">
+                    <table class="dkh-table">
                         <thead>
                             <tr>
-                                <th>No.</th>
-                                <th>Uraian kebutuhan &amp; spesifikasi</th>
-                                <th>Volume</th>
-                                <th>Harga satuan (Rp)</th>
-                                <th>Total harga (Rp)</th>
+                                <th style="min-width: 240px;">Uraian barang</th>
+                                <th style="width: 90px;">Jumlah</th>
+                                <th style="width: 100px;">Satuan</th>
+                                <th style="min-width: 220px;">Harga satuan (Rp)</th>
+                                <th style="min-width: 150px;">Jumlah (Rp)</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -217,180 +602,145 @@
                                         ? number_format($unitInt, 0, ',', '.')
                                         : '';
                                     $lineTotal = $unitInt !== null ? (int) round($row['jumlah'] * $unitInt) : 0;
+                                    $qtyDisplay = fmod((float) $row['jumlah'], 1.0) === 0.0
+                                        ? number_format((float) $row['jumlah'], 0, ',', '.')
+                                        : rtrim(rtrim(number_format((float) $row['jumlah'], 2, ',', '.'), '0'), ',');
                                 @endphp
                                 <tr data-dkh-row data-qty="{{ $row['jumlah'] }}">
-                                    <td data-label="No.">{{ $idx + 1 }}</td>
-                                    <td data-label="Uraian kebutuhan">
-                                        <strong>{{ $row['nama'] }}</strong>
-                                        <span>{{ $row['spesifikasi'] }}</span>
+                                    <td>
+                                        <span class="dkh-item-name">{{ $row['nama'] }}</span>
+                                        @if (! empty($row['spesifikasi']) && $row['spesifikasi'] !== '-')
+                                            <span class="dkh-item-spec">{{ $row['spesifikasi'] }}</span>
+                                        @endif
                                     </td>
-                                    <td data-label="Volume">
-                                        <strong>{{ $row['volume_label'] }}</strong>
-                                    </td>
-                                    <td data-label="Harga satuan (Rp)">
-                                        <div class="offer-price-input-wrap">
-                                            <span class="offer-currency-prefix" aria-hidden="true">Rp</span>
-                                            <input
-                                                type="text"
-                                                name="harga_satuan[{{ $idx }}]"
-                                                value="{{ $displayInput }}"
-                                                inputmode="numeric"
-                                                placeholder="0"
-                                                aria-label="Harga satuan {{ $row['nama'] }}"
-                                                data-unit-price
-                                                @disabled(! $isEditable)
-                                                @class([
-                                                    'admin-input offer-price-input',
-                                                    'is-invalid' => $errors->has("harga_satuan.{$idx}"),
-                                                    'admin-input-readonly' => ! $isEditable,
-                                                ])
-                                            >
-                                        </div>
+                                    <td>{{ $qtyDisplay }}</td>
+                                    <td>{{ $row['satuan'] }}</td>
+                                    <td>
+                                        <label for="harga-satuan-{{ $idx }}" class="dkh-price-label">Harga satuan</label>
+                                        <input
+                                            id="harga-satuan-{{ $idx }}"
+                                            type="text"
+                                            name="harga_satuan[{{ $idx }}]"
+                                            value="{{ $displayInput }}"
+                                            inputmode="numeric"
+                                            placeholder="0"
+                                            data-unit-price
+                                            @disabled(! $isEditable)
+                                            @class([
+                                                'dkh-price-input',
+                                                'is-invalid' => $errors->has("harga_satuan.{$idx}"),
+                                            ])
+                                        >
                                         @error("harga_satuan.{$idx}")
                                             <p class="admin-field-error">{{ $message }}</p>
                                         @enderror
                                     </td>
-                                    <td data-label="Total harga (Rp)" class="offer-line-total-cell">
-                                        <strong data-line-total>
-                                            Rp{{ number_format($lineTotal, 0, ',', '.') }}
-                                        </strong>
+                                    <td class="dkh-line-total" data-line-total>
+                                        {{ number_format($lineTotal, 0, ',', '.') }}
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="vendor-empty-state">
-                                        Rincian kebutuhan paket belum tersedia.
+                                    <td colspan="5" style="text-align: center; color: #64748b; padding: 24px;">
+                                        Rincian item kebutuhan (DKH) paket belum tersedia.
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
+
+                <p class="dkh-table-foot">
+                    @if ($deadline)
+                        Batas penawaran: {{ $deadline->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB (UTC+7). Setelah batas waktu, isian dan pengiriman ulang dikunci.
+                    @else
+                        Mengikuti batas waktu penawaran pada jadwal paket. Setelah batas waktu, isian dan pengiriman ulang dikunci.
+                    @endif
+                </p>
             </section>
 
-            {{-- Grid Bawah: Dokumen & Catatan (Kiri) + Ringkasan & Kirim (Kanan) --}}
-            <div class="vendor-legal-bottom-grid">
-                <section class="vendor-card">
-                    <div class="vendor-card-heading">
-                        <div>
-                            <h2>Dokumen &amp; catatan penawaran</h2>
-                            <p>Lampirkan surat penawaran harga resmi jika diperlukan (opsional, {{ $allowedFormatsLabel }}, maks. {{ $maxFileSizeMb }} MB).</p>
-                        </div>
-                    </div>
+            {{-- Grid Bawah: Ulasan sebelum mengirim (Kiri) + Total penawaran Anda (Kanan) --}}
+            <div class="dkh-bottom-grid">
+                <div>
+                    <section class="dkh-card">
+                        <h2>Ulasan sebelum mengirim</h2>
+                        <ul class="dkh-check-list">
+                            <li>
+                                <span class="dkh-check-icon" aria-hidden="true">&#10003;</span>
+                                <span>Jumlah dan spesifikasi mengikuti template paket.</span>
+                            </li>
+                            <li>
+                                <span class="dkh-check-icon" aria-hidden="true">&#10003;</span>
+                                <span>Harga satuan dan total telah diperiksa.</span>
+                            </li>
+                            <li>
+                                <span class="dkh-check-icon" aria-hidden="true">&#10003;</span>
+                                <span>Penawaran ini hanya berisi harga perusahaan Anda.</span>
+                            </li>
+                        </ul>
 
-                    <div class="admin-form-field">
-                        <span class="admin-form-label">Dokumen penawaran harga</span>
                         @if ($isEditable)
-                            <div
-                                class="legal-dropzone @error('file') is-invalid @enderror"
-                                data-dropzone
-                                tabindex="0"
-                                role="button"
-                                aria-label="Pilih atau seret dokumen penawaran harga"
-                            >
-                                <input
-                                    id="offer-file-input"
-                                    type="file"
-                                    name="file"
-                                    accept="{{ $allowedAcceptAttr }}"
-                                    class="sr-only"
-                                    data-dropzone-input
-                                >
-                                <div class="legal-dropzone-title">
-                                    <span aria-hidden="true">&uarr;</span> Pilih atau seret berkas penawaran
-                                </div>
-                                <p class="legal-dropzone-file" data-dropzone-filename>
-                                    @if ($offer?->file_name)
-                                        {{ $offer->file_name }}
-                                        @if ($offer->file_size)
-                                            &middot; {{ $offer->formatted_size }}
-                                        @endif
-                                    @else
-                                        Format: {{ $allowedFormatsLabel }} &middot; Maksimal {{ $maxFileSizeMb }} MB
-                                    @endif
-                                </p>
-                                <span
-                                    class="legal-dropzone-pill {{ $offer?->file_name ? 'is-saved' : 'is-ready' }}"
-                                    data-dropzone-status
-                                    @if (! $offer?->file_name) hidden @endif
-                                >
-                                    {{ $offer?->file_name ? 'Berkas tersimpan' : 'Siap disimpan' }}
-                                </span>
+                            <div class="dkh-actions">
+                                <button type="submit" name="action" value="submit" class="btn btn-yellow">
+                                    {{ $isSubmitted ? 'Tinjau & kirim ulang' : 'Tinjau & kirim penawaran' }}
+                                </button>
+                                <button type="submit" name="action" value="draft" class="btn btn-outline">
+                                    Simpan draf
+                                </button>
                             </div>
-                            @error('file')
-                                <p class="admin-field-error">{{ $message }}</p>
-                            @enderror
-                        @else
-                            <div class="offer-readonly-file">
-                                <span>{{ $offer?->file_name ?: 'Tidak ada lampiran dokumen penawaran' }}</span>
-                                @if ($offer)
-                                    <a href="{{ route('vendor.offers.download', $selectedParticipation) }}" class="legal-action-link">
-                                        Unduh
-                                    </a>
-                                @endif
+                        @elseif ($offer)
+                            <div class="dkh-actions">
+                                <a href="{{ route('vendor.offers.download', $selectedParticipation) }}" class="btn btn-outline">
+                                    Unduh ringkasan penawaran
+                                </a>
                             </div>
                         @endif
-                    </div>
+                    </section>
 
-                    <div class="admin-form-field" style="margin-bottom: 0;">
-                        <span class="admin-form-label">Catatan penawaran (garansi, jadwal kirim, masa berlaku harga)</span>
-                        <textarea
-                            name="catatan"
-                            rows="3"
-                            aria-label="Catatan penawaran"
-                            placeholder="Contoh: Harga termasuk pengiriman, instalasi, dan garansi resmi pabrikan..."
-                            @disabled(! $isEditable)
-                            @class(['admin-textarea', 'admin-input-readonly' => ! $isEditable])
-                        >{{ old('catatan', $offer?->catatan) }}</textarea>
-                        @error('catatan')
-                            <p class="admin-field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </section>
+                    @if ($isSubmitted && $offer?->submitted_at)
+                        <div class="dkh-receipt" role="status">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                            <div>
+                                <strong>Bukti penawaran diterima</strong>
+                                <div>
+                                    {{ $receiptCode }} · Dikirim {{ auth()->user()->name }} pada {{ $offer->submitted_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i.s') }} WIB. Konfirmasi dalam aplikasi telah terkirim.
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
 
-                <section class="vendor-card offer-summary-card">
-                    <div class="vendor-card-heading">
-                        <div>
-                            <h2>Ringkasan penawaran</h2>
-                            <p>Perhitungan otomatis berdasarkan rincian harga satuan DKH.</p>
-                        </div>
-                    </div>
+                <section class="dkh-card">
+                    <h2>Total penawaran Anda</h2>
 
-                    <div class="offer-summary-rows">
-                        <div class="offer-summary-row">
-                            <span>Subtotal sebelum PPN</span>
-                            <strong data-summary-subtotal>Rp{{ number_format($initialSubtotal, 0, ',', '.') }}</strong>
-                        </div>
-                        <div class="offer-summary-row">
-                            <span>PPN ({{ $ppnRate }}%)</span>
-                            <strong data-summary-ppn>Rp{{ number_format($initialPpn, 0, ',', '.') }}</strong>
-                        </div>
-                        <div class="offer-summary-row is-grand-total">
-                            <span>Total penawaran</span>
-                            <strong data-summary-total>Rp{{ number_format($initialTotal, 0, ',', '.') }}</strong>
-                        </div>
-                    </div>
+                    <span class="dkh-total-label" style="margin-top: 12px;">Subtotal sebelum PPN</span>
+                    <strong class="dkh-subtotal-val" data-summary-subtotal>
+                        Rp{{ number_format($initialSubtotal, 0, ',', '.') }}
+                    </strong>
 
-                    <p class="vendor-account-footnote">
-                        Harga penawaran Anda bersifat rahasia dan tidak dapat dilihat oleh vendor lain.
-                        Seluruh nilai dihitung ulang oleh server dan terkunci otomatis setelah tenggat WIB.
+                    <span class="dkh-total-label" style="font-weight: 700; color: #0f172a;">Tarif PPN</span>
+                    <div class="dkh-ppn-box">
+                        <span>{{ $ppnRate }}%</span>
+                        <span style="font-size: 11px; color: #64748b; font-weight: 600;">Tetap</span>
+                    </div>
+                    <p class="dkh-ppn-amount">
+                        PPN: <span data-summary-ppn>Rp{{ number_format($initialPpn, 0, ',', '.') }}</span>
                     </p>
 
-                    @if ($isEditable)
-                        <div class="offer-submit-actions">
-                            <button type="submit" name="action" value="draft" class="btn btn-outline">
-                                Simpan draf
-                            </button>
-                            <button type="submit" name="action" value="submit" class="btn btn-yellow">
-                                {{ $isSubmitted ? 'Perbarui & kirim penawaran' : 'Kirim penawaran harga' }}
-                            </button>
-                        </div>
-                    @elseif ($offer)
-                        <div class="offer-submit-actions">
-                            <a href="{{ route('vendor.offers.download', $selectedParticipation) }}" class="btn btn-outline">
-                                Unduh ringkasan penawaran
-                            </a>
-                        </div>
+                    <span class="dkh-total-label">Total setelah PPN</span>
+                    <strong class="dkh-grand-val" data-summary-total>
+                        Rp{{ number_format($initialTotal, 0, ',', '.') }}
+                    </strong>
+
+                    @if ($isSubmitted)
+                        <span class="dkh-status-pill is-sent">Penawaran terkirim</span>
+                    @elseif ($isDraft)
+                        <span class="dkh-status-pill is-draft">Draf tersimpan</span>
+                    @else
+                        <span class="dkh-status-pill is-empty">Belum terkirim</span>
                     @endif
                 </section>
             </div>
@@ -402,109 +752,50 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const form = document.querySelector('[data-offer-form]');
+            if (!form) return;
+
             const formatRp = (num) => `Rp${Math.round(num || 0).toLocaleString('id-ID')}`;
+            const formatPlain = (num) => Math.round(num || 0).toLocaleString('id-ID');
             const formatThousands = (digits) => digits ? parseInt(digits, 10).toLocaleString('id-ID') : '';
 
-            if (form) {
-                const ppnRate = parseFloat(form.dataset.ppnRate || '11') || 0;
-                const rows = Array.from(form.querySelectorAll('[data-dkh-row]'));
-                const subtotalEl = form.querySelector('[data-summary-subtotal]');
-                const ppnEl = form.querySelector('[data-summary-ppn]');
-                const totalEl = form.querySelector('[data-summary-total]');
-                const topTotalEl = document.querySelector('[data-summary-total-top]');
+            const ppnRate = parseFloat(form.dataset.ppnRate || '11') || 0;
+            const rows = Array.from(form.querySelectorAll('[data-dkh-row]'));
+            const subtotalEl = form.querySelector('[data-summary-subtotal]');
+            const ppnEl = form.querySelector('[data-summary-ppn]');
+            const totalEl = form.querySelector('[data-summary-total]');
 
-                const recalc = () => {
-                    let subtotal = 0;
-                    rows.forEach((row) => {
-                        const qty = parseFloat(row.dataset.qty || '1') || 0;
-                        const input = row.querySelector('[data-unit-price]');
-                        const lineEl = row.querySelector('[data-line-total]');
-                        const digits = (input?.value || '').replace(/\D+/g, '');
-                        const unit = digits ? parseInt(digits, 10) : 0;
-                        const lineTotal = Math.round(qty * unit);
-                        subtotal += lineTotal;
-                        if (lineEl) lineEl.textContent = formatRp(lineTotal);
-                    });
-
-                    const ppn = Math.round(subtotal * (ppnRate / 100));
-                    const grand = subtotal + ppn;
-
-                    if (subtotalEl) subtotalEl.textContent = formatRp(subtotal);
-                    if (ppnEl) ppnEl.textContent = formatRp(ppn);
-                    if (totalEl) totalEl.textContent = formatRp(grand);
-                    if (topTotalEl) topTotalEl.textContent = formatRp(grand);
-                };
-
+            const recalc = () => {
+                let subtotal = 0;
                 rows.forEach((row) => {
+                    const qty = parseFloat(row.dataset.qty || '1') || 0;
                     const input = row.querySelector('[data-unit-price]');
-                    if (!input) return;
-                    input.addEventListener('input', () => {
-                        const digits = input.value.replace(/\D+/g, '');
-                        input.value = formatThousands(digits);
-                        recalc();
-                    });
+                    const lineEl = row.querySelector('[data-line-total]');
+                    const digits = (input?.value || '').replace(/\D+/g, '');
+                    const unit = digits ? parseInt(digits, 10) : 0;
+                    const lineTotal = Math.round(qty * unit);
+                    subtotal += lineTotal;
+                    if (lineEl) lineEl.textContent = formatPlain(lineTotal);
                 });
 
-                recalc();
-            }
+                const ppn = Math.round(subtotal * (ppnRate / 100));
+                const grand = subtotal + ppn;
 
-            // Dropzone interaksi untuk berkas penawaran
-            const formatBytes = (bytes) => {
-                if (!bytes || bytes <= 0) return '0 KB';
-                if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`;
-                return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+                if (subtotalEl) subtotalEl.textContent = formatRp(subtotal);
+                if (ppnEl) ppnEl.textContent = formatRp(ppn);
+                if (totalEl) totalEl.textContent = formatRp(grand);
             };
 
-            document.querySelectorAll('[data-dropzone]').forEach((zone) => {
-                const input = zone.querySelector('[data-dropzone-input]');
-                const text = zone.querySelector('[data-dropzone-filename]');
-                const pill = zone.querySelector('[data-dropzone-status]');
+            rows.forEach((row) => {
+                const input = row.querySelector('[data-unit-price]');
                 if (!input) return;
-
-                const showFile = (file) => {
-                    if (!file) return;
-                    if (text) text.textContent = `${file.name} · ${formatBytes(file.size)}`;
-                    if (pill) {
-                        pill.hidden = false;
-                        pill.textContent = 'Berkas siap disimpan';
-                        pill.classList.remove('is-saved');
-                        pill.classList.add('is-ready');
-                    }
-                };
-
-                zone.addEventListener('click', () => input.click());
-                zone.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        input.click();
-                    }
-                });
-                input.addEventListener('change', () => {
-                    if (input.files && input.files[0]) showFile(input.files[0]);
-                });
-                ['dragenter', 'dragover'].forEach((evt) => {
-                    zone.addEventListener(evt, (e) => {
-                        e.preventDefault();
-                        zone.classList.add('is-dragover');
-                    });
-                });
-                ['dragleave', 'drop'].forEach((evt) => {
-                    zone.addEventListener(evt, (e) => {
-                        e.preventDefault();
-                        zone.classList.remove('is-dragover');
-                    });
-                });
-                zone.addEventListener('drop', (e) => {
-                    const files = e.dataTransfer?.files;
-                    if (!files || !files.length) return;
-                    try {
-                        const dt = new DataTransfer();
-                        dt.items.add(files[0]);
-                        input.files = dt.files;
-                    } catch (err) {}
-                    showFile(files[0]);
+                input.addEventListener('input', () => {
+                    const digits = input.value.replace(/\D+/g, '');
+                    input.value = formatThousands(digits);
+                    recalc();
                 });
             });
+
+            recalc();
         });
     </script>
 @endpush

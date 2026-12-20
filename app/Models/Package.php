@@ -39,6 +39,28 @@ class Package extends Model
     public const PPN_RATE = 11;
 
     /**
+     * Dokumen persyaratan wajib inti pada setiap paket pengadaan.
+     *
+     * @var list<string>
+     */
+    public const CORE_REQUIRED_DOCUMENTS = [
+        'NIB Perusahaan',
+        'Data Rekening Perusahaan',
+        'Sertifikat usaha berbasis risiko',
+    ];
+
+    /**
+     * Dokumen master yang dikecualikan dari daftar default persyaratan administrasi.
+     *
+     * @var list<string>
+     */
+    public const EXCLUDED_MASTER_REQUIREMENTS = [
+        'pengalaman sejenis',
+        'npwp perusahaan',
+        'surat pernyataan',
+    ];
+
+    /**
      * @var list<string>
      */
     protected $fillable = [
@@ -58,6 +80,15 @@ class Package extends Model
         'persyaratan',
         'jadwal',
         'batas_administrasi',
+        'additional_eval_method',
+        'additional_eval_at',
+        'awarded_participation_id',
+        'awarded_vendor_id',
+        'awarded_reason',
+        'awarded_by',
+        'awarded_at',
+        'result_summary',
+        'result_published_at',
         'tahap',
         'published_at',
     ];
@@ -70,6 +101,9 @@ class Package extends Model
         return [
             'tanggal_pengadaan' => 'date',
             'batas_administrasi' => 'datetime',
+            'additional_eval_at' => 'datetime',
+            'awarded_at' => 'datetime',
+            'result_published_at' => 'datetime',
             'published_at' => 'datetime',
             'hps_sebelum_ppn' => 'integer',
             'ppn_persen' => 'integer',
@@ -84,6 +118,30 @@ class Package extends Model
     public function getRouteKeyName(): string
     {
         return 'kode';
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Participation, $this>
+     */
+    public function awardedParticipation(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Participation::class, 'awarded_participation_id');
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Vendor, $this>
+     */
+    public function awardedVendor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Vendor::class, 'awarded_vendor_id');
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<User, $this>
+     */
+    public function awarder(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'awarded_by');
     }
 
     /**
@@ -186,6 +244,17 @@ class Package extends Model
     public function getResolvedDocumentRequirementsAttribute(): array
     {
         $rawRequirements = is_array($this->persyaratan) ? $this->persyaratan : [];
+        $coreItems = [];
+        $seen = [];
+
+        foreach (self::CORE_REQUIRED_DOCUMENTS as $coreName) {
+            $coreItems[] = [
+                'name' => $coreName,
+                'is_required' => true,
+            ];
+            $seen[mb_strtolower(trim($coreName))] = true;
+        }
+
         $structured = [];
 
         foreach ($rawRequirements as $entry) {
@@ -195,15 +264,21 @@ class Package extends Model
             }
 
             if (preg_match('/^(.+?)\s*[·•-]\s*(Wajib|Opsional)$/iu', $text, $matches)) {
+                $name = trim($matches[1]);
+                $key = mb_strtolower($name);
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
                 $structured[] = [
-                    'name' => trim($matches[1]),
+                    'name' => $name,
                     'is_required' => mb_strtolower(trim($matches[2])) === 'wajib',
                 ];
             }
         }
 
-        if (! empty($structured)) {
-            return $structured;
+        if (! empty($structured) || ! empty($rawRequirements)) {
+            return array_merge($coreItems, $structured);
         }
 
         $masterDocs = RequirementDocumentType::query()
@@ -212,18 +287,18 @@ class Package extends Model
             ->orderBy('nama')
             ->get();
 
-        $items = [];
+        $items = $coreItems;
         foreach ($masterDocs as $doc) {
+            $key = mb_strtolower(trim($doc->nama));
+            if (isset($seen[$key]) || in_array($key, self::EXCLUDED_MASTER_REQUIREMENTS, true)) {
+                continue;
+            }
+            $seen[$key] = true;
             $items[] = [
                 'name' => $doc->nama,
                 'is_required' => (bool) $doc->is_required,
             ];
         }
-
-        $items[] = [
-            'name' => 'Dokumen teknis & spesifikasi penawaran',
-            'is_required' => true,
-        ];
 
         return $items;
     }
