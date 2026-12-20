@@ -427,3 +427,31 @@
         font-size: 13px;
     }
 }
+
+.d-profile-gate-box {
+    margin: 10px 0 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--warning-soft);
+    border: 1px solid var(--warning-border);
+    color: var(--warning);
+}
+
+.d-profile-gate-box strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.d-profile-gate-box p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+}
+
+.d-btn-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}

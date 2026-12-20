@@ -2,9 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\BusinessCategory;
+use App\Models\BusinessEntityType;
 use App\Models\ProcurementCategory;
 use App\Models\RequirementDocumentType;
 use App\Models\SystemSetting;
+use App\Models\Vendor;
 use App\Models\VendorEvaluationAspect;
 use Illuminate\Database\Seeder;
 
@@ -26,6 +29,20 @@ class MasterDataSeeder extends Seeder
             ProcurementCategory::updateOrCreate(
                 ['nama' => $category['nama']],
                 $category
+            );
+        }
+
+        foreach (Vendor::BENTUK_BADAN_USAHA as $entityName) {
+            BusinessEntityType::updateOrCreate(
+                ['nama' => $entityName],
+                ['status' => BusinessEntityType::STATUS_AKTIF]
+            );
+        }
+
+        foreach (Vendor::KATEGORI_USAHA as $businessCategoryName) {
+            BusinessCategory::updateOrCreate(
+                ['nama' => $businessCategoryName],
+                ['status' => BusinessCategory::STATUS_AKTIF]
             );
         }
 

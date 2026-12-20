@@ -114,6 +114,12 @@ Route::middleware('auth')
     ->controller(AuthController::class)
     ->group(function (): void {
 
+        Route::get('/ganti-kata-sandi', 'showForcePasswordChange')
+            ->name('password.force-change');
+
+        Route::put('/ganti-kata-sandi', 'updateForcePasswordChange')
+            ->name('password.force-change.update');
+
         Route::post('/logout', 'logout')
             ->name('logout');
 
@@ -163,6 +169,15 @@ Route::middleware(['auth', 'role:vendor'])
                 Route::put('/data-perusahaan', 'update')
                     ->name('company.update');
 
+                Route::post('/data-perusahaan/email/verifikasi', 'verifyEmailChange')
+                    ->name('company.email.verify');
+
+                Route::post('/data-perusahaan/email/kirim-ulang', 'resendEmailChangeOtp')
+                    ->name('company.email.resend');
+
+                Route::post('/data-perusahaan/email/batal', 'cancelEmailChange')
+                    ->name('company.email.cancel');
+
             });
 
 
@@ -181,6 +196,9 @@ Route::middleware(['auth', 'role:vendor'])
 
                 Route::post('/dokumen-legalitas/{document}/perbarui', 'replace')
                     ->name('legalities.replace');
+
+                Route::delete('/dokumen-legalitas/{document}', 'destroy')
+                    ->name('legalities.destroy');
 
                 Route::get('/dokumen-legalitas/{document}/berkas', 'file')
                     ->name('legalities.file');
@@ -423,11 +441,32 @@ Route::middleware(['auth', 'role:superadmin'])
                 Route::put('/pengaturan/kategori/{category}', 'updateCategory')
                     ->name('settings.categories.update');
 
+                Route::post('/pengaturan/badan-usaha', 'storeBusinessEntity')
+                    ->name('settings.business-entities.store');
+
+                Route::put('/pengaturan/badan-usaha/{businessEntity}', 'updateBusinessEntity')
+                    ->name('settings.business-entities.update');
+
+                Route::delete('/pengaturan/badan-usaha/{businessEntity}', 'destroyBusinessEntity')
+                    ->name('settings.business-entities.destroy');
+
+                Route::post('/pengaturan/kategori-usaha', 'storeBusinessCategory')
+                    ->name('settings.business-categories.store');
+
+                Route::put('/pengaturan/kategori-usaha/{businessCategory}', 'updateBusinessCategory')
+                    ->name('settings.business-categories.update');
+
+                Route::delete('/pengaturan/kategori-usaha/{businessCategory}', 'destroyBusinessCategory')
+                    ->name('settings.business-categories.destroy');
+
                 Route::post('/pengaturan/dokumen', 'storeDocument')
                     ->name('settings.documents.store');
 
                 Route::put('/pengaturan/dokumen/{document}', 'updateDocument')
                     ->name('settings.documents.update');
+
+                Route::delete('/pengaturan/dokumen/{document}', 'destroyDocument')
+                    ->name('settings.documents.destroy');
 
                 Route::post('/pengaturan/aspek', 'storeAspect')
                     ->name('settings.aspects.store');

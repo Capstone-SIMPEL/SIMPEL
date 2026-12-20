@@ -51,6 +51,7 @@ class VendorManagementController extends Controller
         $incompleteProfiles = max(0, $totalVendors - $completeProfiles);
         $withHistoryCount = Vendor::has('histories')->count();
 
+        $businessEntityTypes = Vendor::availableBusinessEntityTypes();
         $businessCategories = Vendor::availableBusinessCategories();
         $categories = collect($businessCategories)
             ->merge(Vendor::query()->distinct()->pluck('kategori_usaha'))
@@ -72,6 +73,7 @@ class VendorManagementController extends Controller
                 'withHistoryCount' => $withHistoryCount,
             ],
             'categories' => $categories,
+            'businessEntityTypes' => $businessEntityTypes,
             'businessCategories' => $businessCategories,
             'statuses' => Vendor::DIRECTORY_STATUSES,
             'filters' => [
@@ -119,6 +121,7 @@ class VendorManagementController extends Controller
                 'alamat' => $validated['alamat'] !== '' ? $validated['alamat'] : null,
                 'nama_penanggung_jawab' => $validated['nama_penanggung_jawab'],
                 'nomor_telepon' => $validated['nomor_telepon'],
+                'email_perusahaan' => $validated['email'],
                 'status_verifikasi' => $isComplete
                     ? Vendor::STATUS_TERVERIFIKASI
                     : Vendor::STATUS_BELUM_LENGKAP,

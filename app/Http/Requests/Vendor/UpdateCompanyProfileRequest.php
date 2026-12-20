@@ -58,6 +58,10 @@ class UpdateCompanyProfileRequest extends FormRequest
     public function rules(): array
     {
         $currentYear = (int) now('Asia/Jakarta')->year;
+        $allowedEntityTypes = array_values(array_unique(array_filter(array_merge(
+            Vendor::availableBusinessEntityTypes(),
+            [$this->user()?->vendor?->bentuk_badan_usaha]
+        ))));
         $allowedCategories = array_values(array_unique(array_merge(
             Vendor::availableBusinessCategories(),
             $this->user()?->vendor?->effective_categories ?? []
@@ -65,7 +69,7 @@ class UpdateCompanyProfileRequest extends FormRequest
 
         return [
             'nama_perusahaan' => ['required', 'string', 'max:255'],
-            'bentuk_badan_usaha' => ['required', 'string', Rule::in(Vendor::BENTUK_BADAN_USAHA)],
+            'bentuk_badan_usaha' => ['required', 'string', Rule::in($allowedEntityTypes)],
             'tahun_berdiri' => ['required', 'integer', 'min:1900', "max:{$currentYear}"],
             'nib' => ['required', 'string', 'max:40'],
             'npwp' => ['required', 'string', 'max:40'],
@@ -77,7 +81,12 @@ class UpdateCompanyProfileRequest extends FormRequest
             'kode_pos' => ['required', 'regex:/^[0-9]{5}$/'],
             'nama_penanggung_jawab' => ['required', 'string', 'max:255'],
             'nomor_telepon' => ['required', 'regex:/^[0-9]{8,15}$/'],
-            'email_perusahaan' => ['required', 'email:rfc', 'max:255'],
+            'email_perusahaan' => [
+                'required',
+                'email:rfc',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($this->user()?->id),
+            ],
         ];
     }
 
@@ -114,6 +123,7 @@ class UpdateCompanyProfileRequest extends FormRequest
             'nomor_telepon.regex' => 'Telepon perusahaan harus berupa 8–15 digit angka tanpa tanda hubung.',
             'email_perusahaan.required' => 'Email perusahaan wajib diisi.',
             'email_perusahaan.email' => 'Format email perusahaan tidak valid.',
+            'email_perusahaan.unique' => 'Email perusahaan tersebut sudah digunakan oleh akun lain.',
         ];
     }
 }

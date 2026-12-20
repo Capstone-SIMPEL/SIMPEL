@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     */
     public function up(): void
     {
         Schema::create('vendor_legal_documents', function (Blueprint $table) {
@@ -19,17 +22,17 @@ return new class extends Migration
             $table->string('mime_type', 120)->nullable();
             $table->unsignedBigInteger('file_size')->nullable();
             $table->string('status', 40)->default('tersimpan');
-            $table->unsignedSmallInteger('version')->default(1);
-            $table->boolean('is_current')->default(true);
             $table->text('notes')->nullable();
             $table->dateTime('uploaded_at')->nullable();
             $table->timestamps();
 
-            $table->index(['vendor_id', 'is_current']);
-            $table->index(['vendor_id', 'document_type']);
+            $table->unique(['vendor_id', 'document_type']);
         });
     }
 
+    /**
+     * Reverse the migrations.
+     */
     public function down(): void
     {
         Schema::dropIfExists('vendor_legal_documents');

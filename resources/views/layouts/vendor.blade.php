@@ -84,7 +84,7 @@
                         <polyline points="14 2 14 8 20 8"/>
                         <path d="m9 15 2 2 4-4"/>
                     </svg>
-                    <span>Dokumen legalitas</span>
+                    <span>Dokumen perusahaan</span>
                 </a>
                 <a href="{{ route('procurement.index') }}" class="admin-nav-item">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

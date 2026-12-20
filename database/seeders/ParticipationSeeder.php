@@ -81,7 +81,6 @@ class ParticipationSeeder extends Seeder
             }
 
             $profileDocs = VendorLegalDocument::forVendor($vendor->id)
-                ->current()
                 ->get()
                 ->keyBy('document_type');
 

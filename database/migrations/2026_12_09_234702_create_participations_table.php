@@ -6,43 +6,35 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     */
     public function up(): void
     {
         Schema::create('participations', function (Blueprint $table) {
-            // Primary key menggunakan UUIDv7
             $table->uuid('id')->primary();
-
-            // Relasi dengan tabel vendors
             $table->foreignUuid('vendor_id')
                 ->constrained('vendors')
                 ->restrictOnDelete();
-
-            // Relasi dengan tabel packages
             $table->foreignUuid('package_id')
                 ->constrained('packages')
                 ->restrictOnDelete();
-
-            // Status keikutsertaan vendor
-            $table->string('status', 50)
-                ->default('terdaftar');
-
-            // Waktu keikutsertaan
+            $table->string('status', 50)->default('terdaftar');
             $table->timestamp('registered_at')->nullable();
-
-            // Waktu penyelesaian pengadaan
+            $table->timestamp('invited_at')->nullable();
+            $table->timestamp('document_submitted_at')->nullable();
+            $table->timestamp('offer_submitted_at')->nullable();
             $table->timestamp('completed_at')->nullable();
-
-            // Waktu pembuatan dan pembaruan data
             $table->timestamps();
 
-            // Mencegah vendor mendaftar paket yang sama dua kali
             $table->unique(['vendor_id', 'package_id']);
-
-            // Index untuk pencarian status vendor
             $table->index(['vendor_id', 'status']);
         });
     }
 
+    /**
+     * Reverse the migrations.
+     */
     public function down(): void
     {
         Schema::dropIfExists('participations');

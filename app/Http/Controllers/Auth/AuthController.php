@@ -7,8 +7,10 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterVendorRequest;
 use App\Http\Requests\Auth\VerifyVendorRegistrationRequest;
 use App\Mail\VendorOtpMail;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Vendor;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +52,31 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = $request->user();
+
+        if ($user->mustChangePassword()) {
+            return redirect()
+                ->route('password.force-change')
+                ->with('info', 'Akun Anda dibuat oleh Super Admin. Demi keamanan, Anda wajib mengganti kata sandi awal sebelum menggunakan SIMPEL.');
+        }
+
+        if ($user->isVendor()) {
+            $vendor = $user->vendor;
+            if ($vendor !== null) {
+                $vendor->setRelation('user', $user);
+
+                if (! $vendor->hasCompleteCompanyProfile()) {
+                    $percent = $vendor->profile_completion_percent;
+
+                    return redirect()
+                        ->route('vendor.company.edit')
+                        ->with(
+                            'info',
+                            "Selamat datang, {$user->display_name}. Kelengkapan profil perusahaan Anda saat ini {$percent}%. Lengkapi Data perusahaan hingga 100% agar dapat mengikuti pengadaan."
+                        );
+                }
+            }
+        }
+
         $targetRoute = match (true) {
             $user->isSuperadmin() => 'superadmin.users.index',
             $user->isAdminPbj() => 'pbj.packages.index',
@@ -65,7 +92,7 @@ class AuthController extends Controller
     public function showRegister(): View
     {
         return view('auth.register', [
-            'businessTypes' => Vendor::BENTUK_BADAN_USAHA,
+            'businessTypes' => Vendor::availableBusinessEntityTypes(),
             'businessCategories' => Vendor::availableBusinessCategories(),
         ]);
     }
@@ -319,8 +346,11 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->route(self::REDIRECT_AFTER_VENDOR_AUTH)
-            ->with('status', "Verifikasi email berhasil! Akun vendor {$pending['nama_perusahaan']} berhasil dibuat.");
+            ->route('vendor.company.edit')
+            ->with(
+                'status',
+                "Verifikasi email berhasil! Akun vendor {$pending['nama_perusahaan']} berhasil dibuat. Silakan lengkapi Data perusahaan hingga 100% terlebih dahulu agar dapat mengikuti pengadaan."
+            );
     }
 
     public function resendVerificationOtp(Request $request): RedirectResponse
@@ -393,6 +423,124 @@ class AuthController extends Controller
         return redirect()
             ->route('procurement.index')
             ->with('status', 'Anda telah keluar dari akun SIMPEL.');
+    }
+
+    /**
+     * Tampilkan halaman wajib ganti kata sandi bagi akun yang dibuat oleh Super Admin.
+     */
+    public function showForcePasswordChange(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user->mustChangePassword()) {
+            return $this->redirectToUserHome($user);
+        }
+
+        return view('auth.force-change-password', [
+            'user' => $user,
+        ]);
+    }
+
+    /**
+     * Simpan kata sandi baru yang wajib diganti saat login pertama.
+     */
+    public function updateForcePasswordChange(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user->mustChangePassword()) {
+            return $this->redirectToUserHome($user);
+        }
+
+        $validated = $request->validate([
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
+                function (string $attribute, mixed $value, Closure $fail) use ($user): void {
+                    $password = (string) $value;
+                    $hasUpper = preg_match('/[A-Z]/', $password) === 1;
+                    $hasLower = preg_match('/[a-z]/', $password) === 1;
+                    $hasDigit = preg_match('/[0-9]/', $password) === 1;
+                    $hasSpecial = preg_match('/[^A-Za-z0-9]/', $password) === 1;
+
+                    if (! ($hasUpper && $hasLower && $hasDigit && $hasSpecial)) {
+                        $fail('Kata sandi baru minimal 8 karakter dan harus mengandung huruf besar, huruf kecil, angka, serta karakter khusus.');
+
+                        return;
+                    }
+
+                    if (Hash::check($password, (string) $user->password)) {
+                        $fail('Kata sandi baru tidak boleh sama dengan kata sandi awal.');
+                    }
+                },
+            ],
+        ], [
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        DB::transaction(function () use ($user, $validated, $request): void {
+            $user->forceFill([
+                'password' => $validated['password'],
+                'must_change_password' => false,
+            ])->save();
+
+            AuditLog::create([
+                'actor_id' => $user->id,
+                'target_user_id' => $user->id,
+                'action' => AuditLog::ACTION_USER_UPDATED,
+                'target_label' => "{$user->name} ({$user->email})",
+                'reason' => 'Pengguna menyelesaikan penggantian kata sandi wajib pada login pertama.',
+                'source_ref' => 'halaman wajib ganti kata sandi',
+                'changes' => [
+                    ['field' => 'Kata sandi', 'before' => 'Kata sandi awal', 'after' => 'Kata sandi pribadi baru'],
+                    ['field' => 'Status ganti kata sandi wajib', 'before' => 'Wajib', 'after' => 'Selesai'],
+                ],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        $request->session()->regenerate();
+
+        return $this->redirectToUserHome(
+            $user->fresh(),
+            "Kata sandi berhasil diperbarui. Selamat datang di SIMPEL, {$user->display_name}."
+        );
+    }
+
+    protected function redirectToUserHome(User $user, ?string $statusMessage = null): RedirectResponse
+    {
+        if ($user->isVendor()) {
+            $vendor = $user->vendor;
+            if ($vendor !== null) {
+                $vendor->setRelation('user', $user);
+
+                if (! $vendor->hasCompleteCompanyProfile()) {
+                    $percent = $vendor->profile_completion_percent;
+                    $message = $statusMessage
+                        ? "{$statusMessage} Lengkapi Data perusahaan hingga 100% (saat ini {$percent}%) agar dapat mengikuti pengadaan."
+                        : "Kelengkapan profil perusahaan Anda saat ini {$percent}%. Lengkapi Data perusahaan hingga 100% agar dapat mengikuti pengadaan.";
+
+                    return redirect()
+                        ->route('vendor.company.edit')
+                        ->with('status', $message);
+                }
+            }
+        }
+
+        $targetRoute = match (true) {
+            $user->isSuperadmin() => 'superadmin.users.index',
+            $user->isAdminPbj() => 'pbj.packages.index',
+            $user->isVendor() => self::REDIRECT_AFTER_VENDOR_AUTH,
+            default => self::REDIRECT_AFTER_AUTH,
+        };
+
+        $redirect = redirect()->route($targetRoute);
+
+        return $statusMessage !== null ? $redirect->with('status', $statusMessage) : $redirect;
     }
 
     public function ssoPlaceholder(): RedirectResponse

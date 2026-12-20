@@ -5,6 +5,8 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SuperAdmin\UpdateSystemParametersRequest;
 use App\Models\AuditLog;
+use App\Models\BusinessCategory;
+use App\Models\BusinessEntityType;
 use App\Models\Package;
 use App\Models\ProcurementCategory;
 use App\Models\RequirementDocumentType;
@@ -15,6 +17,7 @@ use App\Models\VendorLegalDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -24,6 +27,8 @@ class MasterSettingController extends Controller
     {
         $categories = ProcurementCategory::query()->orderBy('created_at')->orderBy('nama')->get();
         $documents = RequirementDocumentType::query()->orderBy('created_at')->orderBy('nama')->get();
+        $businessEntities = BusinessEntityType::query()->orderBy('created_at')->orderBy('nama')->get();
+        $businessCategories = BusinessCategory::query()->orderBy('created_at')->orderBy('nama')->get();
         $aspects = VendorEvaluationAspect::query()->orderBy('created_at')->orderBy('nama')->get();
         $settings = SystemSetting::allAsMap();
 
@@ -37,6 +42,16 @@ class MasterSettingController extends Controller
             ? $documents->firstWhere('id', $selectedDocumentId)
             : ($documents->firstWhere('nama', 'Surat pernyataan') ?? $documents->first());
 
+        $selectedBusinessEntityId = trim($request->string('entity')->toString()) ?: trim((string) old('edit_business_entity_id', ''));
+        $selectedBusinessEntity = $selectedBusinessEntityId !== ''
+            ? $businessEntities->firstWhere('id', $selectedBusinessEntityId)
+            : $businessEntities->first();
+
+        $selectedBusinessCategoryId = trim($request->string('business_category')->toString()) ?: trim((string) old('edit_business_category_id', ''));
+        $selectedBusinessCategory = $selectedBusinessCategoryId !== ''
+            ? $businessCategories->firstWhere('id', $selectedBusinessCategoryId)
+            : $businessCategories->first();
+
         $activeFormats = array_values(array_filter(array_map(
             static fn (string $v): string => strtoupper(trim($v)),
             explode(',', $settings['format_unggah'] ?? 'PDF,JPG,PNG')
@@ -45,9 +60,13 @@ class MasterSettingController extends Controller
         return view('superadmin.settings.index', [
             'categories' => $categories,
             'documents' => $documents,
+            'businessEntities' => $businessEntities,
+            'businessCategories' => $businessCategories,
             'aspects' => $aspects,
             'selectedCategory' => $selectedCategory,
             'selectedDocument' => $selectedDocument,
+            'selectedBusinessEntity' => $selectedBusinessEntity,
+            'selectedBusinessCategory' => $selectedBusinessCategory,
             'settings' => $settings,
             'activeFormats' => $activeFormats,
             'availableFormats' => SystemSetting::AVAILABLE_FORMATS,
@@ -111,20 +130,6 @@ class MasterSettingController extends Controller
 
             if ($before['nama'] !== $newName) {
                 Package::where('kategori', $before['nama'])->update(['kategori' => $newName]);
-                Vendor::where('kategori_usaha', $before['nama'])->update(['kategori_usaha' => $newName]);
-
-                Vendor::whereNotNull('kategori_usaha_tags')->get()->each(function (Vendor $vendor) use ($before, $newName): void {
-                    $tags = $vendor->kategori_usaha_tags;
-                    if (! is_array($tags) || ! in_array($before['nama'], $tags, true)) {
-                        return;
-                    }
-
-                    $updatedTags = array_values(array_unique(array_map(
-                        static fn (string $tag): string => $tag === $before['nama'] ? $newName : $tag,
-                        $tags
-                    )));
-                    $vendor->update(['kategori_usaha_tags' => $updatedTags]);
-                });
             }
 
             AuditLog::create([
@@ -145,14 +150,223 @@ class MasterSettingController extends Controller
             ->with('status', "Kategori pengadaan \"{$category->nama}\" berhasil diperbarui.");
     }
 
+    public function storeBusinessEntity(Request $request): RedirectResponse
+    {
+        $validated = $request->validateWithBag('createBusinessEntity', [
+            'nama' => ['required', 'string', 'max:120', 'unique:business_entity_types,nama'],
+            'status' => ['required', Rule::in([BusinessEntityType::STATUS_AKTIF, BusinessEntityType::STATUS_NONAKTIF])],
+        ], [
+            'nama.required' => 'Nama bentuk badan usaha wajib diisi.',
+            'nama.unique' => 'Bentuk badan usaha ini sudah terdaftar.',
+        ]);
+
+        $entity = DB::transaction(function () use ($validated, $request): BusinessEntityType {
+            $entity = BusinessEntityType::create([
+                'nama' => trim($validated['nama']),
+                'status' => $validated['status'],
+            ]);
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'action' => AuditLog::ACTION_MASTER_BUSINESS_ENTITY,
+                'target_label' => "Badan usaha: {$entity->nama}",
+                'reason' => "Menambahkan bentuk badan usaha baru ({$entity->status_label}).",
+                'changes' => ['nama' => $entity->nama, 'status' => $entity->status],
+                'ip_address' => $request->ip(),
+            ]);
+
+            return $entity;
+        });
+
+        return redirect()
+            ->route('superadmin.settings.index', ['entity' => $entity->id])
+            ->with('status', "Bentuk badan usaha \"{$entity->nama}\" berhasil ditambahkan.");
+    }
+
+    public function updateBusinessEntity(Request $request, BusinessEntityType $businessEntity): RedirectResponse
+    {
+        $validated = $request->validateWithBag('updateBusinessEntity', [
+            'nama' => ['required', 'string', 'max:120', Rule::unique('business_entity_types', 'nama')->ignore($businessEntity->id)],
+            'status' => ['nullable', Rule::in([BusinessEntityType::STATUS_AKTIF, BusinessEntityType::STATUS_NONAKTIF])],
+        ], [
+            'nama.required' => 'Nama bentuk badan usaha wajib diisi.',
+            'nama.unique' => 'Nama bentuk badan usaha ini sudah digunakan.',
+        ]);
+
+        $before = ['nama' => $businessEntity->nama, 'status' => $businessEntity->status];
+
+        DB::transaction(function () use ($businessEntity, $validated, $before, $request): void {
+            $newName = trim($validated['nama']);
+
+            $businessEntity->update([
+                'nama' => $newName,
+                'status' => $validated['status'] ?? $businessEntity->status,
+            ]);
+
+            if ($before['nama'] !== $newName) {
+                Vendor::where('bentuk_badan_usaha', $before['nama'])->update(['bentuk_badan_usaha' => $newName]);
+            }
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'action' => AuditLog::ACTION_MASTER_BUSINESS_ENTITY,
+                'target_label' => "Badan usaha: {$businessEntity->nama}",
+                'reason' => "Memperbarui bentuk badan usaha ({$businessEntity->status_label}).",
+                'changes' => [
+                    'before' => $before,
+                    'after' => ['nama' => $businessEntity->nama, 'status' => $businessEntity->status],
+                ],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return redirect()
+            ->route('superadmin.settings.index', ['entity' => $businessEntity->id])
+            ->with('status', "Bentuk badan usaha \"{$businessEntity->nama}\" berhasil diperbarui.");
+    }
+
+    public function destroyBusinessEntity(Request $request, BusinessEntityType $businessEntity): RedirectResponse
+    {
+        $deletedName = $businessEntity->nama;
+        $before = ['nama' => $businessEntity->nama, 'status' => $businessEntity->status];
+
+        DB::transaction(function () use ($businessEntity, $deletedName, $before, $request): void {
+            $businessEntity->delete();
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'action' => AuditLog::ACTION_MASTER_BUSINESS_ENTITY,
+                'target_label' => "Badan usaha: {$deletedName}",
+                'reason' => "Menghapus bentuk badan usaha \"{$deletedName}\" dari master data.",
+                'changes' => ['before' => $before, 'after' => null],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return redirect()
+            ->route('superadmin.settings.index')
+            ->with('status', "Bentuk badan usaha \"{$deletedName}\" berhasil dihapus.");
+    }
+
+    public function storeBusinessCategory(Request $request): RedirectResponse
+    {
+        $validated = $request->validateWithBag('createBusinessCategory', [
+            'nama' => ['required', 'string', 'max:120', 'unique:business_categories,nama'],
+            'status' => ['required', Rule::in([BusinessCategory::STATUS_AKTIF, BusinessCategory::STATUS_NONAKTIF])],
+        ], [
+            'nama.required' => 'Nama kategori usaha wajib diisi.',
+            'nama.unique' => 'Kategori usaha ini sudah terdaftar.',
+        ]);
+
+        $businessCategory = DB::transaction(function () use ($validated, $request): BusinessCategory {
+            $businessCategory = BusinessCategory::create([
+                'nama' => trim($validated['nama']),
+                'status' => $validated['status'],
+            ]);
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'action' => AuditLog::ACTION_MASTER_BUSINESS_CATEGORY,
+                'target_label' => "Kategori usaha: {$businessCategory->nama}",
+                'reason' => "Menambahkan kategori usaha baru ({$businessCategory->status_label}).",
+                'changes' => ['nama' => $businessCategory->nama, 'status' => $businessCategory->status],
+                'ip_address' => $request->ip(),
+            ]);
+
+            return $businessCategory;
+        });
+
+        return redirect()
+            ->route('superadmin.settings.index', ['business_category' => $businessCategory->id])
+            ->with('status', "Kategori usaha \"{$businessCategory->nama}\" berhasil ditambahkan.");
+    }
+
+    public function updateBusinessCategory(Request $request, BusinessCategory $businessCategory): RedirectResponse
+    {
+        $validated = $request->validateWithBag('updateBusinessCategory', [
+            'nama' => ['required', 'string', 'max:120', Rule::unique('business_categories', 'nama')->ignore($businessCategory->id)],
+            'status' => ['nullable', Rule::in([BusinessCategory::STATUS_AKTIF, BusinessCategory::STATUS_NONAKTIF])],
+        ], [
+            'nama.required' => 'Nama kategori usaha wajib diisi.',
+            'nama.unique' => 'Nama kategori usaha ini sudah digunakan.',
+        ]);
+
+        $before = ['nama' => $businessCategory->nama, 'status' => $businessCategory->status];
+
+        DB::transaction(function () use ($businessCategory, $validated, $before, $request): void {
+            $newName = trim($validated['nama']);
+
+            $businessCategory->update([
+                'nama' => $newName,
+                'status' => $validated['status'] ?? $businessCategory->status,
+            ]);
+
+            if ($before['nama'] !== $newName) {
+                Vendor::where('kategori_usaha', $before['nama'])->update(['kategori_usaha' => $newName]);
+
+                Vendor::whereNotNull('kategori_usaha_tags')->get()->each(function (Vendor $vendor) use ($before, $newName): void {
+                    $tags = $vendor->kategori_usaha_tags;
+                    if (! is_array($tags) || ! in_array($before['nama'], $tags, true)) {
+                        return;
+                    }
+
+                    $updatedTags = array_values(array_unique(array_map(
+                        static fn (string $tag): string => $tag === $before['nama'] ? $newName : $tag,
+                        $tags
+                    )));
+                    $vendor->update(['kategori_usaha_tags' => $updatedTags]);
+                });
+            }
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'action' => AuditLog::ACTION_MASTER_BUSINESS_CATEGORY,
+                'target_label' => "Kategori usaha: {$businessCategory->nama}",
+                'reason' => "Memperbarui kategori usaha ({$businessCategory->status_label}).",
+                'changes' => [
+                    'before' => $before,
+                    'after' => ['nama' => $businessCategory->nama, 'status' => $businessCategory->status],
+                ],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return redirect()
+            ->route('superadmin.settings.index', ['business_category' => $businessCategory->id])
+            ->with('status', "Kategori usaha \"{$businessCategory->nama}\" berhasil diperbarui.");
+    }
+
+    public function destroyBusinessCategory(Request $request, BusinessCategory $businessCategory): RedirectResponse
+    {
+        $deletedName = $businessCategory->nama;
+        $before = ['nama' => $businessCategory->nama, 'status' => $businessCategory->status];
+
+        DB::transaction(function () use ($businessCategory, $deletedName, $before, $request): void {
+            $businessCategory->delete();
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'action' => AuditLog::ACTION_MASTER_BUSINESS_CATEGORY,
+                'target_label' => "Kategori usaha: {$deletedName}",
+                'reason' => "Menghapus kategori usaha \"{$deletedName}\" dari master data.",
+                'changes' => ['before' => $before, 'after' => null],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return redirect()
+            ->route('superadmin.settings.index')
+            ->with('status', "Kategori usaha \"{$deletedName}\" berhasil dihapus.");
+    }
+
     public function storeDocument(Request $request): RedirectResponse
     {
         $validated = $request->validateWithBag('createDocument', [
             'nama' => ['required', 'string', 'max:150', 'unique:requirement_document_types,nama'],
             'is_required' => ['required', 'boolean'],
         ], [
-            'nama.required' => 'Nama jenis dokumen wajib diisi.',
-            'nama.unique' => 'Jenis dokumen ini sudah terdaftar.',
+            'nama.required' => 'Nama dokumen wajib diisi.',
+            'nama.unique' => 'Dokumen legalitas ini sudah terdaftar.',
         ]);
 
         $document = DB::transaction(function () use ($validated, $request): RequirementDocumentType {
@@ -166,7 +380,7 @@ class MasterSettingController extends Controller
                 'actor_id' => $request->user()->id,
                 'action' => AuditLog::ACTION_MASTER_DOCUMENT,
                 'target_label' => "Dokumen: {$document->nama}",
-                'reason' => "Menambahkan jenis dokumen persyaratan ({$document->default_long_label}).",
+                'reason' => "Menambahkan dokumen legalitas perusahaan ({$document->default_long_label}).",
                 'changes' => ['nama' => $document->nama, 'is_required' => $document->is_required],
                 'ip_address' => $request->ip(),
             ]);
@@ -176,7 +390,7 @@ class MasterSettingController extends Controller
 
         return redirect()
             ->route('superadmin.settings.index', ['document' => $document->id])
-            ->with('status', "Jenis dokumen \"{$document->nama}\" berhasil ditambahkan.");
+            ->with('status', "Dokumen legalitas \"{$document->nama}\" berhasil ditambahkan.");
     }
 
     public function updateDocument(Request $request, RequirementDocumentType $document): RedirectResponse
@@ -185,7 +399,7 @@ class MasterSettingController extends Controller
             'nama' => ['nullable', 'string', 'max:150', Rule::unique('requirement_document_types', 'nama')->ignore($document->id)],
             'is_required' => ['required', 'boolean'],
         ], [
-            'nama.unique' => 'Nama jenis dokumen ini sudah digunakan.',
+            'nama.unique' => 'Nama dokumen ini sudah digunakan.',
         ]);
 
         $before = ['nama' => $document->nama, 'is_required' => $document->is_required];
@@ -229,7 +443,84 @@ class MasterSettingController extends Controller
 
         return redirect()
             ->route('superadmin.settings.index', ['document' => $document->id])
-            ->with('status', "Jenis dokumen \"{$document->nama}\" berhasil diperbarui.");
+            ->with('status', "Dokumen legalitas \"{$document->nama}\" berhasil diperbarui.");
+    }
+
+    public function destroyDocument(Request $request, RequirementDocumentType $document): RedirectResponse
+    {
+        $deletedName = $document->nama;
+        $normalizedName = mb_strtolower(trim($deletedName));
+        $before = [
+            'nama' => $document->nama,
+            'is_required' => $document->is_required,
+            'status' => $document->status,
+        ];
+
+        $filesToDelete = [];
+        $deletedVendorDocsCount = 0;
+
+        DB::transaction(function () use ($document, $deletedName, $normalizedName, $before, $request, &$filesToDelete, &$deletedVendorDocsCount): void {
+            $matchingVendorDocs = VendorLegalDocument::query()
+                ->whereRaw('LOWER(document_type) = ?', [$normalizedName])
+                ->get();
+
+            $affectedVendorIds = $matchingVendorDocs
+                ->pluck('vendor_id')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            foreach ($matchingVendorDocs as $vendorDoc) {
+                if (filled($vendorDoc->file_path)) {
+                    $filesToDelete[] = (string) $vendorDoc->file_path;
+                }
+            }
+
+            $deletedVendorDocsCount = $matchingVendorDocs->count();
+
+            if ($matchingVendorDocs->isNotEmpty()) {
+                VendorLegalDocument::query()
+                    ->whereIn('id', $matchingVendorDocs->pluck('id'))
+                    ->delete();
+            }
+
+            if (! empty($affectedVendorIds)) {
+                Vendor::whereIn('id', $affectedVendorIds)
+                    ->get()
+                    ->each(static fn (Vendor $vendor) => VendorLegalDocument::syncVendorSummary($vendor));
+            }
+
+            $document->delete();
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'action' => AuditLog::ACTION_MASTER_DOCUMENT,
+                'target_label' => "Dokumen: {$deletedName}",
+                'reason' => "Menghapus dokumen legalitas perusahaan \"{$deletedName}\" beserta {$deletedVendorDocsCount} berkas vendor terkait.",
+                'changes' => [
+                    'before' => $before,
+                    'after' => null,
+                ],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        foreach (array_values(array_unique(array_filter($filesToDelete))) as $filePath) {
+            if (Storage::disk('local')->exists($filePath)) {
+                Storage::disk('local')->delete($filePath);
+            }
+        }
+
+        $statusMessage = $deletedVendorDocsCount > 0
+            ? "Dokumen legalitas \"{$deletedName}\" beserta {$deletedVendorDocsCount} data dan berkas vendor terkait berhasil dihapus."
+            : "Dokumen legalitas \"{$deletedName}\" berhasil dihapus.";
+
+        return redirect()
+            ->route('superadmin.settings.index', array_filter([
+                'category' => $request->input('category'),
+            ]))
+            ->with('status', $statusMessage);
     }
 
     public function storeAspect(Request $request): RedirectResponse

@@ -252,21 +252,38 @@
                                 </a>
                             </div>
                         @elseif ($canJoin)
-                            <p class="card-body-text">
-                                Anda masuk sebagai <strong>{{ auth()->user()->display_name }}</strong>.
-                                Pastikan profil dan dokumen legalitas perusahaan sudah lengkap sebelum mendaftar pada paket ini.
-                            </p>
-                            <div class="side-actions">
-                                <form method="POST" action="{{ route('vendor.participations.store', $package) }}">
-                                    @csrf
-                                    <button type="submit" class="btn btn-yellow btn-block">
+                            @if (! ($vendorProfileComplete ?? true))
+                                <div class="d-profile-gate-box" role="alert">
+                                    <strong>Profil perusahaan belum lengkap ({{ $vendorProfilePercent ?? 0 }}%)</strong>
+                                    <p>
+                                        Perusahaan Anda belum dapat mengikuti pengadaan ini. Lengkapi Data perusahaan hingga <strong>100%</strong> terlebih dahulu agar dapat mendaftar.
+                                    </p>
+                                </div>
+                                <div class="side-actions">
+                                    <a href="{{ route('vendor.company.edit') }}" class="btn btn-yellow btn-block">
+                                        Lengkapi Data perusahaan
+                                    </a>
+                                    <button type="button" class="btn btn-outline btn-block d-btn-disabled" disabled>
                                         Ikuti pengadaan ini
                                     </button>
-                                </form>
-                                <a href="{{ route('vendor.dashboard') }}" class="btn btn-outline btn-block">
-                                    Kembali ke Dashboard Vendor
-                                </a>
-                            </div>
+                                </div>
+                            @else
+                                <p class="card-body-text">
+                                    Anda masuk sebagai <strong>{{ auth()->user()->display_name }}</strong>.
+                                    Pastikan profil dan dokumen legalitas perusahaan sudah lengkap sebelum mendaftar pada paket ini.
+                                </p>
+                                <div class="side-actions">
+                                    <form method="POST" action="{{ route('vendor.participations.store', $package) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-yellow btn-block">
+                                            Ikuti pengadaan ini
+                                        </button>
+                                    </form>
+                                    <a href="{{ route('vendor.dashboard') }}" class="btn btn-outline btn-block">
+                                        Kembali ke Dashboard Vendor
+                                    </a>
+                                </div>
+                            @endif
                         @else
                             <p class="card-body-text">
                                 @if ($package->tahap !== \App\Models\Package::TAHAP_PENDAFTARAN)

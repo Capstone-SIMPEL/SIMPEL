@@ -755,6 +755,46 @@ function initAdminWorkspace() {
         });
     }
 
+    const deleteDocModal = document.getElementById('delete-document-modal');
+    const deleteDocForm = document.getElementById('delete-document-form');
+    const deleteDocName = document.getElementById('delete-document-name');
+    if (deleteDocModal && deleteDocForm) {
+        document.querySelectorAll('[data-delete-doc-trigger]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                deleteDocForm.setAttribute('action', btn.getAttribute('data-delete-doc-action') || '#');
+                if (deleteDocName) {
+                    deleteDocName.textContent = btn.getAttribute('data-delete-doc-name') || 'dokumen ini';
+                }
+                deleteDocModal.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+    }
+
+    const deleteMasterModal = document.getElementById('delete-master-item-modal');
+    const deleteMasterForm = document.getElementById('delete-master-item-form');
+    const deleteMasterTitle = document.getElementById('delete-master-item-title');
+    const deleteMasterName = document.getElementById('delete-master-item-name');
+    const deleteMasterHint = document.getElementById('delete-master-item-hint');
+    if (deleteMasterModal && deleteMasterForm) {
+        document.querySelectorAll('[data-delete-master-trigger]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                deleteMasterForm.setAttribute('action', btn.getAttribute('data-delete-master-action') || '#');
+                if (deleteMasterTitle) {
+                    deleteMasterTitle.textContent = btn.getAttribute('data-delete-master-title') || 'Hapus data master';
+                }
+                if (deleteMasterName) {
+                    deleteMasterName.textContent = btn.getAttribute('data-delete-master-name') || 'data ini';
+                }
+                if (deleteMasterHint) {
+                    deleteMasterHint.textContent = btn.getAttribute('data-delete-master-hint') || '';
+                }
+                deleteMasterModal.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+    }
+
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') {
             return;

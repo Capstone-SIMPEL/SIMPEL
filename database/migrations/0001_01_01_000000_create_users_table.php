@@ -23,6 +23,7 @@ return new class extends Migration
                 ->index();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->boolean('must_change_password')->default(false)->index();
             $table->rememberToken();
             $table->timestamps();
         });
