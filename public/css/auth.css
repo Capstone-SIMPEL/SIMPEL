@@ -330,6 +330,10 @@ body.auth-body.auth-register-page {
     margin: 2px 0 14px;
 }
 
+.auth-login-swoosh path {
+    stroke: var(--yellow);
+}
+
 .auth-login-subtitle {
     margin: 0;
     max-width: 340px;
@@ -1153,4 +1157,58 @@ body.auth-body.auth-register-page {
         align-items: flex-start;
         gap: 8px;
     }
+}
+
+/* Halaman Wajib Ganti Kata Sandi */
+.force-pw-role-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--info-soft);
+    border: 1px solid var(--info-border);
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.force-pw-notice {
+    margin-top: 0;
+}
+
+.force-pw-actions {
+    margin-top: 22px;
+}
+
+.force-pw-logout-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.force-pw-logout-form {
+    display: inline;
+    margin: 0;
+}
+
+.force-pw-logout-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.force-pw-logout-btn:hover {
+    text-decoration: underline;
 }

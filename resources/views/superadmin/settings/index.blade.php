@@ -6,6 +6,8 @@
     @php
         $openCreateCategory = $errors->getBag('createCategory')->any();
         $openCreateDocument = $errors->getBag('createDocument')->any();
+        $openCreateBusinessEntity = $errors->getBag('createBusinessEntity')->any();
+        $openCreateBusinessCategory = $errors->getBag('createBusinessCategory')->any();
         $openCreateAspect = $errors->getBag('createAspect')->any();
 
         $ambangRaw = old('ambang_nilai_pengadaan', $settings['ambang_nilai_pengadaan'] ?? '');
@@ -125,25 +127,25 @@
             @endif
         </section>
 
-        {{-- 2. Jenis Dokumen Persyaratan --}}
+        {{-- 2. Dokumen Legalitas Perusahaan --}}
         <section class="admin-card master-card">
             <div class="master-card-top">
                 <div class="admin-card-head">
-                    <h2>Jenis dokumen persyaratan</h2>
+                    <h2>Dokumen legalitas perusahaan</h2>
                 </div>
                 <button
                     type="button"
                     class="btn btn-outline btn-sm"
                     data-modal-open="create-document-modal"
                 >
-                    + Jenis dokumen
+                    + Dokumen
                 </button>
             </div>
 
             <table class="admin-table">
                 <thead>
                     <tr>
-                        <th>Jenis dokumen</th>
+                        <th>Nama dokumen</th>
                         <th>Default</th>
                         <th>Aksi</th>
                     </tr>
@@ -159,17 +161,29 @@
                             </td>
                             <td data-label="Default">{{ $doc->default_label }}</td>
                             <td data-label="Aksi">
-                                <a
-                                    href="{{ route('superadmin.settings.index', array_filter(['category' => $selectedCategory?->id, 'document' => $doc->id])) }}"
-                                    @class(['action-edit-link', 'is-selected' => $isSelectedDoc])
-                                >
-                                    {{ $isSelectedDoc ? 'Dipilih →' : 'Edit' }}
-                                </a>
+                                <div class="master-doc-actions">
+                                    <a
+                                        href="{{ route('superadmin.settings.index', array_filter(['category' => $selectedCategory?->id, 'document' => $doc->id])) }}"
+                                        @class(['action-edit-link', 'is-selected' => $isSelectedDoc])
+                                    >
+                                        {{ $isSelectedDoc ? 'Dipilih →' : 'Edit' }}
+                                    </a>
+                                    <span class="master-action-sep" aria-hidden="true">&middot;</span>
+                                    <button
+                                        type="button"
+                                        class="action-delete-btn"
+                                        data-delete-doc-trigger
+                                        data-delete-doc-action="{{ route('superadmin.settings.documents.destroy', $doc) }}"
+                                        data-delete-doc-name="{{ $doc->nama }}"
+                                    >
+                                        Hapus
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="3" class="empty-package">Belum ada jenis dokumen persyaratan.</td>
+                            <td colspan="3" class="empty-package">Belum ada dokumen legalitas perusahaan.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -187,7 +201,7 @@
                     <input type="hidden" name="edit_document_id" value="{{ $selectedDocument->id }}">
 
                     <label for="inline-document-default" class="admin-form-label">
-                        Jenis dipilih · Dapat diperbarui
+                        Dokumen dipilih · Dapat diperbarui
                     </label>
                     <div class="master-inline-row">
                         <div class="custom-select" data-custom-select>
@@ -202,7 +216,238 @@
                         </div>
                         <button type="submit" class="btn btn-outline">Perbarui</button>
                     </div>
-                    <p class="master-hint">Admin PBJ menentukan checklist per paket dari master ini.</p>
+                    <p class="master-hint">Daftar ini menjadi acuan dokumen legalitas pada profil vendor dan checklist paket Admin PBJ.</p>
+                </form>
+            @endif
+        </section>
+    </div>
+
+    {{-- Baris Kedua: Bentuk Badan Usaha & Kategori Usaha (Profil Vendor) --}}
+    <div class="master-grid-2">
+        {{-- 3. Bentuk Badan Usaha --}}
+        <section class="admin-card master-card">
+            <div class="master-card-top">
+                <div class="admin-card-head">
+                    <h2>Bentuk badan usaha</h2>
+                </div>
+                <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    data-modal-open="create-business-entity-modal"
+                >
+                    + Badan usaha
+                </button>
+            </div>
+
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Bentuk badan usaha</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($businessEntities as $entity)
+                        @php
+                            $isSelectedEntity = $selectedBusinessEntity && $selectedBusinessEntity->id === $entity->id;
+                        @endphp
+                        <tr @class(['is-selected' => $isSelectedEntity])>
+                            <td class="user-cell">
+                                <strong>{{ $entity->nama }}</strong>
+                            </td>
+                            <td data-label="Status">
+                                <span @class([
+                                    'status-pill',
+                                    'status-aktif' => $entity->isActive(),
+                                    'status-nonaktif' => ! $entity->isActive(),
+                                ])>
+                                    {{ $entity->status_label }}
+                                </span>
+                            </td>
+                            <td data-label="Aksi">
+                                <div class="master-doc-actions">
+                                    <a
+                                        href="{{ route('superadmin.settings.index', array_filter([
+                                            'category' => $selectedCategory?->id,
+                                            'document' => $selectedDocument?->id,
+                                            'entity' => $entity->id,
+                                            'business_category' => $selectedBusinessCategory?->id,
+                                        ])) }}"
+                                        @class(['action-edit-link', 'is-selected' => $isSelectedEntity])
+                                    >
+                                        {{ $isSelectedEntity ? 'Dipilih →' : 'Edit' }}
+                                    </a>
+                                    <span class="master-action-sep" aria-hidden="true">&middot;</span>
+                                    <button
+                                        type="button"
+                                        class="action-delete-btn"
+                                        data-delete-master-trigger
+                                        data-delete-master-title="Hapus bentuk badan usaha"
+                                        data-delete-master-action="{{ route('superadmin.settings.business-entities.destroy', $entity) }}"
+                                        data-delete-master-name="{{ $entity->nama }}"
+                                        data-delete-master-hint="Bentuk badan usaha ini tidak lagi muncul pada pendaftaran dan profil vendor baru."
+                                    >
+                                        Hapus
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="3" class="empty-package">Belum ada bentuk badan usaha.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+            @if ($selectedBusinessEntity)
+                <form
+                    method="POST"
+                    action="{{ route('superadmin.settings.business-entities.update', $selectedBusinessEntity) }}"
+                    class="master-inline-editor"
+                    novalidate
+                >
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="edit_business_entity_id" value="{{ $selectedBusinessEntity->id }}">
+
+                    <label for="inline-entity-name" class="admin-form-label">Nama bentuk badan usaha</label>
+                    <div class="master-inline-row">
+                        <input
+                            id="inline-entity-name"
+                            type="text"
+                            name="nama"
+                            value="{{ (string) old('edit_business_entity_id') === (string) $selectedBusinessEntity->id ? old('nama') : $selectedBusinessEntity->nama }}"
+                            required
+                            @class(['admin-input', 'is-invalid' => $errors->updateBusinessEntity->has('nama')])
+                        >
+                        <div class="custom-select master-inline-status" data-custom-select>
+                            <select name="status" aria-label="Status bentuk badan usaha">
+                                <option value="aktif" @selected($selectedBusinessEntity->status === 'aktif')>Aktif</option>
+                                <option value="nonaktif" @selected($selectedBusinessEntity->status === 'nonaktif')>Nonaktif</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-outline">Perbarui</button>
+                    </div>
+                    @if ($errors->updateBusinessEntity->has('nama'))
+                        <p class="admin-field-error">{{ $errors->updateBusinessEntity->first('nama') }}</p>
+                    @endif
+                    <p class="master-hint">Digunakan pada formulir registrasi vendor dan halaman Data perusahaan.</p>
+                </form>
+            @endif
+        </section>
+
+        {{-- 4. Kategori Usaha --}}
+        <section class="admin-card master-card">
+            <div class="master-card-top">
+                <div class="admin-card-head">
+                    <h2>Kategori usaha</h2>
+                </div>
+                <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    data-modal-open="create-business-category-modal"
+                >
+                    + Kategori usaha
+                </button>
+            </div>
+
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Kategori usaha</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($businessCategories as $bizCat)
+                        @php
+                            $isSelectedBizCat = $selectedBusinessCategory && $selectedBusinessCategory->id === $bizCat->id;
+                        @endphp
+                        <tr @class(['is-selected' => $isSelectedBizCat])>
+                            <td class="user-cell">
+                                <strong>{{ $bizCat->nama }}</strong>
+                            </td>
+                            <td data-label="Status">
+                                <span @class([
+                                    'status-pill',
+                                    'status-aktif' => $bizCat->isActive(),
+                                    'status-nonaktif' => ! $bizCat->isActive(),
+                                ])>
+                                    {{ $bizCat->status_label }}
+                                </span>
+                            </td>
+                            <td data-label="Aksi">
+                                <div class="master-doc-actions">
+                                    <a
+                                        href="{{ route('superadmin.settings.index', array_filter([
+                                            'category' => $selectedCategory?->id,
+                                            'document' => $selectedDocument?->id,
+                                            'entity' => $selectedBusinessEntity?->id,
+                                            'business_category' => $bizCat->id,
+                                        ])) }}"
+                                        @class(['action-edit-link', 'is-selected' => $isSelectedBizCat])
+                                    >
+                                        {{ $isSelectedBizCat ? 'Dipilih →' : 'Edit' }}
+                                    </a>
+                                    <span class="master-action-sep" aria-hidden="true">&middot;</span>
+                                    <button
+                                        type="button"
+                                        class="action-delete-btn"
+                                        data-delete-master-trigger
+                                        data-delete-master-title="Hapus kategori usaha"
+                                        data-delete-master-action="{{ route('superadmin.settings.business-categories.destroy', $bizCat) }}"
+                                        data-delete-master-name="{{ $bizCat->nama }}"
+                                        data-delete-master-hint="Kategori usaha ini tidak lagi muncul pada pendaftaran dan halaman Data perusahaan vendor."
+                                    >
+                                        Hapus
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="3" class="empty-package">Belum ada kategori usaha.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+            @if ($selectedBusinessCategory)
+                <form
+                    method="POST"
+                    action="{{ route('superadmin.settings.business-categories.update', $selectedBusinessCategory) }}"
+                    class="master-inline-editor"
+                    novalidate
+                >
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="edit_business_category_id" value="{{ $selectedBusinessCategory->id }}">
+
+                    <label for="inline-bizcat-name" class="admin-form-label">Nama kategori usaha</label>
+                    <div class="master-inline-row">
+                        <input
+                            id="inline-bizcat-name"
+                            type="text"
+                            name="nama"
+                            value="{{ (string) old('edit_business_category_id') === (string) $selectedBusinessCategory->id ? old('nama') : $selectedBusinessCategory->nama }}"
+                            required
+                            @class(['admin-input', 'is-invalid' => $errors->updateBusinessCategory->has('nama')])
+                        >
+                        <div class="custom-select master-inline-status" data-custom-select>
+                            <select name="status" aria-label="Status kategori usaha">
+                                <option value="aktif" @selected($selectedBusinessCategory->status === 'aktif')>Aktif</option>
+                                <option value="nonaktif" @selected($selectedBusinessCategory->status === 'nonaktif')>Nonaktif</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-outline">Perbarui</button>
+                    </div>
+                    @if ($errors->updateBusinessCategory->has('nama'))
+                        <p class="admin-field-error">{{ $errors->updateBusinessCategory->first('nama') }}</p>
+                    @endif
+                    <p class="master-hint">Digunakan pada pilihan bidang usaha di registrasi vendor dan Data perusahaan.</p>
                 </form>
             @endif
         </section>
@@ -580,7 +825,7 @@
         </div>
     </div>
 
-    {{-- Modal + Jenis Dokumen --}}
+    {{-- Modal + Dokumen Legalitas Perusahaan --}}
     <div
         id="create-document-modal"
         @class(['admin-modal', 'is-open' => $openCreateDocument])
@@ -591,14 +836,14 @@
     >
         <div class="admin-modal-dialog">
             <div class="admin-modal-head">
-                <h3 id="create-document-title">Tambah jenis dokumen persyaratan</h3>
+                <h3 id="create-document-title">Tambah dokumen legalitas perusahaan</h3>
                 <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup">&times;</button>
             </div>
             <div class="admin-modal-body">
                 <form method="POST" action="{{ route('superadmin.settings.documents.store') }}" novalidate>
                     @csrf
                     <div class="admin-form-field">
-                        <label for="new-doc-name" class="admin-form-label">Nama jenis dokumen <span class="req">*</span></label>
+                        <label for="new-doc-name" class="admin-form-label">Nama dokumen <span class="req">*</span></label>
                         <input
                             id="new-doc-name"
                             type="text"
@@ -727,6 +972,173 @@
                     <div class="admin-modal-foot">
                         <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
                         <button type="submit" class="btn btn-yellow">Simpan perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Konfirmasi Hapus Dokumen Legalitas Perusahaan --}}
+    <div
+        id="delete-document-modal"
+        class="admin-modal"
+        data-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-document-title"
+    >
+        <div class="admin-modal-dialog">
+            <div class="admin-modal-head">
+                <h3 id="delete-document-title">Hapus dokumen legalitas perusahaan</h3>
+                <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <form id="delete-document-form" method="POST" action="#">
+                    @csrf
+                    @method('DELETE')
+                    @if ($selectedCategory)
+                        <input type="hidden" name="category" value="{{ $selectedCategory->id }}">
+                    @endif
+                    <p class="master-delete-confirm-text">
+                        Apakah Anda yakin ingin menghapus <strong id="delete-document-name"></strong> dari daftar master dokumen legalitas perusahaan?
+                    </p>
+                    <p class="master-hint">
+                        Tindakan ini juga akan menghapus secara permanen seluruh data dan berkas dokumen terkait yang sudah diunggah oleh vendor.
+                    </p>
+                    <div class="admin-modal-foot">
+                        <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                        <button type="submit" class="btn btn-danger-solid">Hapus dokumen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal + Bentuk Badan Usaha --}}
+    <div
+        id="create-business-entity-modal"
+        @class(['admin-modal', 'is-open' => $openCreateBusinessEntity])
+        data-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-business-entity-title"
+    >
+        <div class="admin-modal-dialog">
+            <div class="admin-modal-head">
+                <h3 id="create-business-entity-title">Tambah bentuk badan usaha</h3>
+                <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <form method="POST" action="{{ route('superadmin.settings.business-entities.store') }}" novalidate>
+                    @csrf
+                    <div class="admin-form-field">
+                        <label for="new-entity-name" class="admin-form-label">Nama bentuk badan usaha <span class="req">*</span></label>
+                        <input
+                            id="new-entity-name"
+                            type="text"
+                            name="nama"
+                            value="{{ $openCreateBusinessEntity ? old('nama') : '' }}"
+                            placeholder="Contoh: Perseroan Perorangan"
+                            required
+                            @class(['admin-input', 'is-invalid' => $errors->createBusinessEntity->has('nama')])
+                        >
+                        @if ($errors->createBusinessEntity->has('nama'))
+                            <p class="admin-field-error">{{ $errors->createBusinessEntity->first('nama') }}</p>
+                        @endif
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="new-entity-status" class="admin-form-label">Status</label>
+                        <div class="custom-select" data-custom-select>
+                            <select id="new-entity-status" name="status" aria-label="Status bentuk badan usaha">
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="admin-modal-foot">
+                        <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                        <button type="submit" class="btn btn-yellow">Simpan badan usaha</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal + Kategori Usaha --}}
+    <div
+        id="create-business-category-modal"
+        @class(['admin-modal', 'is-open' => $openCreateBusinessCategory])
+        data-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-business-category-title"
+    >
+        <div class="admin-modal-dialog">
+            <div class="admin-modal-head">
+                <h3 id="create-business-category-title">Tambah kategori usaha</h3>
+                <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <form method="POST" action="{{ route('superadmin.settings.business-categories.store') }}" novalidate>
+                    @csrf
+                    <div class="admin-form-field">
+                        <label for="new-bizcat-name" class="admin-form-label">Nama kategori usaha <span class="req">*</span></label>
+                        <input
+                            id="new-bizcat-name"
+                            type="text"
+                            name="nama"
+                            value="{{ $openCreateBusinessCategory ? old('nama') : '' }}"
+                            placeholder="Contoh: Konstruksi ringan"
+                            required
+                            @class(['admin-input', 'is-invalid' => $errors->createBusinessCategory->has('nama')])
+                        >
+                        @if ($errors->createBusinessCategory->has('nama'))
+                            <p class="admin-field-error">{{ $errors->createBusinessCategory->first('nama') }}</p>
+                        @endif
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="new-bizcat-status" class="admin-form-label">Status</label>
+                        <div class="custom-select" data-custom-select>
+                            <select id="new-bizcat-status" name="status" aria-label="Status kategori usaha">
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="admin-modal-foot">
+                        <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                        <button type="submit" class="btn btn-yellow">Simpan kategori usaha</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Konfirmasi Hapus Master Item (Badan Usaha / Kategori Usaha) --}}
+    <div
+        id="delete-master-item-modal"
+        class="admin-modal"
+        data-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-master-item-title"
+    >
+        <div class="admin-modal-dialog">
+            <div class="admin-modal-head">
+                <h3 id="delete-master-item-title">Hapus data master</h3>
+                <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <form id="delete-master-item-form" method="POST" action="#">
+                    @csrf
+                    @method('DELETE')
+                    <p class="master-delete-confirm-text">
+                        Apakah Anda yakin ingin menghapus <strong id="delete-master-item-name"></strong> dari daftar master data?
+                    </p>
+                    <p id="delete-master-item-hint" class="master-hint"></p>
+                    <div class="admin-modal-foot">
+                        <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                        <button type="submit" class="btn btn-danger-solid">Hapus data</button>
                     </div>
                 </form>
             </div>

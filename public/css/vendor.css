@@ -5,13 +5,13 @@
 ================================================== */
 
 .vendor-body {
-    --v-navy: #08264d;
-    --v-yellow: #ffd21f;
-    --v-bg: #f3f4f8;
-    --v-white: #ffffff;
-    --v-ink: #172a49;
-    --v-muted: #6b788e;
-    --v-line: #e3e8f0;
+    --v-navy: var(--navy);
+    --v-yellow: var(--yellow);
+    --v-bg: var(--bg);
+    --v-white: var(--surface);
+    --v-ink: var(--ink);
+    --v-muted: var(--muted);
+    --v-line: var(--line);
 
     margin: 0;
     background: var(--v-bg);
@@ -1038,7 +1038,7 @@
     flex-shrink: 0;
 
     background: #ffffff;
-    color: #0b2a5b;
+    color: var(--navy);
 
     border: 1px solid #dce2eb;
     border-radius: 6px;
@@ -1734,7 +1734,7 @@
     font-weight: 700;
 }
 
-.vendor-legal-notice strong {
+.vendor-legal-notice > div > strong {
     display: block;
     margin-bottom: 2px;
     color: var(--v-navy);
@@ -1747,6 +1747,12 @@
     color: var(--v-muted);
     font-size: 12px;
     line-height: 1.55;
+}
+
+.vendor-legal-notice p strong {
+    display: inline;
+    color: var(--v-navy);
+    font-weight: 700;
 }
 
 .vendor-legal-list-card {
@@ -2471,4 +2477,443 @@
     .vendor-body .offer-dkh-table td:nth-child(5) {
         text-align: left !important;
     }
+}
+
+/* ==========================================
+   Verifikasi Perubahan Email Perusahaan (OTP)
+   ========================================== */
+.company-email-change-alert {
+    margin-top: 10px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    background: var(--warning-soft);
+    border: 1px solid var(--warning-border);
+    color: var(--warning);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.company-email-pending-box {
+    margin-top: 12px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: var(--info-soft);
+    border: 1px solid var(--info-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.company-email-pending-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1 1 260px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+
+.company-email-pending-copy strong {
+    color: var(--navy);
+}
+
+.company-email-pending-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.company-account-pending-email {
+    color: var(--warning) !important;
+    font-size: 13px;
+    word-break: break-all;
+}
+
+.company-email-otp-dialog {
+    max-width: 520px;
+}
+
+.company-otp-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--line);
+    margin-bottom: 14px;
+}
+
+.company-otp-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.company-otp-summary-row strong {
+    color: var(--ink);
+    word-break: break-all;
+    text-align: right;
+}
+
+.company-otp-summary-row strong.is-highlight {
+    color: var(--navy);
+}
+
+.company-otp-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.company-otp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--info-soft);
+    border: 1px solid var(--info-border);
+    color: var(--info);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.company-otp-pill.is-expired {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger);
+}
+
+.company-otp-attempts {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.company-otp-attempts.is-low {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger);
+}
+
+.company-otp-input {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    text-align: center;
+    padding-left: 0.55em;
+    font-variant-numeric: tabular-nums;
+}
+
+.company-otp-modal-foot {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.company-otp-modal-primary-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+    .company-otp-summary-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .company-otp-summary-row strong {
+        text-align: left;
+    }
+
+    .company-otp-modal-foot,
+    .company-otp-modal-primary-group {
+        width: 100%;
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .company-otp-modal-foot .btn {
+        width: 100%;
+    }
+}
+
+/* Banner Pengingat Profil Belum 100% */
+.vendor-profile-incomplete-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--warning-soft);
+    border: 1px solid var(--warning-border);
+}
+
+.vendor-profile-incomplete-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--warning);
+    color: var(--surface);
+    font-size: 13px;
+    font-weight: 800;
+    margin-top: 1px;
+}
+
+.vendor-profile-incomplete-banner > div > strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--warning);
+}
+
+.vendor-profile-incomplete-banner p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+}
+
+.vendor-profile-incomplete-banner p strong {
+    display: inline;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.legal-missing-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+}
+
+.legal-missing-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--warning-border);
+    color: var(--warning);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Badge Tambahan, Status Wajib Belum Diunggah, & Input Terkunci pada Dokumen Legalitas */
+.vendor-body .legal-docs-table td:first-child .legal-req-tag.is-custom {
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+.legal-file-meta small.is-required-note {
+    color: var(--danger);
+    font-weight: 500;
+}
+
+.legal-status-pill.is-missing-required {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.legal-required-summary-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.legal-required-summary-pill.is-complete {
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.legal-required-summary-pill.is-pending {
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+.admin-input.is-locked {
+    background: var(--surface-muted);
+    color: var(--navy);
+    font-weight: 600;
+    cursor: not-allowed;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Detail Dokumen Legalitas & Modal Pratinjau Lazy-Load */
+.legal-detail-section {
+    margin-top: 20px;
+}
+
+.legal-preview-modal-dialog {
+    max-width: 860px;
+}
+
+.legal-preview-modal-head {
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.legal-preview-modal-heading {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.legal-preview-modal-meta {
+    margin: 3px 0 0;
+    color: var(--v-muted);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.legal-preview-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.legal-preview-modal-body {
+    padding-top: 16px;
+}
+
+.legal-preview-info-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--v-line);
+}
+
+.legal-preview-info-bar span {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--v-muted);
+    margin-bottom: 3px;
+}
+
+.legal-preview-info-bar strong {
+    display: block;
+    font-size: 13px;
+    color: var(--v-navy);
+    word-break: break-word;
+}
+
+.legal-preview-modal-stage {
+    min-height: 360px;
+    border-radius: 12px;
+    background: var(--surface-muted);
+    border: 1px solid var(--v-line);
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.legal-preview-modal-media {
+    width: 100%;
+    text-align: center;
+}
+
+.legal-preview-loading {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--v-muted);
+}
+
+.legal-preview-modal-img {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    max-height: 62vh;
+    border-radius: 8px;
+    object-fit: contain;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.legal-preview-modal-iframe {
+    width: 100%;
+    height: 64vh;
+    min-height: 420px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+@media (max-width: 640px) {
+    .legal-preview-info-bar {
+        grid-template-columns: 1fr;
+    }
+
+    .legal-preview-modal-iframe {
+        height: 52vh;
+        min-height: 320px;
+    }
+}
+
+.legal-action-btn.is-danger {
+    color: var(--danger);
+}
+
+.legal-action-btn.is-danger:hover {
+    color: var(--danger);
+    opacity: 0.85;
+}
+
+.legal-delete-modal-dialog {
+    max-width: 480px;
+}
+
+.legal-delete-confirm-text {
+    margin: 0 0 8px;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.btn-danger-solid {
+    background: var(--danger);
+    color: var(--surface);
+    border-color: var(--danger);
+}
+
+.btn-danger-solid:hover {
+    filter: brightness(0.92);
 }

@@ -149,7 +149,6 @@ class VendorLegalDocumentSeeder extends Seeder
                     [
                         'vendor_id' => $vendor->id,
                         'document_type' => $doc['document_type'],
-                        'version' => 1,
                     ],
                     [
                         'document_number' => $doc['document_number'],
@@ -158,7 +157,6 @@ class VendorLegalDocumentSeeder extends Seeder
                         'mime_type' => $doc['mime_type'],
                         'file_size' => $doc['file_size'],
                         'status' => $doc['status'],
-                        'is_current' => true,
                         'notes' => $doc['notes'],
                         'uploaded_at' => $doc['uploaded_at'],
                     ]

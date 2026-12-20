@@ -15,7 +15,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('user_id')->unique()->constrained('users')->cascadeOnDelete();
             $table->string('nama_perusahaan');
-            $table->string('bentuk_badan_usaha', 60);
+            $table->string('bentuk_badan_usaha', 120);
             $table->unsignedSmallInteger('tahun_berdiri')->nullable();
             $table->string('kategori_usaha', 120)->index();
             $table->json('kategori_usaha_tags')->nullable();

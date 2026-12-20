@@ -32,8 +32,6 @@ class VendorLegalDocumentFactory extends Factory
             'mime_type' => 'application/pdf',
             'file_size' => fake()->numberBetween(250000, 3500000),
             'status' => VendorLegalDocument::STATUS_TERSIMPAN,
-            'version' => 1,
-            'is_current' => true,
             'notes' => 'Dokumen legalitas tersimpan pada profil perusahaan.',
             'uploaded_at' => now()->subDays(fake()->numberBetween(1, 10)),
         ];

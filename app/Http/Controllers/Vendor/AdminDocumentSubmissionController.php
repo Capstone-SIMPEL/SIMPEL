@@ -51,7 +51,6 @@ class AdminDocumentSubmissionController extends Controller
 
         $profileLegalDocs = VendorLegalDocument::query()
             ->forVendor($vendor->id)
-            ->current()
             ->orderBy('document_type')
             ->get();
 

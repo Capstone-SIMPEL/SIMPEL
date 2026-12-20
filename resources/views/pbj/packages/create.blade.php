@@ -3,713 +3,7 @@
 @section('title', 'Buat Paket Pengadaan')
 
 @push('styles')
-<style>
-    .pbj-topbar-pill {
-        display: inline-flex;
-        align-items: center;
-        padding: 4px 12px;
-        border-radius: 999px;
-        border: 1px solid #e2e8f0;
-        background: #f8fafc;
-        color: #475569;
-        font-size: 12px;
-        font-weight: 500;
-    }
-
-    .pbj-breadcrumb {
-        font-size: 12px;
-        color: #64748b;
-        margin-bottom: 10px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-    }
-
-    .pbj-breadcrumb a {
-        color: #64748b;
-        text-decoration: none;
-    }
-
-    .pbj-breadcrumb a:hover {
-        color: #0f172a;
-        text-decoration: underline;
-    }
-
-    .pbj-breadcrumb span:last-child {
-        color: #334155;
-        font-weight: 500;
-    }
-
-    .pbj-page-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 16px;
-        flex-wrap: wrap;
-    }
-
-    .pbj-page-title {
-        font-size: 26px;
-        font-weight: 800;
-        color: #0f172a;
-        letter-spacing: -0.02em;
-        margin: 0 0 6px;
-        line-height: 1.2;
-    }
-
-    .pbj-page-subtitle {
-        font-size: 13px;
-        color: #64748b;
-        margin: 0;
-    }
-
-    .pbj-draft-banner {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        background: #f1f5f9;
-        border: 1px solid #cbd5e1;
-        border-radius: 12px;
-        padding: 14px 18px;
-        margin-bottom: 18px;
-    }
-
-    .pbj-draft-banner svg {
-        width: 18px;
-        height: 18px;
-        color: #1e293b;
-        flex-shrink: 0;
-        margin-top: 1px;
-    }
-
-    .pbj-draft-banner strong {
-        display: block;
-        font-size: 13.5px;
-        font-weight: 700;
-        color: #0f172a;
-        margin-bottom: 2px;
-    }
-
-    .pbj-draft-banner p {
-        margin: 0;
-        font-size: 12.5px;
-        color: #475569;
-    }
-
-    .pbj-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 20px 22px;
-        margin-bottom: 18px;
-    }
-
-    .pbj-card-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 16px;
-        flex-wrap: wrap;
-    }
-
-    .pbj-card-title {
-        font-size: 16px;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0 0 3px;
-    }
-
-    .pbj-card-subtitle {
-        font-size: 12.5px;
-        color: #64748b;
-        margin: 0;
-    }
-
-    .pbj-field-group {
-        margin-bottom: 14px;
-    }
-
-    .pbj-field-group:last-child {
-        margin-bottom: 0;
-    }
-
-    .pbj-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-        margin-bottom: 14px;
-    }
-
-    @media (max-width: 900px) {
-        .pbj-grid-3 {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .pbj-label {
-        display: block;
-        font-size: 12.5px;
-        font-weight: 700;
-        color: #0f172a;
-        margin-bottom: 6px;
-    }
-
-    .pbj-req-mark {
-        color: #dc2626;
-        margin-left: 2px;
-    }
-
-    .pbj-input,
-    .pbj-select,
-    .pbj-textarea {
-        width: 100%;
-        padding: 0 12px;
-        border-radius: 9px;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        font-size: 13.5px;
-        color: #0f172a;
-        outline: none;
-        font-family: inherit;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .pbj-input,
-    .pbj-select {
-        height: 40px;
-    }
-
-    .pbj-textarea {
-        min-height: 88px;
-        padding: 10px 12px;
-        resize: vertical;
-        line-height: 1.5;
-    }
-
-    .pbj-input:focus,
-    .pbj-select:focus,
-    .pbj-textarea:focus {
-        border-color: #081f46;
-        box-shadow: 0 0 0 3px rgba(8, 31, 70, 0.08);
-    }
-
-    .pbj-input[readonly] {
-        background: #f8fafc;
-        color: #0f172a;
-        font-weight: 600;
-    }
-
-    .pbj-input.is-invalid,
-    .pbj-select.is-invalid,
-    .pbj-textarea.is-invalid {
-        border-color: #dc2626 !important;
-        background: #fffafb;
-    }
-
-    .pbj-field-error {
-        display: none;
-        margin: 5px 0 0;
-        font-size: 12px;
-        font-weight: 600;
-        color: #dc2626;
-    }
-
-    .pbj-field-error.is-visible {
-        display: block;
-    }
-
-    .pbj-date-dropdown {
-        position: relative;
-        display: flex;
-        align-items: center;
-    }
-
-    .pbj-date-dropdown .pbj-input {
-        padding-right: 36px;
-        cursor: pointer;
-    }
-
-    .pbj-date-dropdown-caret {
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        pointer-events: none;
-        color: #475569;
-        width: 14px;
-        height: 14px;
-    }
-
-    .pbj-ppn-static {
-        height: 40px;
-        padding: 0 12px;
-        border-radius: 9px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        color: #0f172a;
-        font-size: 13.5px;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .pbj-ppn-tag {
-        font-size: 11px;
-        font-weight: 600;
-        color: #475569;
-        background: #e2e8f0;
-        padding: 2px 8px;
-        border-radius: 999px;
-    }
-
-    .pbj-warning-box {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        background: #fef9c3;
-        border: 1px solid #fde047;
-        border-radius: 10px;
-        padding: 12px 16px;
-        margin-top: 6px;
-    }
-
-    .pbj-warning-box svg {
-        width: 18px;
-        height: 18px;
-        color: #854d0e;
-        flex-shrink: 0;
-        margin-top: 1px;
-    }
-
-    .pbj-warning-box strong {
-        display: block;
-        font-size: 13px;
-        font-weight: 700;
-        color: #713f12;
-        margin-bottom: 2px;
-    }
-
-    .pbj-warning-box p {
-        margin: 0;
-        font-size: 12.5px;
-        color: #854d0e;
-    }
-
-    .pbj-table-wrap {
-        overflow-x: auto;
-    }
-
-    .pbj-inner-table {
-        width: 100%;
-        border-collapse: collapse;
-        text-align: left;
-    }
-
-    .pbj-inner-table th {
-        padding: 10px 10px;
-        font-size: 12px;
-        font-weight: 600;
-        color: #64748b;
-        border-bottom: 1px solid #e2e8f0;
-        white-space: nowrap;
-    }
-
-    .pbj-inner-table td {
-        padding: 10px 10px;
-        font-size: 13px;
-        color: #334155;
-        border-bottom: 1px solid #f1f5f9;
-        vertical-align: middle;
-    }
-
-    .pbj-inner-table tbody tr:last-child td {
-        border-bottom: none;
-    }
-
-    .pbj-btn-outline-sm {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #ffffff;
-        color: #0f172a;
-        font-size: 12.5px;
-        font-weight: 600;
-        padding: 7px 12px;
-        border-radius: 8px;
-        border: 1px solid #cbd5e1;
-        cursor: pointer;
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    .pbj-btn-outline-sm:hover {
-        background: #f8fafc;
-    }
-
-    .pbj-btn-icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border-radius: 6px;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
-        color: #475569;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-    }
-
-    .pbj-btn-icon:hover {
-        background: #f1f5f9;
-        color: #0f172a;
-    }
-
-    .pbj-btn-icon.is-danger {
-        color: #dc2626;
-        border-color: #fecaca;
-        background: #fff5f5;
-    }
-
-    .pbj-btn-icon.is-danger:hover {
-        background: #fee2e2;
-    }
-
-    .pbj-req-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px 24px;
-        margin-bottom: 14px;
-    }
-
-    @media (max-width: 768px) {
-        .pbj-req-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .pbj-req-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 10px;
-        border-radius: 8px;
-        border: 1px solid #f1f5f9;
-        background: #f8fafc;
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 600;
-        color: #0f172a;
-        user-select: none;
-    }
-
-    .pbj-req-item:hover {
-        border-color: #cbd5e1;
-    }
-
-    .pbj-req-item input[type="checkbox"] {
-        width: 16px;
-        height: 16px;
-        accent-color: #081f46;
-        cursor: pointer;
-        flex-shrink: 0;
-    }
-
-    .pbj-select-all-label {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 12px;
-        border-radius: 8px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        font-size: 12.5px;
-        font-weight: 600;
-        color: #0f172a;
-        cursor: pointer;
-        user-select: none;
-    }
-
-    .pbj-select-all-label input[type="checkbox"] {
-        width: 15px;
-        height: 15px;
-        accent-color: #081f46;
-        cursor: pointer;
-    }
-
-    .pbj-req-note {
-        margin: 0;
-        font-size: 12px;
-        font-weight: 500;
-        color: #dc2626;
-    }
-
-    .pbj-access-pill {
-        display: inline-flex;
-        align-items: center;
-        padding: 3px 10px;
-        border-radius: 999px;
-        font-size: 11.5px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .pbj-access-pill.is-vendor {
-        background: #e0f2fe;
-        color: #0369a1;
-    }
-
-    .pbj-access-pill.is-internal {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    .pbj-doc-link {
-        color: #0284c7;
-        font-size: 12.5px;
-        font-weight: 600;
-        background: transparent;
-        border: 0;
-        padding: 0;
-        cursor: pointer;
-    }
-
-    .pbj-doc-link:hover {
-        text-decoration: underline;
-    }
-
-    .pbj-action-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 16px 22px;
-        margin-bottom: 18px;
-        flex-wrap: wrap;
-    }
-
-    .pbj-action-status {
-        font-size: 13px;
-        font-weight: 600;
-        color: #475569;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .pbj-action-status.is-ready {
-        color: #15803d;
-    }
-
-    .pbj-action-buttons {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    .pbj-btn-secondary {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #ffffff;
-        color: #0f172a;
-        font-size: 13.5px;
-        font-weight: 600;
-        padding: 10px 16px;
-        border-radius: 10px;
-        border: 1px solid #cbd5e1;
-        cursor: pointer;
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    .pbj-btn-secondary:hover {
-        background: #f8fafc;
-    }
-
-    .pbj-btn-primary {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #ffd100;
-        color: #0f172a;
-        font-size: 13.5px;
-        font-weight: 700;
-        padding: 10px 18px;
-        border-radius: 10px;
-        border: none;
-        cursor: pointer;
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    .pbj-btn-primary:hover {
-        background: #f5c400;
-    }
-
-    .pbj-modal-backdrop {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(15, 23, 42, 0.55);
-        z-index: 90;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
-
-    .pbj-modal-backdrop.is-open {
-        display: flex;
-    }
-
-    .pbj-modal {
-        width: 100%;
-        max-width: 640px;
-        max-height: 85vh;
-        overflow-y: auto;
-        background: #ffffff;
-        border-radius: 14px;
-        border: 1px solid #e2e8f0;
-        padding: 22px;
-        box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
-    }
-
-    .pbj-modal-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 14px;
-    }
-
-    .pbj-modal-title {
-        margin: 0;
-        font-size: 17px;
-        font-weight: 800;
-        color: #0f172a;
-    }
-
-    .pbj-modal-sub {
-        margin: 4px 0 16px;
-        font-size: 12.5px;
-        color: #64748b;
-    }
-
-    .pbj-doc-table thead th {
-        background: #f8fafc;
-        padding: 11px 14px;
-    }
-
-    .pbj-doc-table tbody td {
-        padding: 13px 14px;
-    }
-
-    .pbj-dropzone {
-        border: 1.5px dashed #cbd5e1;
-        border-radius: 10px;
-        background: #f8fafc;
-        padding: 20px 14px;
-        text-align: center;
-        cursor: pointer;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-
-    .pbj-dropzone:hover,
-    .pbj-dropzone.is-dragover {
-        border-color: #081f46;
-        background: #f1f5f9;
-    }
-
-    .pbj-dropzone-title {
-        font-size: 13px;
-        color: #475569;
-        margin: 0 0 4px;
-    }
-
-    .pbj-dropzone-title strong {
-        color: #0f172a;
-    }
-
-    .pbj-dropzone-sub {
-        font-size: 11.5px;
-        color: #64748b;
-        margin: 0;
-    }
-
-    .pbj-current-file-box {
-        margin-top: 10px;
-        padding: 9px 12px;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        background: #ffffff;
-        font-size: 12.5px;
-        color: #0f172a;
-        font-weight: 500;
-    }
-
-    .pbj-modal-info {
-        margin-top: 10px;
-        padding: 10px 12px;
-        border-radius: 8px;
-        background: #eff6ff;
-        color: #1e3a8a;
-        font-size: 12px;
-        line-height: 1.5;
-    }
-
-    .pbj-modal-warn {
-        display: none;
-        margin-top: 10px;
-        padding: 9px 12px;
-        border-radius: 8px;
-        background: #fef2f2;
-        border: 1px solid #fecaca;
-        color: #dc2626;
-        font-size: 12px;
-        font-weight: 600;
-    }
-
-    .pbj-modal-warn.is-visible {
-        display: block;
-    }
-
-    .pbj-modal-footer {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-top: 18px;
-    }
-
-    .pbj-preview-dl {
-        display: grid;
-        grid-template-columns: 140px 1fr;
-        gap: 10px 14px;
-        font-size: 13px;
-        margin-bottom: 14px;
-    }
-
-    .pbj-preview-dl dt {
-        color: #64748b;
-        font-weight: 500;
-    }
-
-    .pbj-preview-dl dd {
-        margin: 0;
-        color: #0f172a;
-        font-weight: 600;
-        word-break: break-word;
-    }
-</style>
+    <link rel="stylesheet" href="{{ asset('css/pbj/packages-create.css') }}">
 @endpush
 
 @section('content')
@@ -1079,7 +373,7 @@
                         @foreach($documentTypes as $docIndex => $docType)
                             <tr data-doc-row data-doc-type="{{ $docType }}" data-doc-uploaded="0">
                                 <td>
-                                    <strong style="color: #0f172a;" data-doc-type-label>{{ $docType }}</strong>
+                                    <strong class="pbj-doc-type-label" data-doc-type-label>{{ $docType }}</strong>
                                     <input type="hidden" name="dokumen[{{ $docIndex }}][jenis]" value="{{ $docType }}" data-doc-jenis-input>
                                     <input type="hidden" name="dokumen[{{ $docIndex }}][akses]" value="" data-doc-akses-input>
                                     <input
@@ -1091,13 +385,13 @@
                                     >
                                 </td>
                                 <td>
-                                    <span class="pbj-doc-filename" style="font-size: 13px; color: #94a3b8;">Belum ada berkas diunggah</span>
+                                    <span class="pbj-doc-filename is-empty">Belum ada berkas diunggah</span>
                                 </td>
                                 <td data-doc-access-cell>
-                                    <span style="color: #94a3b8;">-</span>
+                                    <span class="pbj-doc-placeholder">-</span>
                                 </td>
                                 <td data-doc-actions-cell>
-                                    <span style="font-size: 12.5px; color: #94a3b8;">-</span>
+                                    <span class="pbj-doc-placeholder-sm">-</span>
                                 </td>
                             </tr>
                         @endforeach
@@ -1201,7 +495,7 @@
                 style="margin-top: 10px;"
             >{{ $errors->first('kebutuhan') ?: 'Semua field pada Penyusun item DKH wajib diisi sebelum mempublikasikan paket.' }}</p>
 
-            <p style="margin: 12px 0 0; font-size: 12px; color: #64748b;">Harga satuan diisi oleh vendor yang lolos administrasi. Perubahan template akan tercatat pada audit.</p>
+            <p class="pbj-dkh-note">Harga satuan diisi oleh vendor yang lolos administrasi. Perubahan template akan tercatat pada audit.</p>
         </section>
 
         {{-- Action Bar --}}
@@ -1232,7 +526,7 @@
                 <h3 id="preview-modal-title" class="pbj-modal-title">Pratinjau katalog publik</h3>
                 <button type="button" class="pbj-btn-icon" id="close-preview-modal" aria-label="Tutup pratinjau">&times;</button>
             </div>
-            <div id="preview-modal-body" style="font-size: 13.5px; color: #334155; line-height: 1.6;"></div>
+            <div id="preview-modal-body" class="pbj-preview-body"></div>
         </div>
     </div>
 
@@ -1725,16 +1019,16 @@
             row.setAttribute('data-doc-uploaded', '1');
             if (nameEl) {
                 nameEl.textContent = `${file.name} · ${state.sizeLabel}`;
-                nameEl.style.color = '#334155';
+                nameEl.classList.remove('is-empty');
             }
             if (accessCell) {
                 accessCell.innerHTML = renderAccessPillHtml(access);
             }
             if (actionsCell) {
                 actionsCell.innerHTML = `
-                    <div style="display: flex; align-items: center; gap: 6px;">
+                    <div class="pbj-doc-actions-inline">
                         <button type="button" class="pbj-doc-link" data-preview-doc>Pratinjau</button>
-                        <span style="color: #cbd5e1;">·</span>
+                        <span class="pbj-doc-sep">·</span>
                         <button type="button" class="pbj-doc-link" data-edit-doc>Ganti</button>
                     </div>
                 `;
@@ -1760,13 +1054,13 @@
 
             if (nameEl) {
                 nameEl.textContent = 'Belum ada berkas diunggah';
-                nameEl.style.color = '#94a3b8';
+                nameEl.classList.add('is-empty');
             }
             if (accessCell) {
-                accessCell.innerHTML = '<span style="color: #94a3b8;">-</span>';
+                accessCell.innerHTML = '<span class="pbj-doc-placeholder">-</span>';
             }
             if (actionsCell) {
-                actionsCell.innerHTML = '<span style="font-size: 12.5px; color: #94a3b8;">-</span>';
+                actionsCell.innerHTML = '<span class="pbj-doc-placeholder-sm">-</span>';
             }
             docStateByType.delete(type);
         }
@@ -1899,17 +1193,17 @@
             const ext = (state.file.name.split('.').pop() || '').toLowerCase();
             if (['jpg', 'jpeg', 'png'].includes(ext)) {
                 previewDocContent.innerHTML = `
-                    <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; background: #f8fafc; text-align: center;">
-                        <img src="${state.objectUrl}" alt="${escapeHtml(state.file.name)}" style="max-width: 100%; max-height: 280px; border-radius: 6px; object-fit: contain;">
+                    <div class="pbj-preview-media-box">
+                        <img src="${state.objectUrl}" alt="${escapeHtml(state.file.name)}">
                     </div>
                 `;
             } else {
                 previewDocContent.innerHTML = `
-                    <div style="border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; margin-bottom: 10px;">
-                        <iframe src="${state.objectUrl}" title="${escapeHtml(state.file.name)}" style="width: 100%; height: 260px; border: 0;"></iframe>
+                    <div class="pbj-preview-frame-box">
+                        <iframe src="${state.objectUrl}" title="${escapeHtml(state.file.name)}"></iframe>
                     </div>
                     <div class="pbj-modal-info">
-                        Berkas PDF siap ditinjau. <a href="${state.objectUrl}" target="_blank" rel="noopener" style="font-weight: 700; color: #1d4ed8; text-decoration: underline;">Buka di tab baru</a>
+                        Berkas PDF siap ditinjau. <a href="${state.objectUrl}" target="_blank" rel="noopener" class="pbj-preview-link">Buka di tab baru</a>
                     </div>
                 `;
             }
@@ -2167,15 +1461,15 @@
                 const checkedReqs = Array.from(document.querySelectorAll('.pbj-req-checkbox:checked')).map((cb) => cb.value);
 
                 previewBody.innerHTML = `
-                    <div style="padding: 14px; border-radius: 10px; background: #081f46; color: #fff; margin-bottom: 14px;">
-                        <div style="font-size: 11.5px; color: #ffd100; font-weight: 700;">{{ $suggestedCode }} · ${escapeHtml(kategori)}</div>
-                        <div style="font-size: 18px; font-weight: 800; margin: 4px 0;">${escapeHtml(nama)}</div>
-                        <div style="font-size: 12.5px; color: #cbd5e1;">${escapeHtml(unit)} · Tanggal pengadaan: ${escapeHtml(tanggal)}</div>
+                    <div class="pbj-preview-hero">
+                        <div class="pbj-preview-hero-eyebrow">{{ $suggestedCode }} · ${escapeHtml(kategori)}</div>
+                        <div class="pbj-preview-hero-title">${escapeHtml(nama)}</div>
+                        <div class="pbj-preview-hero-meta">${escapeHtml(unit)} · Tanggal pengadaan: ${escapeHtml(tanggal)}</div>
                     </div>
                     <p style="margin: 0 0 12px;"><strong>Deskripsi publik:</strong><br>${escapeHtml(deskripsi)}</p>
                     <p style="margin: 0 0 6px;"><strong>Persyaratan administrasi (${checkedReqs.length}):</strong></p>
-                    ${checkedReqs.length ? `<ul style="margin: 0 0 12px 18px; padding: 0;">${checkedReqs.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul>` : '<p style="color:#64748b;">Belum ada persyaratan dicentang.</p>'}
-                    <div style="padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12px; color: #475569;">
+                    ${checkedReqs.length ? `<ul style="margin: 0 0 12px 18px; padding: 0;">${checkedReqs.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul>` : '<p class="pbj-preview-empty">Belum ada persyaratan dicentang.</p>'}
+                    <div class="pbj-preview-note-box">
                         <strong>Catatan akses:</strong> Nilai HPS tidak ditampilkan pada pratinjau publik dan hanya dapat dilihat oleh Admin serta vendor terdaftar.
                     </div>
                 `;

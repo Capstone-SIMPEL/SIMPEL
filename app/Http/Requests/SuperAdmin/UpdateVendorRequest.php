@@ -36,6 +36,10 @@ class UpdateVendorRequest extends FormRequest
     {
         /** @var Vendor|null $vendor */
         $vendor = $this->route('vendor');
+        $allowedEntityTypes = array_values(array_unique(array_filter(array_merge(
+            Vendor::availableBusinessEntityTypes(),
+            [$vendor?->bentuk_badan_usaha]
+        ))));
         $allowedCategories = array_values(array_unique(array_filter(array_merge(
             Vendor::availableBusinessCategories(),
             [$vendor?->kategori_usaha]
@@ -43,7 +47,7 @@ class UpdateVendorRequest extends FormRequest
 
         return [
             'nama_perusahaan' => ['required', 'string', 'max:255'],
-            'bentuk_badan_usaha' => ['required', 'string', Rule::in(Vendor::BENTUK_BADAN_USAHA)],
+            'bentuk_badan_usaha' => ['required', 'string', Rule::in($allowedEntityTypes)],
             'nib' => ['nullable', 'string', 'max:40'],
             'npwp' => ['nullable', 'string', 'max:40'],
             'kategori_usaha' => ['required', 'string', Rule::in($allowedCategories)],

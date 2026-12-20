@@ -36,6 +36,18 @@
         </div>
     </div>
 
+    @if (! $isProfileComplete)
+        <div class="vendor-profile-incomplete-banner" role="alert">
+            <span class="vendor-profile-incomplete-icon" aria-hidden="true">!</span>
+            <div>
+                <strong>Profil perusahaan Anda baru terisi {{ $completionPercent }}%</strong>
+                <p>
+                    Lengkapi seluruh kolom wajib pada halaman Data perusahaan ini hingga mencapai <strong>100%</strong> agar perusahaan Anda dapat mengikuti paket pengadaan.
+                </p>
+            </div>
+        </div>
+    @endif
+
     <div class="vendor-company-grid">
         <form
             method="POST"
@@ -346,10 +358,44 @@
                         type="email"
                         name="email_perusahaan"
                         value="{{ old('email_perusahaan', $vendor->company_email) }}"
+                        data-current-email="{{ strtolower($vendor->company_email) }}"
                         class="admin-input @error('email_perusahaan') is-invalid @enderror"
                         placeholder="pengadaan@perusahaan.co.id"
                         required
                     >
+                    <p class="vendor-field-hint">
+                        Jika email diganti, Anda perlu melakukan verifikasi kode OTP yang dikirim ke alamat email baru.
+                    </p>
+                    <div class="company-email-change-alert" data-email-change-notice hidden>
+                        Perubahan alamat email terdeteksi. Saat Anda menyimpan, kode OTP 6 digit akan dikirim ke email baru untuk verifikasi sebelum email akun diperbarui.
+                    </div>
+                    @if ($pendingEmailChange)
+                        <div class="company-email-pending-box">
+                            <div class="company-email-pending-copy">
+                                <strong>Menunggu verifikasi email baru</strong>
+                                <span>
+                                    Kode OTP telah dikirim ke <strong>{{ $pendingEmailChange['new_email'] }}</strong>.
+                                    Email perusahaan dan email akun belum berubah sebelum verifikasi selesai.
+                                </span>
+                            </div>
+                            <div class="company-email-pending-actions">
+                                <button
+                                    type="button"
+                                    class="btn btn-yellow btn-sm"
+                                    data-modal-open="verify-email-change-modal"
+                                >
+                                    Masukkan kode OTP
+                                </button>
+                                <button
+                                    type="submit"
+                                    form="cancel-email-change-form"
+                                    class="btn btn-outline btn-sm"
+                                >
+                                    Batalkan
+                                </button>
+                            </div>
+                        </div>
+                    @endif
                     @error('email_perusahaan')
                         <p class="admin-field-error">{{ $message }}</p>
                     @enderror
@@ -407,8 +453,14 @@
                 <dl class="vendor-account-info-list">
                     <div>
                         <dt>Email akun</dt>
-                        <dd>{{ $user->email }}</dd>
+                        <dd>{{ $vendor->company_email }}</dd>
                     </div>
+                    @if ($pendingEmailChange)
+                        <div>
+                            <dt>Email baru (menunggu verifikasi)</dt>
+                            <dd class="company-account-pending-email">{{ $pendingEmailChange['new_email'] }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt>Terakhir diperbarui</dt>
                         <dd>
@@ -425,6 +477,130 @@
             </section>
         </aside>
     </div>
+
+    @if ($pendingEmailChange)
+        @php
+            $otpInitialMinutes = str_pad((string) intdiv($otpRemainingSeconds, 60), 2, '0', STR_PAD_LEFT);
+            $otpInitialSeconds = str_pad((string) ($otpRemainingSeconds % 60), 2, '0', STR_PAD_LEFT);
+        @endphp
+
+        <form id="resend-email-change-form" method="POST" action="{{ route('vendor.company.email.resend') }}" hidden>
+            @csrf
+        </form>
+        <form id="cancel-email-change-form" method="POST" action="{{ route('vendor.company.email.cancel') }}" hidden>
+            @csrf
+        </form>
+
+        <div
+            id="verify-email-change-modal"
+            class="admin-modal {{ $openEmailOtpModal ? 'is-open' : '' }}"
+            data-modal
+            data-email-otp-modal
+            data-otp-remaining="{{ $otpRemainingSeconds }}"
+            data-resend-remaining="{{ $resendCooldown }}"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="verify-email-change-title"
+        >
+            <div class="admin-modal-dialog company-email-otp-dialog">
+                <div class="admin-modal-head">
+                    <h3 id="verify-email-change-title">Verifikasi perubahan email</h3>
+                    <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup modal">&times;</button>
+                </div>
+
+                <form
+                    id="verify-email-change-form"
+                    method="POST"
+                    action="{{ route('vendor.company.email.verify') }}"
+                    class="admin-modal-body"
+                    novalidate
+                >
+                    @csrf
+
+                    <div class="company-otp-summary">
+                        <div class="company-otp-summary-row">
+                            <span>Email saat ini</span>
+                            <strong>{{ $vendor->company_email }}</strong>
+                        </div>
+                        <div class="company-otp-summary-row">
+                            <span>Email baru</span>
+                            <strong class="is-highlight">{{ $pendingEmailChange['new_email'] }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="company-otp-meta-bar">
+                        <span
+                            class="company-otp-pill {{ $otpRemainingSeconds <= 0 ? 'is-expired' : '' }}"
+                            data-company-otp-timer-pill
+                        >
+                            @if ($otpRemainingSeconds <= 0)
+                                Kode OTP kedaluwarsa
+                            @else
+                                Berlaku: <strong>{{ $otpInitialMinutes }}:{{ $otpInitialSeconds }}</strong>
+                            @endif
+                        </span>
+
+                        <span class="company-otp-attempts {{ $remainingAttempts <= 1 ? 'is-low' : '' }}">
+                            Sisa percobaan: {{ $remainingAttempts }}/{{ $maxOtpAttempts }}
+                        </span>
+                    </div>
+
+                    <div class="admin-form-field">
+                        <label for="email_otp_code" class="admin-form-label">
+                            Kode OTP email baru (6 digit) <span class="req">*</span>
+                        </label>
+                        <input
+                            id="email_otp_code"
+                            type="text"
+                            name="otp_code"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            maxlength="6"
+                            placeholder="000000"
+                            class="admin-input company-otp-input @error('email_otp_code') is-invalid @enderror"
+                            required
+                        >
+                        @error('email_otp_code')
+                            <p class="admin-field-error">{{ $message }}</p>
+                        @enderror
+                        <p class="vendor-field-hint">
+                            Masukkan kode 6 digit yang dikirim ke <strong>{{ $pendingEmailChange['new_email'] }}</strong>.
+                            Setelah terverifikasi, email akun dan email perusahaan otomatis berubah.
+                        </p>
+                    </div>
+
+                    <div class="admin-modal-foot company-otp-modal-foot">
+                        <button
+                            type="submit"
+                            form="resend-email-change-form"
+                            class="btn btn-outline"
+                            data-company-otp-resend
+                            @disabled($resendCooldown > 0)
+                        >
+                            @if ($resendCooldown > 0)
+                                Kirim ulang OTP ({{ $resendCooldown }} dtk)
+                            @else
+                                Kirim ulang kode OTP
+                            @endif
+                        </button>
+
+                        <div class="company-otp-modal-primary-group">
+                            <button
+                                type="submit"
+                                form="cancel-email-change-form"
+                                class="btn btn-outline"
+                            >
+                                Batalkan
+                            </button>
+                            <button type="submit" class="btn btn-yellow">
+                                Verifikasi &amp; simpan email
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 @endsection
 
 @push('scripts')
@@ -524,8 +700,8 @@
                 });
             }
 
-            // 3. Digits-only helper for phone, year, and postal code
-            ['company-phone', 'company-year', 'company-postal'].forEach((id) => {
+            // 3. Digits-only helper for phone, year, postal code, and email OTP
+            ['company-phone', 'company-year', 'company-postal', 'email_otp_code'].forEach((id) => {
                 const input = document.getElementById(id);
                 if (!input) {
                     return;
@@ -537,6 +713,79 @@
                     }
                 });
             });
+
+            // 4. Live notice when vendor edits company email
+            const emailInput = document.getElementById('company-email');
+            const emailChangeNotice = document.querySelector('[data-email-change-notice]');
+            if (emailInput && emailChangeNotice) {
+                const currentEmail = (emailInput.dataset.currentEmail || '').trim().toLowerCase();
+                const syncEmailNotice = () => {
+                    const typed = emailInput.value.trim().toLowerCase();
+                    emailChangeNotice.hidden = typed === '' || typed === currentEmail;
+                };
+                emailInput.addEventListener('input', syncEmailNotice);
+                syncEmailNotice();
+            }
+
+            // 5. Email change OTP modal countdown & resend cooldown
+            const otpModal = document.querySelector('[data-email-otp-modal]');
+            if (otpModal) {
+                const timerPill = otpModal.querySelector('[data-company-otp-timer-pill]');
+                const resendBtn = otpModal.querySelector('[data-company-otp-resend]');
+                const otpInput = document.getElementById('email_otp_code');
+
+                let otpRemaining = Math.max(0, Number(otpModal.dataset.otpRemaining || 0));
+                let resendRemaining = Math.max(0, Number(otpModal.dataset.resendRemaining || 0));
+
+                const formatClock = (seconds) => {
+                    const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+                    const secs = String(seconds % 60).padStart(2, '0');
+                    return `${mins}:${secs}`;
+                };
+
+                const renderOtpState = () => {
+                    if (timerPill) {
+                        if (otpRemaining > 0) {
+                            timerPill.classList.remove('is-expired');
+                            timerPill.innerHTML = `Berlaku: <strong>${formatClock(otpRemaining)}</strong>`;
+                        } else {
+                            timerPill.classList.add('is-expired');
+                            timerPill.textContent = 'Kode OTP kedaluwarsa';
+                        }
+                    }
+
+                    if (resendBtn) {
+                        if (resendRemaining > 0) {
+                            resendBtn.disabled = true;
+                            resendBtn.textContent = `Kirim ulang OTP (${resendRemaining} dtk)`;
+                        } else {
+                            resendBtn.disabled = false;
+                            resendBtn.textContent = 'Kirim ulang kode OTP';
+                        }
+                    }
+                };
+
+                renderOtpState();
+
+                if (otpRemaining > 0 || resendRemaining > 0) {
+                    const countdown = window.setInterval(() => {
+                        if (otpRemaining > 0) {
+                            otpRemaining -= 1;
+                        }
+                        if (resendRemaining > 0) {
+                            resendRemaining -= 1;
+                        }
+                        renderOtpState();
+                        if (otpRemaining <= 0 && resendRemaining <= 0) {
+                            window.clearInterval(countdown);
+                        }
+                    }, 1000);
+                }
+
+                if (otpModal.classList.contains('is-open') && otpInput) {
+                    window.setTimeout(() => otpInput.focus(), 80);
+                }
+            }
         });
     </script>
 @endpush

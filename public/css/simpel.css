@@ -21,10 +21,17 @@
 
     --info: #1d4fb8;
     --info-bg: #e7effe;
+    --info-border: #d5e3fb;
     --success: #167942;
     --success-bg: #def6e8;
+    --success-border: #cfe9d8;
     --warning: #8a6200;
     --warning-bg: #fef2c7;
+    --warning-soft: #fffbeb;
+    --warning-border: #fde68a;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
     --neutral: #525d73;
     --neutral-bg: #eceff5;
 
@@ -114,6 +121,17 @@ main.container {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+}
+
+.error-code {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
 }
 
 /* --------------------------------------------------------------------------

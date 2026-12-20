@@ -63,13 +63,22 @@ class ProcurementController extends Controller
         abort_unless($package->published_at !== null, 404);
 
         $vendorParticipation = null;
+        $vendorProfileComplete = true;
+        $vendorProfilePercent = 100;
         $user = $request->user();
 
         if ($user && $user->isVendor() && $user->vendor) {
+            $user->vendor->setRelation('user', $user);
+            $vendorProfilePercent = $user->vendor->profile_completion_percent;
+            $vendorProfileComplete = $user->vendor->hasCompleteCompanyProfile();
+
             $vendorParticipation = Participation::query()
                 ->where('vendor_id', $user->vendor->id)
                 ->where('package_id', $package->id)
                 ->first();
+        } elseif ($user && $user->isVendor()) {
+            $vendorProfileComplete = false;
+            $vendorProfilePercent = 0;
         }
 
         $canViewHps = $user !== null
@@ -100,6 +109,8 @@ class ProcurementController extends Controller
         return view('procurement.show', [
             'package' => $package,
             'vendorParticipation' => $vendorParticipation,
+            'vendorProfileComplete' => $vendorProfileComplete,
+            'vendorProfilePercent' => $vendorProfilePercent,
             'canViewHps' => $canViewHps,
             'hpsInfo' => $hpsInfo,
             'visibleDocuments' => $visibleDocuments,

@@ -68,6 +68,7 @@ class UserManagementController extends Controller
                 'role' => $validated['role'],
                 'status' => $validated['status'],
                 'password' => $validated['password'],
+                'must_change_password' => true,
             ]);
 
             $user->forceFill(['email_verified_at' => now()])->save();
@@ -126,6 +127,13 @@ class UserManagementController extends Controller
                 'role' => $validated['role'],
                 'status' => $validated['status'],
             ]);
+
+            if ($user->vendor) {
+                $user->vendor->update([
+                    'nama_penanggung_jawab' => $validated['name'],
+                    'email_perusahaan' => $validated['email'],
+                ]);
+            }
 
             $summaryParts = [];
             if ($before['role'] !== $user->role) {

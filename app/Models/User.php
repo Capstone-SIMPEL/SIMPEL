@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'role', 'status', 'password'])]
+#[Fillable(['name', 'email', 'role', 'status', 'password', 'must_change_password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -69,6 +69,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -150,6 +151,11 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return ($this->status ?? self::STATUS_AKTIF) === self::STATUS_AKTIF;
+    }
+
+    public function mustChangePassword(): bool
+    {
+        return (bool) ($this->must_change_password ?? false);
     }
 
     public function hasRole(string ...$roles): bool

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\ParticipationDocument;
 use App\Models\SystemSetting;
 use App\Models\VendorLegalDocument;
 use Illuminate\Http\RedirectResponse;
@@ -12,7 +13,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -32,29 +32,47 @@ class LegalDocumentController extends Controller
 
         $documents = VendorLegalDocument::query()
             ->forVendor($vendor->id)
-            ->current()
             ->orderBy('created_at')
             ->get();
 
-        $docsByType = $documents->keyBy('document_type');
+        $docsByType = $documents->keyBy(static fn (VendorLegalDocument $doc): string => mb_strtolower(trim($doc->document_type)));
         $documentRows = [];
         $mappedTypes = [];
+        $missingRequiredDocs = [];
+        $requiredTotal = 0;
+        $requiredUploadedCount = 0;
 
         foreach ($masterDocTypes as $masterType) {
-            $mappedTypes[] = $masterType->nama;
+            $normalizedKey = mb_strtolower(trim($masterType->nama));
+            $mappedTypes[] = $normalizedKey;
+            $matchedDoc = $docsByType->get($normalizedKey);
+            $isRequired = (bool) $masterType->is_required;
+
+            if ($isRequired) {
+                $requiredTotal++;
+                if ($matchedDoc !== null) {
+                    $requiredUploadedCount++;
+                } else {
+                    $missingRequiredDocs[] = $masterType->nama;
+                }
+            }
+
             $documentRows[] = [
                 'type_name' => $masterType->nama,
-                'is_required' => (bool) $masterType->is_required,
-                'document' => $docsByType->get($masterType->nama),
+                'is_required' => $isRequired,
+                'is_master' => true,
+                'document' => $matchedDoc,
             ];
         }
 
-        // Tetap tampilkan dokumen lama yang sudah terunggah walau jenisnya tidak lagi aktif di Master Data
+        // Tampilkan pula dokumen tambahan yang diunggah sendiri oleh vendor di luar daftar Master Data
         foreach ($documents as $doc) {
-            if (! in_array($doc->document_type, $mappedTypes, true)) {
+            $normalizedKey = mb_strtolower(trim($doc->document_type));
+            if (! in_array($normalizedKey, $mappedTypes, true)) {
                 $documentRows[] = [
                     'type_name' => $doc->document_type,
                     'is_required' => false,
+                    'is_master' => false,
                     'document' => $doc,
                 ];
             }
@@ -67,21 +85,6 @@ class LegalDocumentController extends Controller
             $selectedDoc = $documents->firstWhere('id', $requestedDocId);
         }
 
-        if (! $selectedDoc && $documents->isNotEmpty()) {
-            // Prioritaskan NIB perusahaan jika ada (sesuai alur default), jika tidak ambil dokumen pertama
-            $selectedDoc = $documents->firstWhere('document_type', 'NIB perusahaan') ?? $documents->first();
-        }
-
-        $previousVersions = collect();
-        if ($selectedDoc) {
-            $previousVersions = VendorLegalDocument::query()
-                ->forVendor($vendor->id)
-                ->where('document_type', $selectedDoc->document_type)
-                ->where('is_current', false)
-                ->orderByDesc('version')
-                ->get();
-        }
-
         $uploadPolicy = $this->resolveUploadPolicy();
 
         return view('vendor.legalities.index', [
@@ -89,9 +92,10 @@ class LegalDocumentController extends Controller
             'vendor' => $vendor,
             'documents' => $documents,
             'documentRows' => $documentRows,
+            'missingRequiredDocs' => $missingRequiredDocs,
+            'requiredTotal' => $requiredTotal,
+            'requiredUploadedCount' => $requiredUploadedCount,
             'selectedDoc' => $selectedDoc,
-            'previousVersions' => $previousVersions,
-            'availableTypes' => VendorLegalDocument::availableTypes(),
             'allowedFormatsLabel' => $uploadPolicy['label'],
             'allowedAcceptAttr' => $uploadPolicy['accept'],
             'maxFileSizeMb' => $uploadPolicy['max_mb'],
@@ -109,12 +113,10 @@ class LegalDocumentController extends Controller
         abort_unless($vendor !== null, 404, 'Profil perusahaan untuk akun ini belum tersedia.');
 
         $uploadPolicy = $this->resolveUploadPolicy();
-        $allowedTypes = VendorLegalDocument::availableTypes();
-
         $todayWib = now('Asia/Jakarta')->toDateString();
 
         $validated = $request->validateWithBag('uploadDocument', [
-            'document_type' => ['required', 'string', 'max:120', Rule::in($allowedTypes)],
+            'document_type' => ['required', 'string', 'min:2', 'max:120'],
             'document_number' => ['required', 'string', 'max:100'],
             'document_date' => ['required', 'date', "after_or_equal:{$todayWib}"],
             'file' => [
@@ -124,8 +126,9 @@ class LegalDocumentController extends Controller
                 'max:'.($uploadPolicy['max_mb'] * 1024),
             ],
         ], [
-            'document_type.required' => 'Jenis dokumen wajib dipilih.',
-            'document_type.in' => 'Jenis dokumen yang dipilih tidak valid.',
+            'document_type.required' => 'Nama dokumen wajib diisi.',
+            'document_type.min' => 'Nama dokumen minimal 2 karakter.',
+            'document_type.max' => 'Nama dokumen maksimal 120 karakter.',
             'document_number.required' => 'Nomor dokumen wajib diisi.',
             'document_date.required' => 'Masa berlaku dokumen wajib diisi.',
             'document_date.date' => 'Format masa berlaku dokumen tidak valid.',
@@ -142,28 +145,56 @@ class LegalDocumentController extends Controller
         $fileSize = $uploadedFile->getSize();
         $storedPath = $this->storePrivateFile($uploadedFile, $vendor->id);
 
-        $newDoc = DB::transaction(function () use ($vendor, $user, $validated, $originalName, $mimeType, $fileSize, $storedPath, $request): VendorLegalDocument {
-            $docType = trim($validated['document_type']);
+        $filesToDelete = [];
 
-            $existingCurrent = VendorLegalDocument::query()
-                ->forVendor($vendor->id)
-                ->where('document_type', $docType)
-                ->current()
-                ->first();
+        $savedDoc = DB::transaction(function () use ($vendor, $user, $validated, $originalName, $mimeType, $fileSize, $storedPath, $request, &$filesToDelete): VendorLegalDocument {
+            $lockedInput = preg_replace('/\s+/', ' ', trim((string) $request->input('locked_doc_type', ''))) ?? '';
+            $rawDocType = preg_replace('/\s+/', ' ', trim((string) $validated['document_type'])) ?? '';
+            $docType = $rawDocType;
 
-            $nextVersion = 1;
-            $previousFileName = '-';
-            if ($existingCurrent) {
-                $nextVersion = $existingCurrent->version + 1;
-                $previousFileName = $existingCurrent->file_name ?: '-';
-                $existingCurrent->update([
-                    'is_current' => false,
-                    'status' => VendorLegalDocument::STATUS_ARSIP,
-                ]);
+            $masterTypes = VendorLegalDocument::activeMasterTypes();
+
+            // Jika unggahan berasal dari baris dokumen master yang dikunci, pastikan nama dokumen tidak berubah
+            if ($lockedInput !== '') {
+                $lockedMasterMatch = $masterTypes
+                    ->first(static fn ($item): bool => mb_strtolower(trim((string) $item->nama)) === mb_strtolower($lockedInput));
+                if ($lockedMasterMatch !== null) {
+                    $docType = (string) $lockedMasterMatch->nama;
+                }
             }
 
-            $created = VendorLegalDocument::create([
-                'vendor_id' => $vendor->id,
+            // Jika nama yang diketik cocok (case-insensitive) dengan jenis di Master Data, gunakan nama resmi Master Data
+            $masterMatch = $masterTypes
+                ->first(static fn ($item): bool => mb_strtolower(trim((string) $item->nama)) === mb_strtolower($docType));
+            if ($masterMatch !== null) {
+                $docType = (string) $masterMatch->nama;
+            }
+
+            $existingDocs = VendorLegalDocument::query()
+                ->forVendor($vendor->id)
+                ->whereRaw('LOWER(document_type) = ?', [mb_strtolower($docType)])
+                ->orderByDesc('updated_at')
+                ->get();
+
+            /** @var VendorLegalDocument|null $existingCurrent */
+            $existingCurrent = $existingDocs->first();
+            $previousNumber = $existingCurrent?->document_number ?: '-';
+            $previousFileName = $existingCurrent?->file_name ?: '-';
+
+            foreach ($existingDocs as $oldDoc) {
+                if (filled($oldDoc->file_path)) {
+                    $filesToDelete[] = (string) $oldDoc->file_path;
+                }
+            }
+
+            // Hapus seluruh data dokumen lama (arsip/duplikat) selain baris aktif yang akan ditimpa
+            if ($existingDocs->count() > 1 && $existingCurrent) {
+                VendorLegalDocument::query()
+                    ->whereIn('id', $existingDocs->skip(1)->pluck('id'))
+                    ->delete();
+            }
+
+            $payload = [
                 'document_type' => $docType,
                 'document_number' => trim($validated['document_number']),
                 'document_date' => $validated['document_date'],
@@ -172,10 +203,17 @@ class LegalDocumentController extends Controller
                 'mime_type' => $mimeType,
                 'file_size' => $fileSize,
                 'status' => VendorLegalDocument::STATUS_TERSIMPAN,
-                'version' => $nextVersion,
-                'is_current' => true,
                 'uploaded_at' => now(),
-            ]);
+            ];
+
+            if ($existingCurrent) {
+                $existingCurrent->update($payload);
+                $saved = $existingCurrent->fresh();
+            } else {
+                $saved = VendorLegalDocument::create(array_merge($payload, [
+                    'vendor_id' => $vendor->id,
+                ]));
+            }
 
             VendorLegalDocument::syncVendorSummary($vendor);
 
@@ -183,28 +221,31 @@ class LegalDocumentController extends Controller
                 'actor_id' => $user->id,
                 'target_user_id' => $user->id,
                 'action' => AuditLog::ACTION_DOCUMENT_UPLOADED,
-                'target_label' => "{$docType} ({$created->file_name})",
-                'reason' => "Vendor mengunggah dokumen legalitas {$docType} versi {$nextVersion}.",
+                'target_label' => "{$docType} ({$saved->file_name})",
+                'reason' => $existingCurrent
+                    ? "Vendor mengganti dokumen perusahaan {$docType}; data dan berkas lama dihapus."
+                    : "Vendor mengunggah dokumen perusahaan {$docType}.",
                 'source_ref' => 'halaman Dokumen legalitas vendor',
                 'changes' => [
-                    ['field' => 'Jenis dokumen', 'before' => $existingCurrent ? $docType : '-', 'after' => $docType],
-                    ['field' => 'Nomor dokumen', 'before' => $existingCurrent?->document_number ?: '-', 'after' => $created->document_number],
-                    ['field' => 'Berkas', 'before' => $previousFileName, 'after' => "{$created->file_name} ({$created->formatted_size})"],
-                    ['field' => 'Versi', 'before' => $existingCurrent ? "v{$existingCurrent->version}" : '-', 'after' => "v{$nextVersion}"],
+                    ['field' => 'Nama dokumen', 'before' => $existingCurrent ? $docType : '-', 'after' => $docType],
+                    ['field' => 'Nomor dokumen', 'before' => $previousNumber, 'after' => $saved->document_number],
+                    ['field' => 'Berkas', 'before' => $previousFileName, 'after' => "{$saved->file_name} ({$saved->formatted_size})"],
                 ],
                 'ip_address' => $request->ip(),
             ]);
 
-            return $created;
+            return $saved;
         });
 
+        $this->deleteUnusedLocalFiles($filesToDelete, $savedDoc->file_path);
+
         return redirect()
-            ->route('vendor.legalities.index', ['dokumen' => $newDoc->id])
-            ->with('status', "Dokumen \"{$newDoc->document_type}\" berhasil diunggah dan tersimpan.");
+            ->route('vendor.legalities.index')
+            ->with('status', "Dokumen \"{$savedDoc->document_type}\" berhasil diunggah dan tersimpan.");
     }
 
     /**
-     * Perbarui / ganti dokumen legalitas terpilih (versi lama tetap disimpan sebagai arsip).
+     * Perbarui / ganti dokumen legalitas terpilih (menghapus data dan berkas lama).
      */
     public function replace(Request $request, VendorLegalDocument $document): RedirectResponse
     {
@@ -247,7 +288,7 @@ class LegalDocumentController extends Controller
         if (! $uploadedFile && $sameNumber && $sameDate) {
             return redirect()
                 ->route('vendor.legalities.index', ['dokumen' => $document->id])
-                ->with('info', 'Tidak ada perubahan pada dokumen legalitas.');
+                ->with('info', 'Tidak ada perubahan pada dokumen.');
         }
 
         $fileName = $uploadedFile ? $uploadedFile->getClientOriginalName() : $document->file_name;
@@ -257,18 +298,36 @@ class LegalDocumentController extends Controller
             ? $this->storePrivateFile($uploadedFile, $vendor->id)
             : $document->file_path;
 
-        $newDoc = DB::transaction(function () use ($vendor, $user, $document, $newNumber, $newDate, $fileName, $mimeType, $fileSize, $storedPath, $request): VendorLegalDocument {
-            $nextVersion = $document->version + 1;
+        $oldNumber = $document->document_number ?: '-';
+        $oldDateLabel = $document->document_date?->translatedFormat('j F Y') ?: '-';
+        $oldFileName = $document->file_name ?: '-';
+        $filesToDelete = [];
 
-            // Arsipkan versi sebelumnya agar riwayat dokumen tetap terjaga
+        if ($uploadedFile && filled($document->file_path)) {
+            $filesToDelete[] = (string) $document->file_path;
+        }
+
+        $updatedDoc = DB::transaction(function () use ($vendor, $user, $document, $newNumber, $newDate, $fileName, $mimeType, $fileSize, $storedPath, $oldNumber, $oldDateLabel, $oldFileName, $request, &$filesToDelete): VendorLegalDocument {
+            // Hapus sisa data lama/arsip lain untuk nama dokumen yang sama agar tidak ada riwayat tersisa
+            $legacyRows = VendorLegalDocument::query()
+                ->forVendor($vendor->id)
+                ->whereRaw('LOWER(document_type) = ?', [mb_strtolower((string) $document->document_type)])
+                ->where('id', '!=', $document->id)
+                ->get();
+
+            foreach ($legacyRows as $legacy) {
+                if (filled($legacy->file_path)) {
+                    $filesToDelete[] = (string) $legacy->file_path;
+                }
+            }
+
+            if ($legacyRows->isNotEmpty()) {
+                VendorLegalDocument::query()
+                    ->whereIn('id', $legacyRows->pluck('id'))
+                    ->delete();
+            }
+
             $document->update([
-                'is_current' => false,
-                'status' => VendorLegalDocument::STATUS_ARSIP,
-            ]);
-
-            $created = VendorLegalDocument::create([
-                'vendor_id' => $vendor->id,
-                'document_type' => $document->document_type,
                 'document_number' => $newNumber,
                 'document_date' => $newDate,
                 'file_name' => $fileName,
@@ -276,11 +335,10 @@ class LegalDocumentController extends Controller
                 'mime_type' => $mimeType,
                 'file_size' => $fileSize,
                 'status' => VendorLegalDocument::STATUS_TERSIMPAN,
-                'version' => $nextVersion,
-                'is_current' => true,
-                'notes' => $document->notes,
                 'uploaded_at' => now(),
             ]);
+
+            $fresh = $document->fresh();
 
             VendorLegalDocument::syncVendorSummary($vendor);
 
@@ -288,24 +346,92 @@ class LegalDocumentController extends Controller
                 'actor_id' => $user->id,
                 'target_user_id' => $user->id,
                 'action' => AuditLog::ACTION_DOCUMENT_UPLOADED,
-                'target_label' => "Pembaruan {$created->document_type} (v{$nextVersion})",
-                'reason' => "Vendor memperbarui dokumen legalitas {$created->document_type}; versi lama (v{$document->version}) diarsipkan.",
+                'target_label' => "Pembaruan {$fresh->document_type}",
+                'reason' => "Vendor memperbarui dokumen perusahaan {$fresh->document_type}; data dan berkas lama dihapus.",
                 'source_ref' => 'halaman Dokumen legalitas vendor',
                 'changes' => [
-                    ['field' => 'Nomor dokumen', 'before' => $document->document_number ?: '-', 'after' => $created->document_number],
-                    ['field' => 'Masa berlaku', 'before' => $document->document_date?->translatedFormat('j F Y') ?: '-', 'after' => $created->document_date?->translatedFormat('j F Y') ?: '-'],
-                    ['field' => 'Berkas', 'before' => $document->file_name ?: '-', 'after' => $created->file_name ?: '-'],
-                    ['field' => 'Versi', 'before' => "v{$document->version}", 'after' => "v{$nextVersion}"],
+                    ['field' => 'Nomor dokumen', 'before' => $oldNumber, 'after' => $fresh->document_number],
+                    ['field' => 'Masa berlaku', 'before' => $oldDateLabel, 'after' => $fresh->document_date?->translatedFormat('j F Y') ?: '-'],
+                    ['field' => 'Berkas', 'before' => $oldFileName, 'after' => $fresh->file_name ?: '-'],
                 ],
                 'ip_address' => $request->ip(),
             ]);
 
-            return $created;
+            return $fresh;
         });
 
+        $this->deleteUnusedLocalFiles($filesToDelete, $updatedDoc->file_path);
+
         return redirect()
-            ->route('vendor.legalities.index', ['dokumen' => $newDoc->id])
-            ->with('status', "Pembaruan \"{$newDoc->document_type}\" (v{$newDoc->version}) berhasil disimpan.");
+            ->route('vendor.legalities.index')
+            ->with('status', "Pembaruan \"{$updatedDoc->document_type}\" berhasil disimpan.");
+    }
+
+    /**
+     * Hapus dokumen tambahan milik vendor sendiri (dokumen master tidak dapat dihapus).
+     */
+    public function destroy(Request $request, VendorLegalDocument $document): RedirectResponse
+    {
+        $user = $request->user();
+        $vendor = $user->vendor;
+
+        abort_unless($vendor !== null && $document->vendor_id === $vendor->id, 403);
+
+        $docType = (string) $document->document_type;
+        $normalizedType = mb_strtolower(trim($docType));
+
+        $isMasterDoc = VendorLegalDocument::activeMasterTypes()
+            ->contains(static fn ($item): bool => mb_strtolower(trim((string) $item->nama)) === $normalizedType);
+
+        if ($isMasterDoc) {
+            return redirect()
+                ->route('vendor.legalities.index')
+                ->with('error', "Dokumen \"{$docType}\" termasuk daftar dokumen perusahaan dan tidak dapat dihapus. Gunakan tombol Detail untuk memperbarui berkasnya.");
+        }
+
+        $deletedFileName = $document->file_name ?: '-';
+        $filesToDelete = [];
+
+        DB::transaction(function () use ($vendor, $user, $docType, $normalizedType, $deletedFileName, $request, &$filesToDelete): void {
+            $matchingDocs = VendorLegalDocument::query()
+                ->forVendor($vendor->id)
+                ->whereRaw('LOWER(document_type) = ?', [$normalizedType])
+                ->get();
+
+            foreach ($matchingDocs as $row) {
+                if (filled($row->file_path)) {
+                    $filesToDelete[] = (string) $row->file_path;
+                }
+            }
+
+            if ($matchingDocs->isNotEmpty()) {
+                VendorLegalDocument::query()
+                    ->whereIn('id', $matchingDocs->pluck('id'))
+                    ->delete();
+            }
+
+            VendorLegalDocument::syncVendorSummary($vendor);
+
+            AuditLog::create([
+                'actor_id' => $user->id,
+                'target_user_id' => $user->id,
+                'action' => AuditLog::ACTION_DOCUMENT_UPLOADED,
+                'target_label' => "Hapus {$docType} ({$deletedFileName})",
+                'reason' => "Vendor menghapus dokumen tambahan {$docType} beserta berkasnya.",
+                'source_ref' => 'halaman Dokumen legalitas vendor',
+                'changes' => [
+                    ['field' => 'Nama dokumen', 'before' => $docType, 'after' => '-'],
+                    ['field' => 'Berkas', 'before' => $deletedFileName, 'after' => '-'],
+                ],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        $this->deleteUnusedLocalFiles($filesToDelete);
+
+        return redirect()
+            ->route('vendor.legalities.index')
+            ->with('status', "Dokumen tambahan \"{$docType}\" beserta berkasnya berhasil dihapus.");
     }
 
     /**
@@ -350,13 +476,12 @@ class LegalDocumentController extends Controller
             "Jenis Dokumen   : {$document->document_type}",
             'Nomor Dokumen   : '.($document->document_number ?: '-'),
             'Masa Berlaku    : '.($document->document_date ? $document->document_date->translatedFormat('j F Y') : '-'),
-            "Versi           : v{$document->version}",
             "Status          : {$document->status_label}",
             'Nama Berkas     : '.($document->file_name ?: '-'),
             'Diperbarui      : '.(($document->uploaded_at ?? $document->updated_at)?->translatedFormat('j F Y, H:i').' WIB'),
         ])."\n";
 
-        $downloadName = Str::slug($document->document_type.'-'.$vendor->nama_perusahaan).'-v'.$document->version.'.txt';
+        $downloadName = Str::slug($document->document_type.'-'.$vendor->nama_perusahaan).'.txt';
 
         return response()->streamDownload(static function () use ($summaryText): void {
             echo $summaryText;
@@ -410,5 +535,30 @@ class LegalDocumentController extends Controller
         $storedName = Str::uuid7().'.'.$ext;
 
         return $file->storeAs("vendor-legalities/{$vendorId}", $storedName, 'local');
+    }
+
+    /**
+     * Hapus berkas fisik lama dari penyimpanan privat setelah dokumen diperbarui,
+     * kecuali jika masih dipakai oleh dokumen administrasi paket pengadaan aktif.
+     *
+     * @param  list<string>  $paths
+     */
+    protected function deleteUnusedLocalFiles(array $paths, ?string $keepPath = null): void
+    {
+        $uniquePaths = array_values(array_unique(array_filter($paths)));
+
+        foreach ($uniquePaths as $path) {
+            if ($keepPath !== null && $path === $keepPath) {
+                continue;
+            }
+
+            $stillUsedInParticipation = ParticipationDocument::query()
+                ->where('file_path', $path)
+                ->exists();
+
+            if (! $stillUsedInParticipation && Storage::disk('local')->exists($path)) {
+                Storage::disk('local')->delete($path);
+            }
+        }
     }
 }
