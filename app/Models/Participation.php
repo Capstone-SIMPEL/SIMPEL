@@ -97,6 +97,36 @@ class Participation extends Model
     }
 
     // ==========================================
+    // BERKAS DOKUMEN ADMINISTRASI VENDOR
+    // ==========================================
+
+    /**
+     * @return HasMany<AdministrationDocument, $this>
+     */
+    public function administrationDocuments(): HasMany
+    {
+        return $this->hasMany(
+            AdministrationDocument::class,
+            'participation_id'
+        );
+    }
+
+    // ==========================================
+    // HASIL PEMERIKSAAN ADMINISTRASI (KF-08)
+    // ==========================================
+
+    /**
+     * @return HasMany<AdministrationResult, $this>
+     */
+    public function administrationResults(): HasMany
+    {
+        return $this->hasMany(
+            AdministrationResult::class,
+            'participation_id'
+        );
+    }
+
+    // ==========================================
     // STATUS KEIKUTSERTAAN
     // ==========================================
 

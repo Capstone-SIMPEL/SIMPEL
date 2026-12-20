@@ -3,17 +3,47 @@
 namespace App\Http\Controllers\Pbj;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdministrationResult;
 use App\Models\Package;
 use App\Models\Participation;
-use App\Models\ParticipationDocument;
+use App\Models\RequirementDocumentType;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Models\ParticipationDocument;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 class ParticipantController extends Controller
 {
+    private function documentDisk()
+    {
+        return Storage::build([
+            'driver' => 'local',
+            'root' => storage_path('app/private/administration-documents'),
+            'visibility' => 'private',
+            'throw' => true,
+        ]);
+    }
+
+    // Hanya berkas yang benar-benar dikirim pada keikutsertaan ini.
+    private function submittedDocument(Participation $participation, RequirementDocumentType $documentType)
+    {
+        $locked = Participation::query()->lockForUpdate()->findOrFail($participation->id);
+        abort_unless($locked->document_submitted_at, 422, 'Pengiriman belum tercatat.');
+        abort_if($locked->status === 'dibatalkan', 422, 'Keikutsertaan dibatalkan.');
+        $document = $locked->administrationDocuments()
+            ->where('document_type_id', $documentType->id)
+            ->whereNotNull('submitted_at')
+            ->where('submitted_at', '<=', now())
+            ->lockForUpdate()->firstOrFail();
+        abort_unless($this->documentDisk()->exists($document->file_path), 404, 'Berkas tidak tersedia.');
+        return $document;
+    }
+
     // ==========================================
     // HALAMAN PESERTA DAN RESPONS VENDOR
     // ==========================================
@@ -155,8 +185,12 @@ class ParticipantController extends Controller
     // HALAMAN DOKUMEN PESERTA
     // ==========================================
 
-    public function documents(Participation $participation): View
+    public function documents(
+        Participation $participation
+    ): View
     {
+        // INFORMASI PESERTA PENGADAAN
+
         $participation->load([
             'vendor.user',
             'package',
@@ -164,23 +198,461 @@ class ParticipantController extends Controller
         ]);
 
         abort_if(
-            ! $participation->vendor || ! $participation->package,
+            !$participation->vendor
+            || !$participation->package,
             404,
             'Data peserta tidak ditemukan.'
         );
 
+        $vendor = $participation->vendor;
+
+        $package = $participation->package;
+
+        // STATUS PENGIRIMAN DOKUMEN
+
+        $documentSubmitted =
+            $participation->is_document_submitted;
+
+        $submittedAt =
+            $participation->document_submitted_at;
+
+        // CATATAN PEMERIKSAAN DOKUMEN PESERTA
+
+        $administrationResults = $participation
+            ->administrationResults()
+            ->with([
+                'documentType',
+                'reviewer',
+            ])
+            ->get();
+
+        $resultsByType = $administrationResults
+            ->keyBy('document_type_id');
+
+        $submittedFiles = $participation->administrationDocuments()
+            ->whereNotNull('submitted_at')
+            ->where('submitted_at', '<=', now())
+            ->get()->keyBy('document_type_id');
+        $disk = $this->documentDisk();
+
+        // JENIS DOKUMEN REFERENSI
+
+        $documentTypes = RequirementDocumentType::query()
+            ->where(function ($query) use (
+                $administrationResults, $submittedFiles
+            ) {
+
+                $query->whereIn(
+                        'id',
+                        $administrationResults
+                            ->pluck('document_type_id')
+                    )->orWhereIn('id', $submittedFiles->keys());
+
+            })
+            ->orderByDesc('is_required')
+            ->orderBy('nama')
+            ->get();
+
+        // DAFTAR DAN PROGRES PEMERIKSAAN
+
+        $documents = $documentTypes->map(
+            function ($documentType) use ($resultsByType, $submittedFiles, $disk, $documentSubmitted) {
+
+                $result = $resultsByType
+                    ->get($documentType->id);
+
+                $file = $submittedFiles->get($documentType->id);
+                $available = $documentSubmitted && $file && $disk->exists($file->file_path);
+
+                $progress = match (true) {
+
+                    $result?->published_at !== null
+                        && $result->published_at->lte(now())
+                        && in_array(
+                            $result->hasil,
+                            ['sesuai', 'tidak_sesuai'],
+                            true
+                        ) => 'Dipublikasikan',
+
+                    $result?->reviewed_at !== null =>
+                        'Terverifikasi',
+
+                    $result?->review_started_at !== null =>
+                        'Dalam pemeriksaan',
+
+                    $result?->read_at !== null =>
+                        'Telah dibaca',
+
+                    $available => 'Terkirim',
+
+                    default =>
+                        'Belum ada catatan pemeriksaan',
+                };
+
+                return [
+
+                    'id' => $documentType->id,
+
+                    'nama' => $documentType->nama,
+
+                    'is_required' =>
+                        (bool) $documentType->is_required,
+
+                    'is_reference' => $result === null && $file === null,
+
+                    'result' => $result,
+
+                    'progress' => $progress,
+
+                    'file_available' => (bool) $available,
+                    'file_name' => $file?->file_name,
+                    'file_size' => $file?->formatted_file_size,
+                    'submitted_at' => $file?->submitted_at,
+
+                ];
+            }
+        );
+
+        // RINGKASAN PEMERIKSAAN
+
+        $summary = [
+
+            'total' => $administrationResults->count(),
+
+            'sesuai' => $administrationResults
+                ->where('hasil', 'sesuai')
+                ->count(),
+
+            'tidak_sesuai' => $administrationResults
+                ->where('hasil', 'tidak_sesuai')
+                ->count(),
+
+            'belum_diperiksa' => $administrationResults
+                ->where('hasil', 'belum_diperiksa')
+                ->count(),
+
+            'dipublikasikan' => $administrationResults
+                ->filter(fn ($result) =>
+                    $result->published_at
+                    && $result->published_at->lte(now())
+                )
+                ->count(),
+
+        ];
+
+        // DATA KE HALAMAN DOKUMEN PESERTA
+
         return view('pbj.participants.documents', [
             'participation' => $participation,
-            'vendor' => $participation->vendor,
-            'package' => $participation->package,
-            'documents' => $participation->documents,
-            'documentSubmitted' => $participation->is_document_submitted,
-            'submittedAt' => $participation->document_submitted_at,
+
+            'vendor' => $vendor,
+
+            'package' => $package,
+
+            'documentSubmitted' => $documentSubmitted,
+
+            'submittedAt' => $submittedAt,
+
+            'documentTypes' => $documentTypes,
+
+            'documents' => $documents,
+
+            'administrationResults' => $administrationResults,
+            'legacyDocuments' => $participation->documents,
+
+            'summary' => $summary,
+
         ]);
     }
 
-    public function offer(Participation $participation): View
+
+    // ==========================================
+    // BUKA BERKAS DAN CATAT AKSES PEMERIKSA
+    // ==========================================
+
+    public function openDocument(
+        Request $request,
+        Participation $participation,
+        RequirementDocumentType $documentType
+    ): StreamedResponse
     {
+        $disk = $this->documentDisk();
+        return DB::transaction(function () use ($participation, $documentType, $disk) {
+            $document = $this->submittedDocument($participation, $documentType);
+            $result = AdministrationResult::query()
+                ->where('participation_id', $participation->id)
+                ->where('document_type_id', $documentType->id)
+                ->lockForUpdate()->firstOrFail();
+            // Unduh privat; tidak mengeksekusi konten unggahan pada origin aplikasi.
+            $response = $disk->download($document->file_path, $document->file_name, [
+                'Content-Type' => 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ]);
+            // Mencatat akses berkas, bukan bukti bahwa seluruh isi sudah dibaca.
+            if (!$result->read_at && !$result->published_at) {
+                $result->update(['read_at' => now()]);
+            }
+            return $response;
+        });
+    }
+
+    // ==========================================
+    // MULAI PEMERIKSAAN DOKUMEN
+    // ==========================================
+
+    public function startReview(
+        Request $request,
+        Participation $participation,
+        RequirementDocumentType $documentType
+    ): RedirectResponse
+    {
+        abort_unless(
+            $participation->document_submitted_at,
+            422,
+            'Pengiriman dokumen belum tercatat.'
+        );
+
+        abort_unless(
+            $documentType->status === 'aktif',
+            422,
+            'Jenis dokumen tidak aktif.'
+        );
+
+        DB::transaction(function () use (
+            $request,
+            $participation,
+            $documentType
+        ) {
+
+            $this->submittedDocument($participation, $documentType);
+
+            $result = AdministrationResult::query()
+                ->where(
+                    'participation_id',
+                    $participation->id
+                )
+                ->where(
+                    'document_type_id',
+                    $documentType->id
+                )
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless(
+                $result,
+                422,
+                'Dokumen belum terhubung dengan data pemeriksaan.'
+            );
+
+            abort_if(
+                $result->published_at !== null,
+                422,
+                'Hasil sudah dipublikasikan.'
+            );
+
+            abort_unless(
+                $result->read_at,
+                422,
+                'Dokumen belum dibuka oleh pemeriksa.'
+            );
+
+            if (!$result->review_started_at) {
+
+                $result->update([
+
+                    'review_started_at' => now(),
+
+                    'reviewed_by' =>
+                        $request->user()->id,
+
+                ]);
+
+            }
+
+        });
+
+        return back()->with(
+            'status',
+            'Pemeriksaan dokumen telah dimulai.'
+        );
+    }
+
+
+    // ==========================================
+    // SIMPAN HASIL VERIFIKASI DOKUMEN
+    // ==========================================
+
+    public function verifyDocument(
+        Request $request,
+        Participation $participation,
+        RequirementDocumentType $documentType
+    ): RedirectResponse
+    {
+        abort_unless(
+            $participation->document_submitted_at,
+            422,
+            'Pengiriman dokumen belum tercatat.'
+        );
+
+        // VALIDASI HASIL PEMERIKSAAN
+
+        $validated = $request->validate([
+
+            'hasil' => [
+                'required',
+                'in:sesuai,tidak_sesuai',
+            ],
+
+            'catatan' => [
+                'nullable',
+                'required_if:hasil,tidak_sesuai',
+                'string',
+                'max:2000',
+            ],
+
+        ]);
+
+        DB::transaction(function () use (
+            $request,
+            $participation,
+            $documentType,
+            $validated
+        ) {
+
+            $this->submittedDocument($participation, $documentType);
+
+            $result = AdministrationResult::query()
+                ->where(
+                    'participation_id',
+                    $participation->id
+                )
+                ->where(
+                    'document_type_id',
+                    $documentType->id
+                )
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_if(
+                $result->published_at !== null,
+                422,
+                'Hasil sudah dipublikasikan.'
+            );
+
+            abort_unless(
+                $result->review_started_at,
+                422,
+                'Pemeriksaan belum dimulai.'
+            );
+
+            // MENYIMPAN HASIL VERIFIKASI
+
+            $result->update([
+
+                'hasil' => $validated['hasil'],
+
+                'catatan' =>
+                    $validated['catatan'] ?? null,
+
+                'reviewed_by' =>
+                    $request->user()->id,
+
+                'reviewed_at' => now(),
+
+            ]);
+
+        });
+
+        return back()->with(
+            'status',
+            'Hasil verifikasi berhasil disimpan.'
+        );
+    }
+
+
+    // ==========================================
+    // PUBLIKASIKAN HASIL PEMERIKSAAN
+    // ==========================================
+
+    public function publishResult(
+        Request $request,
+        Participation $participation,
+        RequirementDocumentType $documentType
+    ): RedirectResponse
+    {
+        abort_unless(
+            $participation->document_submitted_at,
+            422,
+            'Pengiriman dokumen belum tercatat.'
+        );
+
+        DB::transaction(function () use (
+            $participation,
+            $documentType
+        ) {
+
+            $this->submittedDocument($participation, $documentType);
+
+            $result = AdministrationResult::query()
+                ->where(
+                    'participation_id',
+                    $participation->id
+                )
+                ->where(
+                    'document_type_id',
+                    $documentType->id
+                )
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+
+                $result->reviewed_at
+
+                && in_array(
+                    $result->hasil,
+                    ['sesuai', 'tidak_sesuai'],
+                    true
+                ),
+
+                422,
+
+                'Verifikasi dokumen belum selesai.'
+
+            );
+
+            // PUBLIKASI HASIL KEPADA VENDOR
+
+            if (!$result->published_at) {
+
+                $result->update([
+
+                    'published_at' => now(),
+
+                ]);
+
+            }
+
+        });
+
+        return back()->with(
+            'status',
+            'Hasil pemeriksaan berhasil dipublikasikan.'
+        );
+    }
+
+
+    // ==========================================
+    // HALAMAN DETAIL PENAWARAN VENDOR
+    // ==========================================
+
+    public function offer(
+        Participation $participation
+    ): View
+    {
+        // INFORMASI PESERTA PENGADAAN
+
         $participation->load([
             'vendor.user',
             'package',

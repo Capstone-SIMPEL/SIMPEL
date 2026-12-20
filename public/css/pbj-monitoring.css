@@ -1,0 +1,579 @@
+/* SIMPEL | KF-23 Monitoring Pengadaan
+   Stylesheet khusus halaman .kf23 */
+
+/* 01. Dasar dan variabel warna */
+.kf23 {
+    --navy: #0b315c;
+    --yellow: #ffd326;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    color: #172b43;
+    display: grid;
+    gap: 18px;
+    padding: 22px;
+    min-width: 0;
+    font: inherit;
+}
+
+.kf23 * {
+    box-sizing: border-box;
+}
+
+.kf23 [hidden] {
+    display: none !important;
+}
+
+.kf23 h1,
+.kf23 h2,
+.kf23 p {
+    margin: 0;
+}
+
+.kf23 h1 {
+    font-size: 27px;
+    color: var(--navy);
+    font-weight: 750;
+}
+
+.kf23 h2 {
+    font-size: 16px;
+    color: var(--navy);
+    font-weight: 700;
+}
+
+.kf23 p,
+.kf23-muted,
+.kf23-crumb {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+/* 02. Header dan kontrol */
+.kf23-header,
+.kf23-actions,
+.kf23-sync,
+.kf23-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.kf23-header p {
+    margin-top: 5px;
+}
+
+.kf23 button,
+.kf23 input,
+.kf23 select {
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid #d5deea;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: white;
+    color: var(--navy);
+}
+
+.kf23 button {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.kf23 button:hover {
+    filter: brightness(.97);
+}
+
+.kf23 button:focus-visible,
+.kf23 input:focus-visible,
+.kf23 select:focus-visible {
+    outline: 2px solid #397bc4;
+    outline-offset: 2px;
+}
+
+.kf23 button.kf23-yellow {
+    background: var(--yellow);
+    border-color: var(--yellow);
+    white-space: nowrap;
+}
+
+.kf23-bell span {
+    background: #b91c1c;
+    color: white;
+    border-radius: 20px;
+    padding: 2px 6px;
+}
+
+.kf23-sync {
+    font-size: 12px;
+    color: #187246;
+}
+
+.kf23-sync button {
+    padding: 5px 9px;
+}
+
+/* 03. Panel dan filter */
+.kf23-panel,
+.kf23-stat {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px;
+    min-width: 0;
+    box-shadow: 0 2px 8px #12345606;
+}
+
+.kf23-panel>p {
+    margin: 5px 0 14px;
+}
+
+.kf23-filters {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.kf23-filters label {
+    display: grid;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 140px;
+}
+
+.kf23-filters input,
+.kf23-filters select {
+    width: 100%;
+    min-width: 0;
+}
+
+.kf23-search {
+    flex: 1;
+    min-width: 220px !important;
+}
+
+.kf23-custom {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.kf23-filter-note {
+    flex-basis: 100%;
+}
+
+/* 04. Ringkasan statistik dan grid */
+.kf23-summary {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 14px;
+}
+
+.kf23-stat {
+    position: relative;
+}
+
+.kf23-stat::after {
+    content: "";
+    position: absolute;
+    right: 15px;
+    top: 18px;
+    background: var(--yellow);
+    width: 4px;
+    height: 23px;
+    border-radius: 5px;
+}
+
+.kf23-stat small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.kf23-stat strong {
+    display: block;
+    font-size: 30px;
+    color: var(--navy);
+    margin-top: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.kf23-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 18px;
+}
+
+.kf23-overview {
+    grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+}
+
+#kf23-list {
+    display: grid;
+    gap: 18px;
+}
+
+/* 05. Tabel dan status prioritas */
+.kf23-table-wrap {
+    overflow: auto;
+    margin-top: 12px;
+}
+
+.kf23 table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+}
+
+.kf23 th {
+    background: #f3f6fa;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.kf23 th,
+.kf23 td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #edf1f5;
+    vertical-align: middle;
+}
+
+.kf23 td small {
+    display: block;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.kf23 .kf23-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    color: #174f88;
+}
+
+.kf23-pill {
+    display: inline-block;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 650;
+    background: #eef2f7;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.kf23-pill.terlambat,
+.kf23-pill.mendesak {
+    background: #fce9e9;
+    color: #b91c1c;
+}
+
+.kf23-pill.perlu_perhatian {
+    background: #fff4ce;
+    color: #92600a;
+}
+
+.kf23-pill.normal {
+    background: #e5f5e9;
+    color: #166534;
+}
+
+.kf23-deadline,
+.kf23-event {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    border-bottom: 1px solid #edf1f5;
+    padding: 12px 0;
+    font-size: 13px;
+}
+
+.kf23-deadline strong {
+    font-size: 19px;
+    color: var(--navy);
+}
+
+.kf23-event small {
+    display: block;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.kf23-empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px;
+    font-size: 13px;
+}
+
+/* 06. Diagram dan legenda */
+.kf23-chart {
+    min-height: 220px;
+    overflow: auto;
+}
+
+.kf23-chart svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.kf23-legend {
+    display: flex;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #475569;
+    margin-top: 10px;
+}
+
+.kf23-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kf23-legend i {
+    width: 10px;
+    height: 10px;
+    display: inline-block;
+    border-radius: 2px;
+}
+
+.kf23-bar-row {
+    display: grid;
+    grid-template-columns: minmax(100px,40%) 1fr 30px;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0;
+    font-size: 12px;
+}
+
+.kf23-track {
+    height: 16px;
+    background: #eef2f7;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.kf23-track i {
+    height: 100%;
+    display: block;
+    background: #194b85;
+    border-radius: 4px;
+}
+
+/* 07. Dialog detail dan notifikasi */
+.kf23-dialog {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    width: min(540px,92vw);
+    max-height: 85vh;
+    overflow: auto;
+    color: #172b43;
+    background: #fff;
+    box-shadow: 0 18px 60px #071d4440;
+}
+
+.kf23-dialog::backdrop {
+    background: #071d4466;
+}
+
+.kf23-dialog-head {
+    margin-bottom: 18px;
+}
+
+.kf23-dialog-head button {
+    padding: 4px 10px;
+    font-size: 20px;
+}
+
+.kf23-detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    border-bottom: 1px solid #edf1f5;
+    padding: 10px 0;
+    font-size: 13px;
+}
+
+.kf23-steps {
+    display: grid;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.kf23-step {
+    padding: 10px 12px;
+    background: #f2f5f9;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.kf23-step.current {
+    background: #fff2bd;
+    color: #735300;
+    font-weight: 700;
+}
+
+.kf23-notifications #kf23-read-all {
+    margin-bottom: 10px;
+}
+
+.kf23-notification {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 6px 0 !important;
+    white-space: normal;
+}
+
+.kf23-notification.unread {
+    background: #eaf2fb !important;
+}
+
+.kf23-notification small {
+    display: block;
+    color: var(--muted);
+    font-weight: 400;
+    margin-top: 4px;
+}
+
+.kf23-notifications {
+    margin: 70px 24px auto auto;
+    width: min(420px,92vw);
+}
+
+@media (max-width:1050px) {
+    .kf23-overview {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width:760px) {
+    .kf23 {
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .kf23-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .kf23-summary {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .kf23-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kf23-panel {
+        padding: 13px;
+    }
+
+    .kf23-filters label {
+        flex: 1;
+    }
+
+    .kf23-search {
+        min-width: 100% !important;
+    }
+
+}
+
+/* 09. Penyempurnaan keterbacaan dan responsivitas */
+.kf23-header > div:first-child {
+    min-width: 0;
+}
+
+.kf23-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.kf23-table-wrap table {
+    min-width: 420px;
+}
+
+#kf23-packages td {
+    overflow-wrap: anywhere;
+}
+
+.kf23-dialog {
+    margin: auto;
+    max-width: calc(100vw - 32px);
+}
+
+.kf23-notifications {
+    margin: 70px 24px auto auto;
+}
+
+.kf23-chart {
+    min-width: 0;
+}
+
+@media (max-width: 480px) {
+    .kf23-actions {
+        justify-content: flex-start;
+    }
+
+    .kf23-stat {
+        padding: 12px;
+    }
+
+    .kf23-stat strong {
+        font-size: 24px;
+    }
+
+    .kf23-filters label {
+        min-width: 0;
+        flex-basis: 100%;
+    }
+
+    .kf23-custom label {
+        width: 100%;
+    }
+
+    .kf23-notifications {
+        margin: 60px auto auto;
+    }
+
+    .kf23-dialog {
+        padding: 16px;
+    }
+}
+
+/* 10. Tabel paket dan daftar peserta */
+.kf23 .kf23-package-table table {
+    min-width: 980px;
+}
+.kf23 .kf23-package-table th:nth-child(4),
+.kf23 .kf23-package-table td:nth-child(4),
+.kf23 .kf23-package-table th:nth-child(5),
+.kf23 .kf23-package-table td:nth-child(5) {
+    text-align: center;
+}
+.kf23 .kf23-vendor-count {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+}
+.kf23 .kf23-participants-dialog {
+    width: min(720px, 92vw);
+}
+.kf23 .kf23-participants-dialog table {
+    min-width: 380px;
+}
