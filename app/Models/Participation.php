@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Participation extends Model
 {
@@ -77,6 +78,22 @@ class Participation extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
+    }
+
+    /**
+     * @return HasMany<ParticipationDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ParticipationDocument::class)->orderBy('created_at');
+    }
+
+    /**
+     * @return HasOne<ParticipationOffer, $this>
+     */
+    public function offer(): HasOne
+    {
+        return $this->hasOne(ParticipationOffer::class);
     }
 
     // ==========================================
@@ -195,5 +212,49 @@ class Participation extends Model
         }
 
         return 'Belum terkirim';
+    }
+
+    /**
+     * Cek apakah tenggat pengiriman dokumen administrasi telah berakhir (waktu server WIB).
+     */
+    public function isAdminDeadlinePassed(): bool
+    {
+        $package = $this->package;
+
+        if (! $package || $package->is_selesai || in_array($this->status, ['selesai', 'dibatalkan'], true)) {
+            return true;
+        }
+
+        $deadline = $package->admin_deadline;
+
+        return $deadline !== null && now('Asia/Jakarta')->greaterThan($deadline);
+    }
+
+    /**
+     * Cek apakah tenggat pengiriman penawaran harga telah berakhir (waktu server WIB).
+     */
+    public function isOfferDeadlinePassed(): bool
+    {
+        $package = $this->package;
+
+        if (! $package || $package->is_selesai || in_array($this->status, ['selesai', 'dibatalkan'], true)) {
+            return true;
+        }
+
+        $deadline = $package->offer_deadline;
+
+        return $deadline !== null && now('Asia/Jakarta')->greaterThan($deadline);
+    }
+
+    /**
+     * Aturan tetap SIMPEL: Administrasi harus lulus sebelum mengirim harga penawaran.
+     */
+    public function canSubmitOffer(): bool
+    {
+        return in_array($this->status, [
+            'lulus_administrasi',
+            'penawaran',
+            'negosiasi',
+        ], true);
     }
 }

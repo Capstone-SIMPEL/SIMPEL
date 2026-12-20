@@ -21,13 +21,10 @@ class VendorLegalDocument extends Model
 
     public const STATUS_PERLU_PEMBARUAN = 'perlu_pembaruan';
 
-    public const STATUS_ARSIP = 'arsip';
-
     public const STATUS_LABELS = [
         self::STATUS_TERSIMPAN => 'Tersimpan',
         self::STATUS_TERVERIFIKASI => 'Terverifikasi',
         self::STATUS_PERLU_PEMBARUAN => 'Perlu pembaruan',
-        self::STATUS_ARSIP => 'Arsip',
     ];
 
     public const DEFAULT_TYPES = [
@@ -51,8 +48,6 @@ class VendorLegalDocument extends Model
         'mime_type',
         'file_size',
         'status',
-        'version',
-        'is_current',
         'notes',
         'uploaded_at',
     ];
@@ -65,8 +60,6 @@ class VendorLegalDocument extends Model
         return [
             'document_date' => 'date',
             'file_size' => 'integer',
-            'version' => 'integer',
-            'is_current' => 'boolean',
             'uploaded_at' => 'datetime',
         ];
     }
@@ -86,15 +79,6 @@ class VendorLegalDocument extends Model
     public function scopeForVendor(Builder $query, string $vendorId): Builder
     {
         return $query->where('vendor_id', $vendorId);
-    }
-
-    /**
-     * @param  Builder<self>  $query
-     * @return Builder<self>
-     */
-    public function scopeCurrent(Builder $query): Builder
-    {
-        return $query->where('is_current', true);
     }
 
     /**
@@ -134,7 +118,6 @@ class VendorLegalDocument extends Model
     {
         $currentDocs = self::query()
             ->forVendor($vendor->id)
-            ->current()
             ->orderBy('created_at')
             ->get();
 
@@ -143,7 +126,7 @@ class VendorLegalDocument extends Model
             'nomor' => $doc->document_number ?: '-',
             'pembaruan' => ($doc->uploaded_at ?? $doc->updated_at)?->toDateString(),
             'status' => $doc->status_label,
-            'catatan' => $doc->notes ?: ($doc->file_name ? "Berkas tersimpan: {$doc->file_name} (v{$doc->version})." : 'Dokumen tersimpan pada profil perusahaan.'),
+            'catatan' => $doc->notes ?: ($doc->file_name ? "Berkas tersimpan: {$doc->file_name}." : 'Dokumen tersimpan pada profil perusahaan.'),
         ])->values()->all();
 
         $vendor->update(['legalitas' => $summary]);

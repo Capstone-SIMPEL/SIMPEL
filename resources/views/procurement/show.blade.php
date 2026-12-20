@@ -71,7 +71,10 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($package->kebutuhan ?? [] as $item)
+                            @php
+                                $kebutuhanItems = collect($package->kebutuhan ?? [])->filter(fn ($item) => is_array($item));
+                            @endphp
+                            @forelse ($kebutuhanItems as $item)
                                 <tr>
                                     <td class="spec-item">
                                         <strong>{{ $item['nama'] ?? '-' }}</strong>
@@ -110,6 +113,83 @@
                     <p class="muted-sm">Persyaratan keikutsertaan akan diumumkan pada dokumen paket.</p>
                 @endif
             </section>
+
+            @if (! empty($visibleDocuments) && $visibleDocuments->isNotEmpty())
+                <section class="card">
+                    <h3>Dokumen paket</h3>
+                    <p class="muted-sm">Berkas yang dapat diakses sesuai hak akses akun Anda.</p>
+
+                    <div class="spec-table-wrap" style="margin-top: 12px;">
+                        <table class="spec-table">
+                            <thead>
+                                <tr>
+                                    <th>Jenis dokumen</th>
+                                    <th>Nama berkas</th>
+                                    <th>Akses</th>
+                                    <th>Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($visibleDocuments as $doc)
+                                    <tr>
+                                        <td><strong>{{ $doc['jenis'] ?? '-' }}</strong></td>
+                                        <td>{{ $doc['file_name'] ?? '-' }}</td>
+                                        <td>{{ $doc['akses'] ?? '-' }}</td>
+                                        <td>
+                                            @if (! empty($doc['file_path']))
+                                                <a href="{{ route('procurement.document', ['package' => $package, 'index' => $doc['index']]) }}" class="btn btn-outline" style="padding: 5px 10px; font-size: 12px;">
+                                                    Unduh
+                                                </a>
+                                            @else
+                                                <span class="muted-sm">-</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
+
+            @if (! empty($canViewHps) && ! empty($hpsInfo))
+                <section class="card">
+                    <div class="d-hps-head">
+                        <h3>Harga Perkiraan Sendiri (HPS)</h3>
+                        <span class="d-pill d-pill-warning">
+                            Rahasia · Admin &amp; Vendor Terdaftar
+                        </span>
+                    </div>
+                    <p class="muted-sm">Informasi HPS hanya dapat dilihat oleh Admin dan vendor terdaftar.</p>
+
+                    <div class="d-hps-grid">
+                        @if ($hpsInfo['sebelum_ppn'] !== null)
+                            <div class="d-hps-box">
+                                <div class="muted-sm">HPS sebelum PPN</div>
+                                <strong class="d-hps-value">
+                                    Rp {{ number_format($hpsInfo['sebelum_ppn'], 0, ',', '.') }}
+                                </strong>
+                            </div>
+                        @endif
+
+                        <div class="d-hps-box">
+                            <div class="muted-sm">Tarif PPN</div>
+                            <strong class="d-hps-value">
+                                {{ $hpsInfo['ppn_persen'] }}%
+                            </strong>
+                        </div>
+
+                        @if ($hpsInfo['setelah_ppn'] !== null)
+                            <div class="d-hps-box is-highlight">
+                                <div class="muted-sm">HPS setelah PPN</div>
+                                <strong class="d-hps-value">
+                                    Rp {{ number_format($hpsInfo['setelah_ppn'], 0, ',', '.') }}
+                                </strong>
+                            </div>
+                        @endif
+                    </div>
+                </section>
+            @endif
 
             <section class="card">
                 <h3>Pengumuman hasil publik</h3>
@@ -172,21 +252,38 @@
                                 </a>
                             </div>
                         @elseif ($canJoin)
-                            <p class="card-body-text">
-                                Anda masuk sebagai <strong>{{ auth()->user()->display_name }}</strong>.
-                                Pastikan profil dan dokumen legalitas perusahaan sudah lengkap sebelum mendaftar pada paket ini.
-                            </p>
-                            <div class="side-actions">
-                                <form method="POST" action="{{ route('vendor.participations.store', $package) }}">
-                                    @csrf
-                                    <button type="submit" class="btn btn-yellow btn-block">
+                            @if (! ($vendorProfileComplete ?? true))
+                                <div class="d-profile-gate-box" role="alert">
+                                    <strong>Profil perusahaan belum lengkap ({{ $vendorProfilePercent ?? 0 }}%)</strong>
+                                    <p>
+                                        Perusahaan Anda belum dapat mengikuti pengadaan ini. Lengkapi Data perusahaan hingga <strong>100%</strong> terlebih dahulu agar dapat mendaftar.
+                                    </p>
+                                </div>
+                                <div class="side-actions">
+                                    <a href="{{ route('vendor.company.edit') }}" class="btn btn-yellow btn-block">
+                                        Lengkapi Data perusahaan
+                                    </a>
+                                    <button type="button" class="btn btn-outline btn-block d-btn-disabled" disabled>
                                         Ikuti pengadaan ini
                                     </button>
-                                </form>
-                                <a href="{{ route('vendor.dashboard') }}" class="btn btn-outline btn-block">
-                                    Kembali ke Dashboard Vendor
-                                </a>
-                            </div>
+                                </div>
+                            @else
+                                <p class="card-body-text">
+                                    Anda masuk sebagai <strong>{{ auth()->user()->display_name }}</strong>.
+                                    Pastikan profil dan dokumen legalitas perusahaan sudah lengkap sebelum mendaftar pada paket ini.
+                                </p>
+                                <div class="side-actions">
+                                    <form method="POST" action="{{ route('vendor.participations.store', $package) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-yellow btn-block">
+                                            Ikuti pengadaan ini
+                                        </button>
+                                    </form>
+                                    <a href="{{ route('vendor.dashboard') }}" class="btn btn-outline btn-block">
+                                        Kembali ke Dashboard Vendor
+                                    </a>
+                                </div>
+                            @endif
                         @else
                             <p class="card-body-text">
                                 @if ($package->tahap !== \App\Models\Package::TAHAP_PENDAFTARAN)
@@ -228,7 +325,7 @@
                 <span class="info-icon" aria-hidden="true">i</span>
                 <div>
                     <strong>Akses informasi publik</strong>
-                    <p>Daftar peserta dan informasi harga internal tidak ditampilkan pada halaman publik.</p>
+                    <p>Daftar peserta dan nilai HPS bersifat rahasia — tidak ditampilkan bagi publik yang belum terdaftar, dan hanya dapat dilihat oleh Admin serta vendor terdaftar.</p>
                 </div>
             </div>
         </aside>

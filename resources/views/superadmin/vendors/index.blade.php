@@ -300,7 +300,13 @@
                                         aria-label="Bentuk badan usaha"
                                         required
                                     >
-                                        @foreach (\App\Models\Vendor::BENTUK_BADAN_USAHA as $typeOption)
+                                        @php
+                                            $editEntityOptions = array_values(array_unique(array_filter(array_merge(
+                                                $businessEntityTypes ?? \App\Models\Vendor::availableBusinessEntityTypes(),
+                                                [$selectedVendor->bentuk_badan_usaha]
+                                            ))));
+                                        @endphp
+                                        @foreach ($editEntityOptions as $typeOption)
                                             <option
                                                 value="{{ $typeOption }}"
                                                 @selected(($isOldThisVendor ? old('bentuk_badan_usaha') : $selectedVendor->bentuk_badan_usaha) === $typeOption)

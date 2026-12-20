@@ -84,7 +84,7 @@
                         <polyline points="14 2 14 8 20 8"/>
                         <path d="m9 15 2 2 4-4"/>
                     </svg>
-                    <span>Dokumen legalitas</span>
+                    <span>Dokumen perusahaan</span>
                 </a>
                 <a href="{{ route('procurement.index') }}" class="admin-nav-item">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -106,14 +106,22 @@
                     </svg>
                     <span>Dokumen administrasi</span>
                 </a>
-                <span class="admin-nav-item vendor-nav-disabled" aria-disabled="true" title="Fitur tersedia pada tahap berikutnya">
+                <a href="{{ route('vendor.admin-docs.index') }}"
+                   @class(['admin-nav-item', 'active' => request()->routeIs('vendor.admin-docs.*')])>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+                    <span>Pengiriman dokumen (alur utama)</span>
+                </a>
+                <a
+                    href="{{ route('vendor.offers.index') }}"
+                    @class(['admin-nav-item', 'active' => request()->routeIs('vendor.offers.*')])
+                    @if (request()->routeIs('vendor.offers.*')) aria-current="page" @endif
+                >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="2" y="5" width="20" height="14" rx="2"/>
                         <path d="M2 10h20M6 15h3"/>
                     </svg>
                     <span>Harga penawaran</span>
-                    <small>Segera</small>
-                </span>
+                </a>
                 <span class="admin-nav-item vendor-nav-disabled" aria-disabled="true" title="Fitur tersedia pada tahap berikutnya">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>

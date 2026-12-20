@@ -23,6 +23,20 @@ class ParticipationController extends Controller
                 ->with('error', 'Profil perusahaan belum tersedia.');
         }
 
+        $vendor->setRelation('user', $request->user());
+
+        // Memastikan kelengkapan profil perusahaan sudah 100% sebelum mengikuti pengadaan
+        if (! $vendor->hasCompleteCompanyProfile()) {
+            $percent = $vendor->profile_completion_percent;
+
+            return redirect()
+                ->route('vendor.company.edit')
+                ->with(
+                    'error',
+                    "Profil perusahaan Anda baru terisi {$percent}%. Lengkapi Data perusahaan hingga 100% terlebih dahulu agar dapat mengikuti pengadaan."
+                );
+        }
+
         // Memastikan paket sudah dipublikasikan
         if (is_null($package->published_at)) {
             abort(404);

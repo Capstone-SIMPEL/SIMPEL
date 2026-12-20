@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasUuidV7;
+use Carbon\Carbon;
 use Database\Factories\PackageFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -35,6 +36,8 @@ class Package extends Model
         self::TAHAP_SELESAI => 'Selesai',
     ];
 
+    public const PPN_RATE = 11;
+
     /**
      * @var list<string>
      */
@@ -43,9 +46,15 @@ class Package extends Model
         'nama',
         'jenis',
         'kategori',
+        'unit_penyelenggara',
+        'tanggal_pengadaan',
         'metode',
         'deskripsi',
+        'hps_sebelum_ppn',
+        'ppn_persen',
+        'hps_setelah_ppn',
         'kebutuhan',
+        'dokumen',
         'persyaratan',
         'jadwal',
         'batas_administrasi',
@@ -59,9 +68,14 @@ class Package extends Model
     protected function casts(): array
     {
         return [
+            'tanggal_pengadaan' => 'date',
             'batas_administrasi' => 'datetime',
             'published_at' => 'datetime',
+            'hps_sebelum_ppn' => 'integer',
+            'ppn_persen' => 'integer',
+            'hps_setelah_ppn' => 'integer',
             'kebutuhan' => 'array',
+            'dokumen' => 'array',
             'persyaratan' => 'array',
             'jadwal' => 'array',
         ];
@@ -136,5 +150,155 @@ class Package extends Model
     public function getIsSelesaiAttribute(): bool
     {
         return $this->tahap === self::TAHAP_SELESAI;
+    }
+
+    /**
+     * Batas waktu pengiriman dokumen administrasi (WIB).
+     */
+    public function getAdminDeadlineAttribute(): ?Carbon
+    {
+        if ($this->batas_administrasi) {
+            return $this->batas_administrasi->copy()->timezone('Asia/Jakarta');
+        }
+
+        return $this->extractScheduleEnd('administrasi');
+    }
+
+    /**
+     * Batas waktu pengiriman penawaran harga (WIB).
+     */
+    public function getOfferDeadlineAttribute(): ?Carbon
+    {
+        $fromSchedule = $this->extractScheduleEnd('penawaran');
+
+        if ($fromSchedule) {
+            return $fromSchedule;
+        }
+
+        return $this->admin_deadline?->copy()->addDays(2);
+    }
+
+    /**
+     * Daftar checklist dokumen administrasi terstruktur untuk paket ini.
+     *
+     * @return list<array{name: string, is_required: bool}>
+     */
+    public function getResolvedDocumentRequirementsAttribute(): array
+    {
+        $rawRequirements = is_array($this->persyaratan) ? $this->persyaratan : [];
+        $structured = [];
+
+        foreach ($rawRequirements as $entry) {
+            $text = trim((string) $entry);
+            if ($text === '') {
+                continue;
+            }
+
+            if (preg_match('/^(.+?)\s*[·•-]\s*(Wajib|Opsional)$/iu', $text, $matches)) {
+                $structured[] = [
+                    'name' => trim($matches[1]),
+                    'is_required' => mb_strtolower(trim($matches[2])) === 'wajib',
+                ];
+            }
+        }
+
+        if (! empty($structured)) {
+            return $structured;
+        }
+
+        $masterDocs = RequirementDocumentType::query()
+            ->where('status', RequirementDocumentType::STATUS_AKTIF)
+            ->orderByDesc('is_required')
+            ->orderBy('nama')
+            ->get();
+
+        $items = [];
+        foreach ($masterDocs as $doc) {
+            $items[] = [
+                'name' => $doc->nama,
+                'is_required' => (bool) $doc->is_required,
+            ];
+        }
+
+        $items[] = [
+            'name' => 'Dokumen teknis & spesifikasi penawaran',
+            'is_required' => true,
+        ];
+
+        return $items;
+    }
+
+    /**
+     * Daftar item kebutuhan / DKH yang ternormalisasi untuk tabel penawaran harga.
+     *
+     * @return list<array{index: int, nama: string, spesifikasi: string, jumlah: float, satuan: string, volume_label: string}>
+     */
+    public function getResolvedDkhItemsAttribute(): array
+    {
+        $raw = is_array($this->kebutuhan) ? $this->kebutuhan : [];
+        $items = [];
+        $idx = 0;
+
+        foreach ($raw as $key => $row) {
+            if (! is_array($row) || empty($row['nama'])) {
+                continue;
+            }
+
+            $volumeLabel = trim((string) ($row['volume'] ?? ''));
+            $rawJumlah = trim((string) ($row['jumlah'] ?? ''));
+            $satuan = trim((string) ($row['satuan'] ?? ''));
+
+            if ($rawJumlah === '' && $volumeLabel !== '') {
+                if (preg_match('/^([0-9]+(?:[.,][0-9]+)?)\s*(.*)$/u', $volumeLabel, $m)) {
+                    $rawJumlah = str_replace(',', '.', $m[1]);
+                    if ($satuan === '') {
+                        $satuan = trim($m[2]) ?: 'unit';
+                    }
+                }
+            }
+
+            $jumlah = is_numeric($rawJumlah) && (float) $rawJumlah > 0 ? (float) $rawJumlah : 1.0;
+            if ($satuan === '') {
+                $satuan = 'unit';
+            }
+
+            $items[] = [
+                'index' => $idx++,
+                'nama' => trim((string) $row['nama']),
+                'spesifikasi' => trim((string) ($row['spesifikasi'] ?? '-')),
+                'jumlah' => $jumlah,
+                'satuan' => $satuan,
+                'volume_label' => $volumeLabel !== '' ? $volumeLabel : trim($jumlah.' '.$satuan),
+            ];
+        }
+
+        return $items;
+    }
+
+    protected function extractScheduleEnd(string $keyword): ?Carbon
+    {
+        $schedule = is_array($this->jadwal) ? $this->jadwal : [];
+
+        foreach ($schedule as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $label = mb_strtolower((string) ($row['tahap'] ?? $row['label'] ?? ''));
+            if (! str_contains($label, $keyword)) {
+                continue;
+            }
+
+            $selesai = trim((string) ($row['selesai'] ?? ''));
+            if ($selesai !== '') {
+                try {
+                    return Carbon::parse($selesai, 'Asia/Jakarta');
+                } catch (\Throwable) {
+                    // Fallback jika teks jadwal tidak berbentuk ISO datetime
+                }
+            }
+        }
+
+        return null;
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class Vendor extends Model
 {
@@ -127,16 +128,39 @@ class Vendor extends Model
     ];
 
     /**
-     * Daftar kategori usaha aktif yang bersumber langsung dari Master Data (procurement_categories),
-     * dengan fallback ke konstanta bawaan hanya jika tabel master belum memiliki data aktif.
+     * Daftar bentuk badan usaha aktif yang bersumber langsung dari Master Data (`business_entity_types`),
+     * dengan fallback ke konstanta bawaan hanya jika tabel master belum tersedia atau belum memiliki data aktif.
+     *
+     * @return list<string>
+     */
+    public static function availableBusinessEntityTypes(): array
+    {
+        if (Schema::hasTable('business_entity_types')) {
+            $masterTypes = BusinessEntityType::activeNames()->all();
+            if (! empty($masterTypes)) {
+                return $masterTypes;
+            }
+        }
+
+        return self::BENTUK_BADAN_USAHA;
+    }
+
+    /**
+     * Daftar kategori usaha aktif yang bersumber langsung dari Master Data (`business_categories`),
+     * dengan fallback ke konstanta bawaan hanya jika tabel master belum tersedia atau belum memiliki data aktif.
      *
      * @return list<string>
      */
     public static function availableBusinessCategories(): array
     {
-        $masterCategories = ProcurementCategory::activeNames()->all();
+        if (Schema::hasTable('business_categories')) {
+            $masterCategories = BusinessCategory::activeNames()->all();
+            if (! empty($masterCategories)) {
+                return $masterCategories;
+            }
+        }
 
-        return ! empty($masterCategories) ? $masterCategories : self::KATEGORI_USAHA;
+        return self::KATEGORI_USAHA;
     }
 
     /**
@@ -206,7 +230,6 @@ class Vendor extends Model
     public function currentLegalDocuments(): HasMany
     {
         return $this->hasMany(VendorLegalDocument::class)
-            ->where('is_current', true)
             ->orderBy('created_at');
     }
 
@@ -329,9 +352,9 @@ class Vendor extends Model
 
     public function getCompanyEmailAttribute(): string
     {
-        return filled($this->email_perusahaan)
-            ? (string) $this->email_perusahaan
-            : (string) ($this->user?->email ?? '');
+        return filled($this->user?->email)
+            ? (string) $this->user->email
+            : (string) ($this->email_perusahaan ?? '');
     }
 
     /**
@@ -369,5 +392,10 @@ class Vendor extends Model
         $done = count(array_filter($checks));
 
         return (int) round(($done / $total) * 100);
+    }
+
+    public function hasCompleteCompanyProfile(): bool
+    {
+        return $this->profile_completion_percent >= 100;
     }
 }

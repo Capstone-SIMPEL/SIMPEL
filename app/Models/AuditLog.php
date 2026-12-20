@@ -29,6 +29,8 @@ class AuditLog extends Model
 
     public const ACTION_DOCUMENT_UPLOADED = 'document.uploaded';
 
+    public const ACTION_OFFER_SUBMITTED = 'offer.submitted';
+
     public const ACTION_PARTICIPATION_JOINED = 'participation.joined';
 
     public const ACTION_USER_CREATED = 'user.created';
@@ -42,6 +44,10 @@ class AuditLog extends Model
     public const ACTION_VENDOR_UPDATED = 'vendor.updated';
 
     public const ACTION_MASTER_CATEGORY = 'master.category';
+
+    public const ACTION_MASTER_BUSINESS_ENTITY = 'master.business_entity';
+
+    public const ACTION_MASTER_BUSINESS_CATEGORY = 'master.business_category';
 
     public const ACTION_MASTER_DOCUMENT = 'master.document';
 
@@ -58,14 +64,17 @@ class AuditLog extends Model
         self::ACTION_PRICE_CHANGED => 'Perubahan harga',
         self::ACTION_VERIFICATION_DONE => 'Verifikasi',
         self::ACTION_DOCUMENT_UPLOADED => 'Unggah dokumen',
+        self::ACTION_OFFER_SUBMITTED => 'Kirim penawaran harga',
         self::ACTION_PARTICIPATION_JOINED => 'Daftar paket',
         self::ACTION_USER_CREATED => 'Tambah pengguna',
         self::ACTION_USER_UPDATED => 'Ubah hak akses',
         self::ACTION_USER_DEACTIVATED => 'Nonaktifkan akun',
         self::ACTION_USER_ACTIVATED => 'Aktifkan akun',
         self::ACTION_VENDOR_UPDATED => 'Ubah data vendor',
-        self::ACTION_MASTER_CATEGORY => 'Kelola kategori',
-        self::ACTION_MASTER_DOCUMENT => 'Kelola jenis dokumen',
+        self::ACTION_MASTER_CATEGORY => 'Kelola kategori pengadaan',
+        self::ACTION_MASTER_BUSINESS_ENTITY => 'Kelola bentuk badan usaha',
+        self::ACTION_MASTER_BUSINESS_CATEGORY => 'Kelola kategori usaha',
+        self::ACTION_MASTER_DOCUMENT => 'Kelola dokumen legalitas',
         self::ACTION_MASTER_ASPECT => 'Kelola aspek penilaian',
         self::ACTION_SETTINGS_UPDATED => 'Ubah pengaturan',
     ];

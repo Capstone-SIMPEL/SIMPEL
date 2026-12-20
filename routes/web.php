@@ -9,9 +9,11 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ProcurementController;
 
 // Vendor
+use App\Http\Controllers\Vendor\AdminDocumentSubmissionController;
 use App\Http\Controllers\Vendor\CompanyProfileController;
 use App\Http\Controllers\Vendor\LegalDocumentController;
 use App\Http\Controllers\Vendor\ParticipationController;
+use App\Http\Controllers\Vendor\PriceOfferController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
 use App\Http\Controllers\Vendor\VendorResultController;
 use App\Http\Controllers\Vendor\VendorAdministrationController;
@@ -42,6 +44,10 @@ Route::controller(ProcurementController::class)
 
         Route::get('/paket/{package:kode}', 'show')
             ->name('procurement.show');
+
+        Route::get('/paket/{package:kode}/dokumen/{index}', 'downloadDocument')
+            ->whereNumber('index')
+            ->name('procurement.document');
 
         Route::get('/pengumuman', 'announcements')
             ->name('announcements');
@@ -111,6 +117,12 @@ Route::middleware('auth')
     ->controller(AuthController::class)
     ->group(function (): void {
 
+        Route::get('/ganti-kata-sandi', 'showForcePasswordChange')
+            ->name('password.force-change');
+
+        Route::put('/ganti-kata-sandi', 'updateForcePasswordChange')
+            ->name('password.force-change.update');
+
         Route::post('/logout', 'logout')
             ->name('logout');
 
@@ -160,6 +172,15 @@ Route::middleware(['auth', 'role:vendor'])
                 Route::put('/data-perusahaan', 'update')
                     ->name('company.update');
 
+                Route::post('/data-perusahaan/email/verifikasi', 'verifyEmailChange')
+                    ->name('company.email.verify');
+
+                Route::post('/data-perusahaan/email/kirim-ulang', 'resendEmailChangeOtp')
+                    ->name('company.email.resend');
+
+                Route::post('/data-perusahaan/email/batal', 'cancelEmailChange')
+                    ->name('company.email.cancel');
+
             });
 
 
@@ -179,11 +200,55 @@ Route::middleware(['auth', 'role:vendor'])
                 Route::post('/dokumen-legalitas/{document}/perbarui', 'replace')
                     ->name('legalities.replace');
 
+                Route::delete('/dokumen-legalitas/{document}', 'destroy')
+                    ->name('legalities.destroy');
+
                 Route::get('/dokumen-legalitas/{document}/berkas', 'file')
                     ->name('legalities.file');
 
                 Route::get('/dokumen-legalitas/{document}/unduh', 'download')
                     ->name('legalities.download');
+
+            });
+
+
+        // ==========================================
+        // DOKUMEN ADMINISTRASI PENGADAAN
+        // ==========================================
+
+        Route::controller(AdminDocumentSubmissionController::class)
+            ->group(function (): void {
+
+                Route::get('/dokumen-administrasi', 'index')
+                    ->name('admin-docs.index');
+
+                Route::post('/dokumen-administrasi/{participation}/unggah', 'upload')
+                    ->name('admin-docs.upload');
+
+                Route::post('/dokumen-administrasi/{participation}/kirim', 'submit')
+                    ->name('admin-docs.submit');
+
+                Route::get('/dokumen-administrasi/berkas/{document}/unduh', 'download')
+                    ->name('admin-docs.download');
+
+            });
+
+
+        // ==========================================
+        // HARGA PENAWARAN PENGADAAN
+        // ==========================================
+
+        Route::controller(PriceOfferController::class)
+            ->group(function (): void {
+
+                Route::get('/harga-penawaran', 'index')
+                    ->name('offers.index');
+
+                Route::post('/harga-penawaran/{participation}/simpan', 'save')
+                    ->name('offers.save');
+
+                Route::get('/harga-penawaran/{participation}/dokumen', 'download')
+                    ->name('offers.download');
 
             });
 
@@ -205,16 +270,16 @@ Route::middleware(['auth', 'role:vendor'])
         // DOKUMEN ADMINISTRASI VENDOR (KF-08)
         // ==========================================
 
-        Route::get('/dokumen-administrasi', [VendorAdministrationController::class, 'index'])
+        Route::get('/pemeriksaan-administrasi', [VendorAdministrationController::class, 'index'])
             ->name('administration.index');
 
-        Route::post('/dokumen-administrasi/{participation}/dokumen/{documentType}/unggah', [VendorAdministrationController::class, 'upload'])
+        Route::post('/pemeriksaan-administrasi/{participation}/dokumen/{documentType}/unggah', [VendorAdministrationController::class, 'upload'])
             ->name('administration.upload');
 
-        Route::post('/dokumen-administrasi/{participation}/kirim', [VendorAdministrationController::class, 'submit'])
+        Route::post('/pemeriksaan-administrasi/{participation}/kirim', [VendorAdministrationController::class, 'submit'])
             ->name('administration.submit');
 
-        Route::get('/dokumen-administrasi/{participation}/dokumen/{documentType}/unduh', [VendorAdministrationController::class, 'download'])
+        Route::get('/pemeriksaan-administrasi/{participation}/dokumen/{documentType}/unduh', [VendorAdministrationController::class, 'download'])
             ->name('administration.download');
 
 
@@ -350,6 +415,17 @@ Route::middleware(['auth', 'role:admin_pbj'])
                     '/peserta-respons/{participation}/dokumen/{documentType}/publikasi',
                     'publishResult'
                 )->name('participants.documents.publish');
+                // Unduh dokumen administrasi peserta (Admin PBJ)
+                Route::get(
+                    '/peserta-respons/dokumen/{document}/unduh',
+                    'downloadDocument'
+                )->name('participants.documents.download');
+
+                // Unduh dokumen penawaran peserta (Admin PBJ)
+                Route::get(
+                    '/peserta-respons/{participation}/penawaran/unduh',
+                    'downloadOffer'
+                )->name('participants.offer.download');
 
             });
 
@@ -437,11 +513,32 @@ Route::middleware(['auth', 'role:superadmin'])
                 Route::put('/pengaturan/kategori/{category}', 'updateCategory')
                     ->name('settings.categories.update');
 
+                Route::post('/pengaturan/badan-usaha', 'storeBusinessEntity')
+                    ->name('settings.business-entities.store');
+
+                Route::put('/pengaturan/badan-usaha/{businessEntity}', 'updateBusinessEntity')
+                    ->name('settings.business-entities.update');
+
+                Route::delete('/pengaturan/badan-usaha/{businessEntity}', 'destroyBusinessEntity')
+                    ->name('settings.business-entities.destroy');
+
+                Route::post('/pengaturan/kategori-usaha', 'storeBusinessCategory')
+                    ->name('settings.business-categories.store');
+
+                Route::put('/pengaturan/kategori-usaha/{businessCategory}', 'updateBusinessCategory')
+                    ->name('settings.business-categories.update');
+
+                Route::delete('/pengaturan/kategori-usaha/{businessCategory}', 'destroyBusinessCategory')
+                    ->name('settings.business-categories.destroy');
+
                 Route::post('/pengaturan/dokumen', 'storeDocument')
                     ->name('settings.documents.store');
 
                 Route::put('/pengaturan/dokumen/{document}', 'updateDocument')
                     ->name('settings.documents.update');
+
+                Route::delete('/pengaturan/dokumen/{document}', 'destroyDocument')
+                    ->name('settings.documents.destroy');
 
                 Route::post('/pengaturan/aspek', 'storeAspect')
                     ->name('settings.aspects.store');

@@ -4,7 +4,7 @@
 
 @section('content')
     <section class="card placeholder-card">
-        <span class="error-code" style="display: inline-block; padding: 5px 14px; border-radius: 999px; background: #fef2f2; color: #b91c1c; font-size: 12px; font-weight: 700;">
+        <span class="error-code">
             403 · AKSES DITOLAK
         </span>
         <h2>Akses halaman dibatasi</h2>

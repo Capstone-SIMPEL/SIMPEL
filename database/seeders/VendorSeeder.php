@@ -307,7 +307,7 @@ class VendorSeeder extends Seeder
                     'kode_pos' => $item['kode_pos'],
                     'nama_penanggung_jawab' => $item['name'],
                     'nomor_telepon' => $item['phone'],
-                    'email_perusahaan' => $item['company_email'],
+                    'email_perusahaan' => $item['email'],
                     'legalitas' => $item['legalitas'],
                     'status_verifikasi' => $item['verifikasi'],
                     'persetujuan_privasi_at' => now(),
