@@ -81,14 +81,17 @@ class PackageManagementController extends Controller
     {
         $nowWib = now('Asia/Jakarta');
         $today = $nowWib->toDateString();
+        $todayLabel = $nowWib->copy()->locale('id')->translatedFormat('l, j F Y');
 
-        $categories = ProcurementCategory::activeNames();
-        if ($categories->isEmpty()) {
-            $categories = collect(['Teknologi informasi', 'Perabot', 'Pemeliharaan', 'Elektronik']);
-        }
+        $categories = collect([
+            'Barang',
+            'Jasa',
+            'Lainnya',
+        ]);
 
+        $defaultUnit = 'Fakultas Psikologi Universitas Indonesia';
         $unitOptions = [
-            'Fakultas Psikologi Universitas Indonesia',
+            $defaultUnit,
         ];
 
         $defaultStages = [
@@ -166,8 +169,10 @@ class PackageManagementController extends Controller
 
         return view('pbj.packages.create', [
             'today' => $today,
+            'todayLabel' => $todayLabel,
             'suggestedCode' => $this->generatePackageCode(),
             'categories' => $categories,
+            'defaultUnit' => $defaultUnit,
             'unitOptions' => $unitOptions,
             'defaultStages' => $defaultStages,
             'requirementOptions' => $requirementOptions,
@@ -337,10 +342,17 @@ class PackageManagementController extends Controller
         $isPublish = ($validated['action'] ?? 'draft') === 'publish';
         $kode = $this->generatePackageCode();
 
+        $kategoriLower = mb_strtolower(trim($validated['kategori']));
+        $jenis = match (true) {
+            str_contains($kategoriLower, 'jasa'), str_contains($kategoriLower, 'pemeliharaan') => 'Jasa',
+            $kategoriLower === 'lainnya' => 'Lainnya',
+            default => 'Barang',
+        };
+
         $package = Package::create([
             'kode' => $kode,
             'nama' => trim($validated['nama']),
-            'jenis' => str_contains(mb_strtolower($validated['kategori']), 'pemeliharaan') ? 'Jasa' : 'Barang',
+            'jenis' => $jenis,
             'kategori' => trim($validated['kategori']),
             'unit_penyelenggara' => trim($validated['unit_penyelenggara']),
             'tanggal_pengadaan' => $validated['tanggal_pengadaan'],

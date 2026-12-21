@@ -12,6 +12,7 @@ use App\Models\SystemSetting;
 use App\Models\VendorNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -42,70 +43,35 @@ class NegotiationController extends Controller
                 : $packages->first();
         }
 
-        $settings = SystemSetting::allAsMap();
-        $ppnRate = max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
-
-        $hpsSebelumPpn = null;
-        $hpsSetelahPpn = null;
-        $candidates = collect();
-        $selectedParticipation = null;
-
-        if ($selectedPackage) {
-            $ppnRate = $selectedPackage->ppn_persen ?? $ppnRate;
-            $hpsSebelumPpn = $selectedPackage->hps_sebelum_ppn;
-            $hpsSetelahPpn = $selectedPackage->hps_setelah_ppn;
-
-            if ($hpsSebelumPpn !== null && $hpsSetelahPpn === null) {
-                $hpsSetelahPpn = (int) round($hpsSebelumPpn * (1 + ($ppnRate / 100)));
-            } elseif ($hpsSebelumPpn === null && $hpsSetelahPpn !== null) {
-                $hpsSebelumPpn = (int) round($hpsSetelahPpn / (1 + ($ppnRate / 100)));
-            }
-
-            $participations = Participation::query()
-                ->with(['vendor.user', 'offer', 'negotiations.recorder'])
-                ->where('package_id', $selectedPackage->id)
-                ->get();
-
-            $candidates = $participations
-                ->filter(function (Participation $p) use ($hpsSebelumPpn): bool {
-                    if (! $p->canSubmitOffer() || ! $p->offer || ! $p->offer->isSubmitted()) {
-                        return false;
-                    }
-
-                    $evalStatus = $p->offer->evaluation_status;
-                    if ($evalStatus === ParticipationOffer::EVAL_GUGUR_HPS) {
-                        return false;
-                    }
-
-                    if ($evalStatus === null && $hpsSebelumPpn !== null && $hpsSebelumPpn > 0 && $p->offer->subtotal > $hpsSebelumPpn) {
-                        return false;
-                    }
-
-                    return true;
-                })
-                ->sortBy(function (Participation $p): int {
-                    $latestNeg = $p->negotiations->sortByDesc('round')->first();
-
-                    return (int) ($latestNeg?->harga_negosiasi_sebelum_ppn ?? $p->offer->subtotal);
-                })
-                ->values();
-
-            $requestedParticipantId = trim((string) $request->query('participant', ''));
-            $selectedParticipation = $requestedParticipantId !== ''
-                ? ($candidates->firstWhere('id', $requestedParticipantId) ?? $candidates->first())
-                : $candidates->first();
+        if (! $selectedPackage) {
+            return view('pbj.negotiations.index', $this->emptyViewData($packages, null));
         }
 
-        return view('pbj.negotiations.index', [
-            'packages' => $packages,
-            'selectedPackage' => $selectedPackage,
-            'ppnRate' => $ppnRate,
-            'hpsSebelumPpn' => $hpsSebelumPpn,
-            'hpsSetelahPpn' => $hpsSetelahPpn,
-            'candidates' => $candidates,
-            'selectedParticipation' => $selectedParticipation,
-            'maxRounds' => PriceNegotiation::MAX_ROUNDS,
-        ]);
+        [$ppnRate, $hpsSebelumPpn, $hpsSetelahPpn] = $this->resolvePackageHps($selectedPackage);
+        $candidates = $this->eligibleCandidates($selectedPackage, $hpsSebelumPpn);
+
+        $requestedParticipantId = trim((string) ($request->query('participant') ?? $request->query('participation') ?? ''));
+        $selectedParticipation = $requestedParticipantId !== ''
+            ? ($candidates->firstWhere('id', $requestedParticipantId) ?? $candidates->first())
+            : $candidates->first();
+
+        if (! $selectedParticipation) {
+            return view('pbj.negotiations.index', $this->emptyViewData($packages, $selectedPackage, $ppnRate, $hpsSebelumPpn, $hpsSetelahPpn));
+        }
+
+        return view(
+            'pbj.negotiations.index',
+            $this->buildNegotiationViewData(
+                $packages,
+                $selectedPackage,
+                $selectedParticipation,
+                $candidates,
+                $ppnRate,
+                $hpsSebelumPpn,
+                $hpsSetelahPpn,
+                true
+            )
+        );
     }
 
     public function show(Participation $participation): View
@@ -117,82 +83,30 @@ class NegotiationController extends Controller
 
         abort_if(! $package || ! $vendor || ! $offer || ! $offer->isSubmitted(), 404, 'Data negosiasi tidak ditemukan.');
 
-        $settings = SystemSetting::allAsMap();
-        $ppnRate = $package->ppn_persen ?? max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
+        $packages = Package::published()
+            ->latest('published_at')
+            ->get();
 
-        $hpsSebelumPpn = $package->hps_sebelum_ppn;
-        $hpsSetelahPpn = $package->hps_setelah_ppn;
-        if ($hpsSebelumPpn !== null && $hpsSetelahPpn === null) {
-            $hpsSetelahPpn = (int) round($hpsSebelumPpn * (1 + ($ppnRate / 100)));
-        } elseif ($hpsSebelumPpn === null && $hpsSetelahPpn !== null) {
-            $hpsSebelumPpn = (int) round($hpsSetelahPpn / (1 + ($ppnRate / 100)));
+        [$ppnRate, $hpsSebelumPpn, $hpsSetelahPpn] = $this->resolvePackageHps($package);
+        $candidates = $this->eligibleCandidates($package, $hpsSebelumPpn);
+
+        if (! $candidates->contains('id', $participation->id)) {
+            $candidates = $candidates->prepend($participation)->values();
         }
 
-        $allCandidates = Participation::query()
-            ->with(['vendor', 'offer', 'negotiations'])
-            ->where('package_id', $package->id)
-            ->get()
-            ->filter(function (Participation $p) use ($hpsSebelumPpn): bool {
-                if (! $p->canSubmitOffer() || ! $p->offer || ! $p->offer->isSubmitted()) {
-                    return false;
-                }
-                if ($p->offer->evaluation_status === ParticipationOffer::EVAL_GUGUR_HPS) {
-                    return false;
-                }
-                if ($p->offer->evaluation_status === null && $hpsSebelumPpn !== null && $hpsSebelumPpn > 0 && $p->offer->subtotal > $hpsSebelumPpn) {
-                    return false;
-                }
-
-                return true;
-            })
-            ->values();
-
-        $otherVendors = $allCandidates
-            ->filter(fn (Participation $p): bool => $p->id !== $participation->id)
-            ->map(function (Participation $p): array {
-                $latest = $p->negotiations->sortByDesc('round')->first();
-                $statusLabel = match (true) {
-                    $p->negotiation_closed_at !== null => 'Ditutup',
-                    $latest === null => 'Belum dinegosiasi',
-                    $latest->status === PriceNegotiation::STATUS_DISEPAKATI => 'Disepakati',
-                    $latest->status === PriceNegotiation::STATUS_DITOLAK => 'Tidak sepakat',
-                    default => 'Menunggu respons',
-                };
-
-                return [
-                    'participation' => $p,
-                    'vendor_name' => $p->vendor?->nama_perusahaan ?? '—',
-                    'rounds' => $p->negotiations->count(),
-                    'last_price' => $latest?->harga_negosiasi_sebelum_ppn ?? (int) $p->offer->subtotal,
-                    'status_label' => $statusLabel,
-                    'is_closed' => $p->negotiation_closed_at !== null,
-                ];
-            })
-            ->values();
-
-        $negotiations = $participation->negotiations->sortBy('round')->values();
-        $latestNegotiation = $negotiations->last();
-        $finalSubtotal = $latestNegotiation ? (int) $latestNegotiation->harga_negosiasi_sebelum_ppn : (int) $offer->subtotal;
-        $finalTotal = $latestNegotiation ? (int) $latestNegotiation->total_setelah_ppn : (int) $offer->total_penawaran;
-        $isBelowHps = $hpsSebelumPpn !== null && $hpsSebelumPpn > 0 && $finalSubtotal <= $hpsSebelumPpn;
-
-        return view('pbj.negotiations.show', [
-            'participation' => $participation,
-            'package' => $package,
-            'vendor' => $vendor,
-            'offer' => $offer,
-            'ppnRate' => $ppnRate,
-            'hpsSebelumPpn' => $hpsSebelumPpn,
-            'hpsSetelahPpn' => $hpsSetelahPpn,
-            'allCandidates' => $allCandidates,
-            'otherVendors' => $otherVendors,
-            'negotiations' => $negotiations,
-            'latestNegotiation' => $latestNegotiation,
-            'finalSubtotal' => $finalSubtotal,
-            'finalTotal' => $finalTotal,
-            'isBelowHps' => $isBelowHps,
-            'maxRounds' => PriceNegotiation::MAX_ROUNDS,
-        ]);
+        return view(
+            'pbj.negotiations.index',
+            $this->buildNegotiationViewData(
+                $packages,
+                $package,
+                $participation,
+                $candidates,
+                $ppnRate,
+                $hpsSebelumPpn,
+                $hpsSetelahPpn,
+                false
+            )
+        );
     }
 
     public function store(Request $request, Participation $participation): RedirectResponse
@@ -204,6 +118,10 @@ class NegotiationController extends Controller
 
         abort_if(! $package || ! $vendor || ! $offer || ! $offer->isSubmitted(), 422, 'Penawaran vendor belum tersedia.');
 
+        if ($participation->negotiation_closed_at !== null) {
+            return back()->with('error', "Negosiasi untuk {$vendor->nama_perusahaan} sudah ditutup.");
+        }
+
         $rawPrice = trim((string) $request->input('harga_negosiasi_sebelum_ppn', ''));
         $cleanDigits = preg_replace('/\D+/', '', $rawPrice);
         $request->merge([
@@ -214,12 +132,24 @@ class NegotiationController extends Controller
             'round' => ['required', 'integer', 'in:1,2'],
             'harga_negosiasi_sebelum_ppn' => ['required', 'integer', 'min:1'],
             'catatan_admin' => ['nullable', 'string', 'max:2000'],
+            'return_to' => ['nullable', 'in:index,show'],
         ], [
             'round.required' => 'Putaran negosiasi wajib dipilih.',
             'round.in' => 'Putaran negosiasi hanya tersedia Putaran 1 atau Putaran 2.',
             'harga_negosiasi_sebelum_ppn.required' => 'Harga negosiasi sebelum PPN wajib diisi.',
             'harga_negosiasi_sebelum_ppn.min' => 'Harga negosiasi harus lebih dari Rp0.',
         ]);
+
+        [$ppnRate, $hpsSebelumPpn] = $this->resolvePackageHps($package);
+        $hargaBaru = (int) $validated['harga_negosiasi_sebelum_ppn'];
+
+        if ($hpsSebelumPpn !== null && $hpsSebelumPpn > 0 && $hargaBaru > $hpsSebelumPpn) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'harga_negosiasi_sebelum_ppn' => 'Harga negosiasi tidak boleh melebihi HPS sebelum PPN (Rp'.number_format($hpsSebelumPpn, 0, ',', '.').').',
+                ]);
+        }
 
         $selectedRound = (int) $validated['round'];
         $existingRound = $participation->negotiations->firstWhere('round', $selectedRound);
@@ -230,8 +160,6 @@ class NegotiationController extends Controller
             ? (int) $prevRound->harga_negosiasi_sebelum_ppn
             : (int) $offer->subtotal;
 
-        $hargaBaru = (int) $validated['harga_negosiasi_sebelum_ppn'];
-        $ppnRate = $package->ppn_persen ?? Package::PPN_RATE;
         $ppnNominal = (int) round($hargaBaru * ($ppnRate / 100));
         $totalSetelahPpn = $hargaBaru + $ppnNominal;
         $now = now('Asia/Jakarta');
@@ -310,9 +238,11 @@ class NegotiationController extends Controller
             ]);
         });
 
-        return redirect()
-            ->route('pbj.negotiations.show', $participation)
-            ->with('status', "Negosiasi harga putaran {$selectedRound} untuk {$vendor->nama_perusahaan} berhasil disimpan.");
+        return $this->redirectBackToNegotiation(
+            $request,
+            $participation,
+            "Negosiasi harga putaran {$selectedRound} untuk {$vendor->nama_perusahaan} berhasil disimpan."
+        );
     }
 
     public function close(Request $request, Participation $participation): RedirectResponse
@@ -322,6 +252,7 @@ class NegotiationController extends Controller
 
         $validated = $request->validate([
             'closing_note' => ['required', 'string', 'max:2000'],
+            'return_to' => ['nullable', 'in:index,show'],
         ], [
             'closing_note.required' => 'Catatan penutupan wajib diisi.',
         ]);
@@ -345,17 +276,20 @@ class NegotiationController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        return redirect()
-            ->route('pbj.negotiations.show', $participation)
-            ->with('status', "Negosiasi untuk {$participation->vendor->nama_perusahaan} berhasil ditutup.");
+        return $this->redirectBackToNegotiation(
+            $request,
+            $participation,
+            "Negosiasi untuk {$participation->vendor->nama_perusahaan} berhasil ditutup."
+        );
     }
 
     public function updateStatus(Request $request, PriceNegotiation $negotiation): RedirectResponse
     {
-        $negotiation->load(['package', 'vendor']);
+        $negotiation->load(['package', 'vendor', 'participation']);
         $validated = $request->validate([
             'status' => ['required', 'in:menunggu_vendor,disepakati,ditolak'],
             'tanggapan_vendor' => ['nullable', 'string', 'max:2000'],
+            'return_to' => ['nullable', 'in:index,show'],
         ]);
 
         $prevStatus = $negotiation->status_label;
@@ -384,11 +318,202 @@ class NegotiationController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
+        return $this->redirectBackToNegotiation(
+            $request,
+            $negotiation->participation,
+            "Status negosiasi putaran {$negotiation->round} berhasil diperbarui menjadi \"{$negotiation->status_label}\"."
+        );
+    }
+
+    /**
+     * @return array{0: int, 1: ?int, 2: ?int}
+     */
+    private function resolvePackageHps(Package $package): array
+    {
+        $settings = SystemSetting::allAsMap();
+        $defaultPpn = max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
+        $ppnRate = $package->ppn_persen ?? $defaultPpn;
+
+        $legacyHps = is_array($package->kebutuhan) && isset($package->kebutuhan['hps'])
+            ? (int) $package->kebutuhan['hps']
+            : null;
+
+        $hpsSebelumPpn = $package->hps_sebelum_ppn;
+        $hpsSetelahPpn = $package->hps_setelah_ppn ?? $legacyHps;
+
+        if ($hpsSebelumPpn !== null && $hpsSetelahPpn === null) {
+            $hpsSetelahPpn = (int) round($hpsSebelumPpn * (1 + ($ppnRate / 100)));
+        } elseif ($hpsSebelumPpn === null && $hpsSetelahPpn !== null) {
+            $hpsSebelumPpn = (int) round($hpsSetelahPpn / (1 + ($ppnRate / 100)));
+        }
+
+        return [$ppnRate, $hpsSebelumPpn, $hpsSetelahPpn];
+    }
+
+    /**
+     * @return Collection<int, Participation>
+     */
+    private function eligibleCandidates(Package $package, ?int $hpsSebelumPpn): Collection
+    {
+        return Participation::query()
+            ->with(['vendor.user', 'offer', 'negotiations.recorder'])
+            ->where('package_id', $package->id)
+            ->get()
+            ->filter(function (Participation $p) use ($hpsSebelumPpn): bool {
+                if (! $p->canSubmitOffer() || ! $p->offer || ! $p->offer->isSubmitted()) {
+                    return false;
+                }
+                if ($p->offer->evaluation_status === ParticipationOffer::EVAL_GUGUR_HPS) {
+                    return false;
+                }
+                if ($p->offer->evaluation_status === null && $hpsSebelumPpn !== null && $hpsSebelumPpn > 0 && $p->offer->subtotal > $hpsSebelumPpn) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->sortBy(function (Participation $p): int {
+                $latestNeg = $p->negotiations->sortByDesc('round')->first();
+
+                return (int) ($latestNeg?->harga_negosiasi_sebelum_ppn ?? $p->offer->subtotal);
+            })
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, Package>  $packages
+     * @param  Collection<int, Participation>  $candidates
+     * @return array<string, mixed>
+     */
+    private function buildNegotiationViewData(
+        Collection $packages,
+        Package $package,
+        Participation $participation,
+        Collection $candidates,
+        int $ppnRate,
+        ?int $hpsSebelumPpn,
+        ?int $hpsSetelahPpn,
+        bool $isIndexRoute
+    ): array {
+        $otherVendors = $candidates
+            ->filter(fn (Participation $p): bool => $p->id !== $participation->id)
+            ->map(function (Participation $p): array {
+                $latest = $p->negotiations->sortByDesc('round')->first();
+                $rounds = $p->negotiations->count();
+
+                $statusMeta = match (true) {
+                    $p->negotiation_closed_at !== null => ['Ditutup', 'is-muted'],
+                    $latest === null => ['Belum dinegosiasi', 'is-muted'],
+                    $latest->status === PriceNegotiation::STATUS_DISEPAKATI => ['Disepakati', 'is-ok'],
+                    $latest->status === PriceNegotiation::STATUS_DITOLAK => ['Tidak sepakat', 'is-bad'],
+                    $rounds >= PriceNegotiation::MAX_ROUNDS => ['Tanpa balasan · Harga terakhir', 'is-wait'],
+                    default => ['Menunggu respons', 'is-wait'],
+                };
+
+                return [
+                    'participation' => $p,
+                    'vendor_name' => $p->vendor?->nama_perusahaan ?? '—',
+                    'rounds' => $rounds,
+                    'last_price' => $latest?->harga_negosiasi_sebelum_ppn ?? (int) $p->offer->subtotal,
+                    'status_label' => $statusMeta[0],
+                    'status_class' => $statusMeta[1],
+                    'is_closed' => $p->negotiation_closed_at !== null,
+                ];
+            })
+            ->values();
+
+        $negotiations = $participation->negotiations->sortBy('round')->values();
+        $latestNegotiation = $negotiations->last();
+        $offer = $participation->offer;
+        $finalSubtotal = $latestNegotiation ? (int) $latestNegotiation->harga_negosiasi_sebelum_ppn : (int) $offer->subtotal;
+        $finalTotal = $latestNegotiation ? (int) $latestNegotiation->total_setelah_ppn : (int) $offer->total_penawaran;
+        $isBelowHps = $hpsSebelumPpn !== null && $hpsSebelumPpn > 0 && $finalSubtotal <= $hpsSebelumPpn;
+
+        $headerTimestamp = $participation->negotiation_closed_at
+            ?? $latestNegotiation?->updated_at
+            ?? $latestNegotiation?->recorded_at
+            ?? $offer->submitted_at
+            ?? now('Asia/Jakarta');
+
+        return [
+            'isIndexRoute' => $isIndexRoute,
+            'packages' => $packages,
+            'selectedPackage' => $package,
+            'package' => $package,
+            'participation' => $participation,
+            'selectedParticipation' => $participation,
+            'vendor' => $participation->vendor,
+            'offer' => $offer,
+            'ppnRate' => $ppnRate,
+            'hpsSebelumPpn' => $hpsSebelumPpn,
+            'hpsSetelahPpn' => $hpsSetelahPpn,
+            'candidates' => $candidates,
+            'allCandidates' => $candidates,
+            'otherVendors' => $otherVendors,
+            'negotiations' => $negotiations,
+            'latestNegotiation' => $latestNegotiation,
+            'finalSubtotal' => $finalSubtotal,
+            'finalTotal' => $finalTotal,
+            'isBelowHps' => $isBelowHps,
+            'maxRounds' => PriceNegotiation::MAX_ROUNDS,
+            'headerTimestamp' => $headerTimestamp,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Package>  $packages
+     * @return array<string, mixed>
+     */
+    private function emptyViewData(
+        Collection $packages,
+        ?Package $selectedPackage,
+        int $ppnRate = Package::PPN_RATE,
+        ?int $hpsSebelumPpn = null,
+        ?int $hpsSetelahPpn = null
+    ): array {
+        return [
+            'isIndexRoute' => true,
+            'packages' => $packages,
+            'selectedPackage' => $selectedPackage,
+            'package' => $selectedPackage,
+            'participation' => null,
+            'selectedParticipation' => null,
+            'vendor' => null,
+            'offer' => null,
+            'ppnRate' => $ppnRate,
+            'hpsSebelumPpn' => $hpsSebelumPpn,
+            'hpsSetelahPpn' => $hpsSetelahPpn,
+            'candidates' => collect(),
+            'allCandidates' => collect(),
+            'otherVendors' => collect(),
+            'negotiations' => collect(),
+            'latestNegotiation' => null,
+            'finalSubtotal' => null,
+            'finalTotal' => null,
+            'isBelowHps' => false,
+            'maxRounds' => PriceNegotiation::MAX_ROUNDS,
+            'headerTimestamp' => now('Asia/Jakarta'),
+        ];
+    }
+
+    private function redirectBackToNegotiation(
+        Request $request,
+        ?Participation $participation,
+        string $message
+    ): RedirectResponse {
+        $returnTo = (string) $request->input('return_to', 'index');
+
+        if ($participation && $returnTo === 'show') {
+            return redirect()
+                ->route('pbj.negotiations.show', $participation)
+                ->with('status', $message);
+        }
+
         return redirect()
             ->route('pbj.negotiations.index', [
-                'package' => $negotiation->package?->kode,
-                'participant' => $negotiation->participation_id,
+                'package' => $participation?->package?->kode,
+                'participant' => $participation?->id,
             ])
-            ->with('status', "Status negosiasi putaran {$negotiation->round} berhasil diperbarui menjadi \"{$negotiation->status_label}\".");
+            ->with('status', $message);
     }
 }

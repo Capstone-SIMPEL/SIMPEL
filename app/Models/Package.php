@@ -80,6 +80,9 @@ class Package extends Model
         'persyaratan',
         'jadwal',
         'batas_administrasi',
+        'low_price_review_note',
+        'low_price_reviewed_by',
+        'low_price_reviewed_at',
         'additional_eval_method',
         'additional_eval_at',
         'awarded_participation_id',
@@ -101,6 +104,7 @@ class Package extends Model
         return [
             'tanggal_pengadaan' => 'date',
             'batas_administrasi' => 'datetime',
+            'low_price_reviewed_at' => 'datetime',
             'additional_eval_at' => 'datetime',
             'awarded_at' => 'datetime',
             'result_published_at' => 'datetime',
@@ -142,6 +146,14 @@ class Package extends Model
     public function awarder(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(User::class, 'awarded_by');
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<User, $this>
+     */
+    public function lowPriceReviewer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'low_price_reviewed_by');
     }
 
     /**

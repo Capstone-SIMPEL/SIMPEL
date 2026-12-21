@@ -184,7 +184,84 @@ class ParticipantController extends Controller
 
 
     // ==========================================
-    // HALAMAN DOKUMEN PESERTA
+    // HALAMAN VERIFIKASI ADMINISTRASI (SIDEBAR)
+    // ==========================================
+
+    public function verification(Request $request): View
+    {
+        $packages = Package::published()
+            ->latest('published_at')
+            ->get();
+
+        $allParticipations = Participation::query()
+            ->with(['vendor.user', 'package', 'documents'])
+            ->whereIn('package_id', $packages->pluck('id'))
+            ->latest('document_submitted_at')
+            ->latest('registered_at')
+            ->get();
+
+        $selectedParticipation = null;
+        $requestedParticipationId = trim((string) ($request->query('participation') ?? $request->query('participant') ?? ''));
+        $requestedPackageCode = trim((string) $request->query('package', ''));
+
+        if ($requestedParticipationId !== '') {
+            $selectedParticipation = $allParticipations->firstWhere('id', $requestedParticipationId);
+        }
+
+        if (! $selectedParticipation && $requestedPackageCode !== '') {
+            $targetPackage = $packages->firstWhere('kode', $requestedPackageCode);
+            if ($targetPackage) {
+                $selectedParticipation = $this->pickDefaultParticipation(
+                    $allParticipations->where('package_id', $targetPackage->id)->values()
+                );
+            }
+        }
+
+        if (! $selectedParticipation && $allParticipations->isNotEmpty()) {
+            $adminStageParticipations = $allParticipations
+                ->filter(fn (Participation $p): bool => $p->package?->tahap === Package::TAHAP_ADMINISTRASI)
+                ->values();
+
+            $selectedParticipation = $this->pickDefaultParticipation($adminStageParticipations)
+                ?? $this->pickDefaultParticipation($allParticipations);
+        }
+
+        if (! $selectedParticipation) {
+            return view('pbj.verification.index', [
+                'isStandaloneVerification' => true,
+                'participation' => null,
+                'vendor' => null,
+                'package' => $packages->first(),
+                'participantGroups' => collect(),
+                'packageParticipants' => collect(),
+                'documentSubmitted' => false,
+                'submittedAt' => null,
+                'proofCode' => 'Belum dikirim',
+                'checklistItems' => collect(),
+                'activeItem' => null,
+                'totalItems' => 0,
+                'checkedItems' => 0,
+                'completedItems' => 0,
+                'uncheckedUploadedCount' => 0,
+                'uncheckedUploadedItems' => collect(),
+                'missingRequiredItems' => collect(),
+                'invalidItems' => collect(),
+                'canPublish' => false,
+                'hasFailure' => false,
+                'isResultPublished' => false,
+                'lastReviewedAt' => null,
+                'lastReviewer' => null,
+            ]);
+        }
+
+        return view(
+            'pbj.verification.index',
+            $this->buildVerificationViewData($request, $selectedParticipation, true)
+        );
+    }
+
+    // ==========================================
+    // HALAMAN DOKUMEN PESERTA (DARI PESERTA & RESPONS)
     // ==========================================
 
     public function documents(
@@ -192,8 +269,34 @@ class ParticipantController extends Controller
         Participation $participation
     ): View
     {
-        // INFORMASI PESERTA PENGADAAN
+        return view(
+            'pbj.verification.index',
+            $this->buildVerificationViewData($request, $participation, false)
+        );
+    }
 
+    private function pickDefaultParticipation(\Illuminate\Support\Collection $pool): ?Participation
+    {
+        if ($pool->isEmpty()) {
+            return null;
+        }
+
+        return $pool->first(fn (Participation $p): bool => $p->status === 'sedang_diperiksa' && $p->is_document_submitted)
+            ?? $pool->first(fn (Participation $p): bool => $p->status === 'tidak_lulus_administrasi' && $p->is_document_submitted)
+            ?? $pool->first(fn (Participation $p): bool => $p->is_document_submitted)
+            ?? $pool->first();
+    }
+
+    /**
+     * Susun seluruh data tampilan halaman Verifikasi Administrasi Dokumen Vendor.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildVerificationViewData(
+        Request $request,
+        Participation $participation,
+        bool $isStandalone
+    ): array {
         $participation->load([
             'vendor.user',
             'package',
@@ -202,40 +305,79 @@ class ParticipantController extends Controller
         ]);
 
         abort_if(
-            !$participation->vendor
-            || !$participation->package,
+            ! $participation->vendor || ! $participation->package,
             404,
             'Data peserta tidak ditemukan.'
         );
 
         $vendor = $participation->vendor;
-
         $package = $participation->package;
+        $documentSubmitted = $participation->is_document_submitted;
+        $submittedAt = $participation->document_submitted_at;
 
-        // STATUS PENGIRIMAN DOKUMEN
-
-        $documentSubmitted =
-            $participation->is_document_submitted;
-
-        $submittedAt =
-            $participation->document_submitted_at;
-
-        // DAFTAR PESERTA LAIN PADA PAKET YANG SAMA (UNTUK DROPDOWN)
-
+        // Daftar peserta pada paket yang sama dan paket dipublikasikan lainnya untuk dropdown
         $packageParticipants = Participation::query()
             ->with('vendor')
             ->where('package_id', $package->id)
+            ->latest('document_submitted_at')
             ->latest('registered_at')
             ->get();
 
-        // CHECKLIST DOKUMEN UTAMA (SESUAI PERSYARATAN PAKET)
+        $otherParticipationsByPackage = Participation::query()
+            ->with(['vendor', 'package'])
+            ->where('package_id', '!=', $package->id)
+            ->whereHas('package', fn ($q) => $q->whereNotNull('published_at'))
+            ->whereHas('vendor')
+            ->latest('document_submitted_at')
+            ->latest('registered_at')
+            ->get()
+            ->groupBy('package_id');
 
+        $participantGroups = collect([
+            [
+                'package' => $package,
+                'participants' => $packageParticipants,
+            ],
+        ]);
+
+        foreach ($otherParticipationsByPackage as $groupItems) {
+            $groupPackage = $groupItems->first()?->package;
+            if ($groupPackage) {
+                $participantGroups->push([
+                    'package' => $groupPackage,
+                    'participants' => $groupItems->values(),
+                ]);
+            }
+        }
+
+        // Susun kode bukti pengiriman (contoh: ADM-014-BST-2026 · 12 Jun, 14.45 WIB)
+        $proofCode = $this->formatSubmissionProofCode($package, $vendor->nama_perusahaan ?? '', $submittedAt);
+
+        // Checklist dokumen sesuai persyaratan paket + dokumen unggahan tambahan vendor jika ada
         $uploadedByName = $participation->documents->keyBy(
             static fn (ParticipationDocument $doc): string => mb_strtolower(trim($doc->document_name))
         );
 
-        $checklistItems = collect($package->resolved_document_requirements)
-            ->map(function (array $req) use ($uploadedByName): array {
+        $requirements = collect($package->resolved_document_requirements);
+        $seenReqKeys = $requirements
+            ->map(static fn (array $req): string => mb_strtolower(trim($req['name'])))
+            ->flip();
+
+        foreach ($participation->documents as $extraDoc) {
+            $extraKey = mb_strtolower(trim($extraDoc->document_name));
+            if (! $seenReqKeys->has($extraKey)) {
+                $seenReqKeys->put($extraKey, true);
+                $requirements->push([
+                    'name' => $extraDoc->document_name,
+                    'is_required' => (bool) $extraDoc->is_required,
+                ]);
+            }
+        }
+
+        $vendorCity = $this->resolveVendorCity($vendor->kota_kabupaten, $vendor->alamat);
+
+        $checklistItems = $requirements
+            ->map(function (array $req) use ($uploadedByName, $vendor, $package, $vendorCity): array {
                 $key = mb_strtolower(trim($req['name']));
                 /** @var ParticipationDocument|null $doc */
                 $doc = $uploadedByName->get($key);
@@ -256,6 +398,11 @@ class ParticipantController extends Controller
                     default => 'belum_diperiksa',
                 };
 
+                $docDate = $doc?->submitted_at ?? $doc?->uploaded_at;
+                $sheetDateLine = $vendorCity.', '.($docDate
+                    ? $docDate->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y')
+                    : now('Asia/Jakarta')->locale('id')->translatedFormat('j F Y'));
+
                 return [
                     'name' => $req['name'],
                     'is_required' => (bool) $req['is_required'],
@@ -264,7 +411,7 @@ class ParticipantController extends Controller
                     'uploaded' => $doc !== null,
                     'file_name' => $doc?->file_name,
                     'file_size' => $doc?->file_size ? $doc->formatted_size : null,
-                    'submitted_at' => $doc?->submitted_at ?? $doc?->uploaded_at,
+                    'submitted_at' => $docDate,
                     'preview_kind' => $previewKind,
                     'preview_url' => $hasRealFile ? route('pbj.participants.documents.download', ['document' => $doc, 'preview' => 1]) : null,
                     'download_url' => $doc ? route('pbj.participants.documents.download', $doc) : null,
@@ -273,6 +420,9 @@ class ParticipantController extends Controller
                     'reviewed_at' => $doc?->reviewed_at,
                     'reviewer_name' => $doc?->reviewer?->name,
                     'published_at' => $doc?->published_at,
+                    'sheet_title' => mb_strtoupper($req['name']),
+                    'sheet_body' => $this->buildDocumentSheetBody($req['name'], $vendor, $package, $doc),
+                    'sheet_date_line' => $sheetDateLine,
                 ];
             })
             ->values();
@@ -291,6 +441,8 @@ class ParticipantController extends Controller
             ->filter(fn (array $item): bool => $item['uploaded'] && $item['result'] === 'belum_diperiksa')
             ->values();
 
+        $completedItems = max(0, $totalItems - $uncheckedUploadedItems->count());
+
         $allUploadedChecked = $documentSubmitted
             && $totalItems > 0
             && $uncheckedUploadedItems->isEmpty();
@@ -298,10 +450,9 @@ class ParticipantController extends Controller
         $canPublish = $allUploadedChecked;
         $hasFailure = $invalidItems->isNotEmpty() || $missingRequiredItems->isNotEmpty();
 
+        $uploadedChecklistItems = $checklistItems->filter(fn (array $item): bool => $item['uploaded']);
         $isResultPublished = in_array($participation->status, ['lulus_administrasi', 'tidak_lulus_administrasi', 'penawaran', 'negosiasi', 'selesai'], true)
-            && $checklistItems
-                ->filter(fn (array $item): bool => $item['uploaded'])
-                ->every(fn (array $item): bool => $item['published_at'] !== null);
+            && ($uploadedChecklistItems->isEmpty() || $uploadedChecklistItems->every(fn (array $item): bool => $item['published_at'] !== null));
 
         $lastReviewedAt = $checklistItems
             ->pluck('reviewed_at')
@@ -314,25 +465,31 @@ class ParticipantController extends Controller
             ->sortByDesc(fn (array $item) => $item['reviewed_at']->timestamp)
             ->first()['reviewer_name'] ?? null;
 
-        $requestedDoc = trim((string) $request->query('dokumen', ''));
+        $requestedDoc = trim((string) ($request->filled('dokumen') ? $request->query('dokumen') : old('document_name', '')));
         $activeItem = $checklistItems->first(
             fn (array $item): bool => $requestedDoc !== '' && mb_strtolower($item['name']) === mb_strtolower($requestedDoc)
-        ) ?? $checklistItems->first();
+        )
+            ?? $checklistItems->first(fn (array $item): bool => $item['result'] === 'tidak_sesuai')
+            ?? $checklistItems->first(fn (array $item): bool => $item['result'] === 'belum_diperiksa')
+            ?? $checklistItems->first();
 
-        // DATA KE HALAMAN DOKUMEN PESERTA
-
-        return view('pbj.participants.documents', [
+        return [
+            'isStandaloneVerification' => $isStandalone,
             'participation' => $participation,
             'vendor' => $vendor,
             'package' => $package,
+            'participantGroups' => $participantGroups,
             'packageParticipants' => $packageParticipants,
             'documentSubmitted' => $documentSubmitted,
             'submittedAt' => $submittedAt,
+            'proofCode' => $proofCode,
             'checklistItems' => $checklistItems,
             'activeItem' => $activeItem,
             'totalItems' => $totalItems,
             'checkedItems' => $checkedItems,
+            'completedItems' => $completedItems,
             'uncheckedUploadedCount' => $uncheckedUploadedItems->count(),
+            'uncheckedUploadedItems' => $uncheckedUploadedItems,
             'missingRequiredItems' => $missingRequiredItems,
             'invalidItems' => $invalidItems,
             'canPublish' => $canPublish,
@@ -340,7 +497,92 @@ class ParticipantController extends Controller
             'isResultPublished' => $isResultPublished,
             'lastReviewedAt' => $lastReviewedAt,
             'lastReviewer' => $lastReviewer,
-        ]);
+        ];
+    }
+
+    private function formatSubmissionProofCode(Package $package, string $companyName, ?\Carbon\Carbon $submittedAt): string
+    {
+        if (! $submittedAt) {
+            return 'Belum dikirim';
+        }
+
+        $parts = explode('-', (string) $package->kode);
+        $year = count($parts) >= 2 ? $parts[1] : $submittedAt->format('Y');
+        $seq = count($parts) >= 3 ? $parts[2] : str_replace('PKT-', '', (string) $package->kode);
+
+        $words = preg_split('/\s+/u', trim($companyName)) ?: [];
+        $filtered = array_values(array_filter($words, static function (string $word): bool {
+            $clean = strtoupper(rtrim($word, '.'));
+
+            return $clean !== '' && ! in_array($clean, ['PT', 'CV', 'UD', 'FA', 'PD', 'KOPERASI'], true);
+        }));
+        $sourceWords = ! empty($filtered) ? $filtered : $words;
+        $initials = '';
+        foreach (array_slice($sourceWords, 0, 3) as $word) {
+            $initials .= strtoupper(mb_substr($word, 0, 1));
+        }
+        $initials = $initials !== '' ? $initials : 'VND';
+
+        $formattedTime = $submittedAt
+            ->copy()
+            ->timezone('Asia/Jakarta')
+            ->locale('id')
+            ->translatedFormat('j M, H.i').' WIB';
+
+        return "ADM-{$seq}-{$initials}-{$year} · {$formattedTime}";
+    }
+
+    private function resolveVendorCity(?string $kotaKabupaten, ?string $alamat): string
+    {
+        $city = trim((string) $kotaKabupaten);
+        if ($city !== '') {
+            return preg_replace('/^(Kota|Kabupaten|Kab\.?)\s+/iu', '', $city) ?: $city;
+        }
+
+        if ($alamat && str_contains(mb_strtolower($alamat), 'jakarta')) {
+            return 'Jakarta';
+        }
+
+        return 'Depok';
+    }
+
+    private function buildDocumentSheetBody(
+        string $documentName,
+        \App\Models\Vendor $vendor,
+        Package $package,
+        ?ParticipationDocument $doc
+    ): string {
+        $lower = mb_strtolower($documentName);
+
+        if (! $doc) {
+            return "Dokumen persyaratan \"{$documentName}\" untuk paket {$package->kode} ({$package->nama}) belum diunggah oleh {$vendor->nama_perusahaan}.";
+        }
+
+        if (str_contains($lower, 'surat pernyataan')) {
+            return 'Dengan ini menyatakan bahwa data dan dokumen pengadaan yang disampaikan adalah benar.';
+        }
+
+        if (str_contains($lower, 'npwp')) {
+            $npwp = $vendor->npwp ?: 'terlampir pada berkas';
+
+            return "Dokumen Nomor Pokok Wajib Pajak (NPWP) perusahaan ({$npwp}) disampaikan untuk memenuhi persyaratan administrasi paket {$package->kode} — {$package->nama}.";
+        }
+
+        if (str_contains($lower, 'nib')) {
+            $nib = $vendor->nib ?: 'terlampir pada berkas';
+
+            return "Dokumen Nomor Induk Berusaha (NIB) perusahaan ({$nib}) disampaikan sebagai bukti legalitas berusaha pada paket {$package->kode} — {$package->nama}.";
+        }
+
+        if (str_contains($lower, 'rekening')) {
+            return "Dokumen informasi rekening resmi perusahaan disampaikan untuk keperluan verifikasi administrasi dan pembayaran paket {$package->kode} — {$package->nama}.";
+        }
+
+        if (str_contains($lower, 'sertifikat')) {
+            return "Dokumen {$documentName} disampaikan oleh {$vendor->nama_perusahaan} sebagai bukti kesesuaian perizinan usaha pada paket {$package->kode} — {$package->nama}.";
+        }
+
+        return "Dengan ini melampirkan dokumen {$documentName} ({$doc->file_name}) sebagai kelengkapan administrasi paket {$package->kode} — {$package->nama}.";
     }
 
     // ==========================================
@@ -360,23 +602,31 @@ class ParticipantController extends Controller
             'document_name' => ['required', 'string', 'max:180'],
             'hasil' => ['required', 'in:sesuai,tidak_sesuai'],
             'review_note' => ['nullable', 'required_if:hasil,tidak_sesuai', 'string', 'max:2000'],
+            'return_to' => ['nullable', 'in:verification,participants'],
         ], [
             'hasil.required' => 'Pilih hasil pemeriksaan (Sesuai atau Tidak sesuai).',
             'hasil.in' => 'Hasil pemeriksaan tidak valid.',
             'review_note.required_if' => 'Alasan wajib diisi apabila hasil pemeriksaan Tidak sesuai.',
         ]);
 
+        $returnTo = (string) ($validated['return_to'] ?? 'participants');
         $docName = trim($validated['document_name']);
         $doc = $participation->documents->first(
             static fn (ParticipationDocument $d): bool => mb_strtolower(trim($d->document_name)) === mb_strtolower($docName)
         );
 
+        $redirectRoute = $returnTo === 'verification'
+            ? route('pbj.verification.index', [
+                'participation' => $participation->id,
+                'dokumen' => $doc?->document_name ?? $docName,
+            ])
+            : route('pbj.participants.documents', [
+                'participation' => $participation->id,
+                'dokumen' => $doc?->document_name ?? $docName,
+            ]);
+
         if (! $doc) {
-            return redirect()
-                ->route('pbj.participants.documents', [
-                    'participation' => $participation->id,
-                    'dokumen' => $docName,
-                ])
+            return redirect($redirectRoute)
                 ->with('error', "Dokumen \"{$docName}\" belum diunggah oleh vendor.");
         }
 
@@ -391,13 +641,10 @@ class ParticipantController extends Controller
                 : null,
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now('Asia/Jakarta'),
+            'published_at' => null,
         ]);
 
-        return redirect()
-            ->route('pbj.participants.documents', [
-                'participation' => $participation->id,
-                'dokumen' => $doc->document_name,
-            ])
+        return redirect($redirectRoute)
             ->with('status', "Hasil pemeriksaan untuk \"{$doc->document_name}\" berhasil disimpan.");
     }
 
@@ -425,11 +672,27 @@ class ParticipantController extends Controller
             static fn (ParticipationDocument $doc): string => mb_strtolower(trim($doc->document_name))
         );
 
+        $requirements = collect($package->resolved_document_requirements);
+        $seenReqKeys = $requirements
+            ->map(static fn (array $req): string => mb_strtolower(trim($req['name'])))
+            ->flip();
+
+        foreach ($participation->documents as $extraDoc) {
+            $extraKey = mb_strtolower(trim($extraDoc->document_name));
+            if (! $seenReqKeys->has($extraKey)) {
+                $seenReqKeys->put($extraKey, true);
+                $requirements->push([
+                    'name' => $extraDoc->document_name,
+                    'is_required' => (bool) $extraDoc->is_required,
+                ]);
+            }
+        }
+
         $unchecked = [];
         $invalidReasons = [];
         $missingRequired = [];
 
-        foreach ($package->resolved_document_requirements as $req) {
+        foreach ($requirements as $req) {
             $key = mb_strtolower(trim($req['name']));
             /** @var ParticipationDocument|null $doc */
             $doc = $uploadedByName->get($key);
@@ -519,8 +782,12 @@ class ParticipantController extends Controller
             ? "Hasil verifikasi telah dipublikasikan. {$vendor->nama_perusahaan} dinyatakan lulus administrasi dan kini dapat mengakses Harga penawaran."
             : "Hasil verifikasi telah dipublikasikan. {$vendor->nama_perusahaan} dinyatakan tidak lulus administrasi.";
 
-        return redirect()
-            ->route('pbj.participants.documents', $participation)
+        $returnTo = (string) $request->input('return_to', 'participants');
+        $redirectRoute = $returnTo === 'verification'
+            ? route('pbj.verification.index', ['participation' => $participation->id])
+            : route('pbj.participants.documents', $participation);
+
+        return redirect($redirectRoute)
             ->with('status', $msg);
     }
 

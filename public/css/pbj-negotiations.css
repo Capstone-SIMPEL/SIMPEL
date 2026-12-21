@@ -1,0 +1,687 @@
+/* ==========================================================================
+   SIMPEL — Negosiasi Vendor (Admin PBJ)
+   Static CSS responsif — selaras desain sistem Admin PBJ
+   ========================================================================== */
+
+.ng-page {
+    width: 100%;
+    min-width: 0;
+    color: var(--ink);
+    font-size: 14px;
+}
+
+.ng-page * {
+    box-sizing: border-box;
+}
+
+/* Breadcrumb & Page Heading */
+.ng-breadcrumb {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+.ng-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.ng-heading h1 {
+    margin: 0 0 5px;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.ng-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.ng-pkg-switcher {
+    position: relative;
+    min-width: 260px;
+    max-width: 360px;
+}
+
+.ng-pkg-select {
+    width: 100%;
+    height: 38px;
+    padding: 0 34px 0 12px;
+    border: 1px solid #d5dde8;
+    border-radius: 9px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.ng-pkg-select:focus {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(11, 42, 91, 0.1);
+}
+
+.ng-select-chevron {
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+/* Hero Banner Paket */
+.ng-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: linear-gradient(125deg, #072654 0%, #0b2f66 58%, #103a78 100%);
+    color: #ffffff;
+    padding: 24px 28px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 16px rgba(7, 38, 84, 0.12);
+}
+
+.ng-hero-content {
+    min-width: 0;
+}
+
+.ng-hero-meta {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--yellow);
+    margin-bottom: 6px;
+    letter-spacing: 0.01em;
+}
+
+.ng-hero h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+}
+
+.ng-hero p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #c2d4ec;
+    line-height: 1.5;
+}
+
+.ng-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: #fff5d6;
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* 5-Step Progress Stepper */
+.ng-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(11, 42, 91, 0.03);
+    overflow-x: auto;
+}
+
+.ng-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.ng-step.is-active {
+    color: var(--navy);
+    font-weight: 700;
+}
+
+.ng-step-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #edf1f7;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.ng-step.is-done .ng-step-circle,
+.ng-step.is-active .ng-step-circle {
+    background: var(--yellow);
+    color: var(--navy);
+}
+
+/* Metadata Row: Vendor aktif & HPS rahasia */
+.ng-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 16px;
+}
+
+.ng-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 7px;
+}
+
+.ng-select-wrap {
+    position: relative;
+}
+
+.ng-select-control {
+    width: 100%;
+    height: 44px;
+    padding: 0 38px 0 16px;
+    border: 1px solid #dfe5ef;
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.ng-select-control:focus {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(11, 42, 91, 0.1);
+}
+
+.ng-hps-box {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid #dfe5ef;
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Round Policy Banner */
+.ng-warn-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: #fff6d6;
+    border: 1px solid #f7e49c;
+    border-radius: 12px;
+    padding: 15px 20px;
+    margin-bottom: 18px;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.ng-warn-banner svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--ink);
+}
+
+.ng-warn-banner strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 800;
+    margin-bottom: 2px;
+}
+
+.ng-warn-banner span {
+    color: var(--ink-soft);
+}
+
+/* Flash Feedback */
+.ng-feedback {
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.ng-feedback.is-error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+/* Cards */
+.ng-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    min-width: 0;
+    box-shadow: 0 1px 4px rgba(11, 42, 91, 0.03);
+}
+
+.ng-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.ng-card h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.3;
+}
+
+.ng-card-sub {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* Tables */
+.ng-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.ng-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.ng-table thead th {
+    background: #f4f7fb;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+.ng-table thead th:first-child {
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+}
+
+.ng-table thead th:last-child {
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.ng-table tbody td {
+    padding: 15px 14px;
+    border-bottom: 1px solid #e6ebf2;
+    font-size: 13px;
+    color: var(--ink-soft);
+    vertical-align: middle;
+}
+
+.ng-table tbody tr:last-child td {
+    border-bottom: 1px solid #e6ebf2;
+}
+
+.ng-stage-cell {
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.ng-vendor-link {
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.ng-vendor-link:hover {
+    color: var(--info);
+    text-decoration: underline;
+}
+
+.ng-num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* 2-Column Middle Workspace Grid */
+.ng-work-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.82fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 18px;
+}
+
+.ng-work-left,
+.ng-work-right {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.ng-work-left .ng-card,
+.ng-work-right .ng-card {
+    margin-bottom: 0;
+}
+
+/* Message Copy inside Request & Response Cards */
+.ng-message-body {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    color: var(--ink);
+    line-height: 1.6;
+}
+
+.ng-message-meta {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* Pills */
+.ng-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.ng-pill.is-info {
+    background: #e8f0fe;
+    color: #1d4fb8;
+}
+
+.ng-pill.is-ok {
+    background: #e6f6ec;
+    color: #15803d;
+}
+
+.ng-pill.is-wait {
+    background: #fef6d8;
+    color: #8a6200;
+}
+
+.ng-pill.is-bad {
+    background: #fdecec;
+    color: #c81e1e;
+}
+
+.ng-pill.is-muted {
+    background: #eef2f7;
+    color: #475569;
+    font-weight: 600;
+}
+
+/* Close Negotiation Card */
+.ng-price-label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 12px 0 4px;
+}
+
+.ng-final-price {
+    display: block;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.ng-input,
+.ng-textarea {
+    width: 100%;
+    border: 1px solid #d5dde8;
+    border-radius: 10px;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.ng-input {
+    height: 42px;
+    padding: 0 14px;
+}
+
+.ng-textarea {
+    min-height: 92px;
+    padding: 11px 14px;
+    line-height: 1.55;
+    resize: vertical;
+}
+
+.ng-input:focus,
+.ng-textarea:focus {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(11, 42, 91, 0.1);
+}
+
+.ng-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid #d5dde8;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition);
+}
+
+.ng-btn-outline:hover {
+    background: #f5f7fb;
+    border-color: #b7c4d6;
+}
+
+.ng-btn-yellow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 20px;
+    border-radius: 10px;
+    border: none;
+    background: var(--yellow);
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background var(--transition);
+}
+
+.ng-btn-yellow:hover:not(:disabled) {
+    background: var(--yellow-hover);
+}
+
+.ng-btn-yellow:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.ng-footnote {
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* Isolated Vendor Room Box */
+.ng-isolated-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: #f4f7fb;
+    border: 1px solid #e2e8f2;
+    border-radius: 12px;
+    padding: 15px 18px;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.ng-isolated-box svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--ink);
+}
+
+.ng-isolated-box strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 2px;
+}
+
+.ng-isolated-box span {
+    color: var(--muted);
+}
+
+/* Inline Collapsible Action Panels (Create Round / Update Response) */
+.ng-inline-panel {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.ng-inline-panel[hidden] {
+    display: none !important;
+}
+
+.ng-form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.ng-calc-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 10px 14px;
+    border-radius: 9px;
+    background: #f4f7fb;
+    border: 1px solid #e2e8f2;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+}
+
+.ng-calc-bar strong {
+    color: var(--navy);
+}
+
+.ng-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+@media (max-width: 980px) {
+    .ng-work-grid,
+    .ng-meta-grid,
+    .ng-form-grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .ng-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px;
+    }
+}
+
+@media (max-width: 560px) {
+    .ng-heading h1 {
+        font-size: 22px;
+    }
+
+    .ng-card {
+        padding: 18px;
+    }
+
+    .ng-pkg-switcher {
+        width: 100%;
+        max-width: none;
+    }
+}

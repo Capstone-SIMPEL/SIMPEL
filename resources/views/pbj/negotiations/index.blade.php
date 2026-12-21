@@ -3,400 +3,121 @@
 @section('title', 'Negosiasi vendor')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/pbj-participants.css') }}">
-    <style>
-        .ng-stepper {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 13px 20px;
-            margin-bottom: 16px;
-            overflow-x: auto;
-        }
-        .ng-step {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            font-weight: 500;
-            color: #64748b;
-            white-space: nowrap;
-        }
-        .ng-step.is-active {
-            color: #0f172a;
-            font-weight: 700;
-        }
-        .ng-step-circle {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 24px;
-            height: 24px;
-            border-radius: 999px;
-            background: #e2e8f0;
-            color: #475569;
-            font-size: 12px;
-            font-weight: 700;
-            flex-shrink: 0;
-        }
-        .ng-step.is-done .ng-step-circle,
-        .ng-step.is-active .ng-step-circle {
-            background: var(--yellow);
-            color: #0f172a;
-        }
-        .ng-secret-banner {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            background: #fef9c3;
-            border: 1px solid #fde68a;
-            border-radius: 12px;
-            padding: 14px 18px;
-            margin-bottom: 18px;
-            color: #713f12;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-        .ng-secret-banner strong {
-            display: block;
-            color: #0f172a;
-            font-size: 13.5px;
-            margin-bottom: 2px;
-        }
-        .ng-grid {
-            display: grid;
-            grid-template-columns: 320px minmax(0, 1fr);
-            gap: 18px;
-            align-items: start;
-        }
-        .ng-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 20px 22px;
-            margin-bottom: 18px;
-            min-width: 0;
-        }
-        .ng-card h3 {
-            margin: 0 0 4px;
-            font-size: 16px;
-            font-weight: 800;
-            color: #0f172a;
-        }
-        .ng-card-sub {
-            margin: 0 0 14px;
-            font-size: 12.5px;
-            color: #64748b;
-        }
-        .ng-vendor-list {
-            display: grid;
-            gap: 10px;
-        }
-        .ng-vendor-item {
-            display: block;
-            padding: 13px 14px;
-            border-radius: 10px;
-            border: 1px solid #e2e8f0;
-            background: #ffffff;
-            text-decoration: none;
-            color: inherit;
-            transition: border-color 0.15s ease, background-color 0.15s ease;
-        }
-        .ng-vendor-item:hover {
-            border-color: #cbd5e1;
-            background: #f8fafc;
-        }
-        .ng-vendor-item.is-active {
-            border-color: var(--navy);
-            background: #eff6ff;
-        }
-        .ng-vendor-item strong {
-            display: block;
-            font-size: 13.5px;
-            color: #0f172a;
-            margin-bottom: 4px;
-        }
-        .ng-vendor-meta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 12px;
-            color: #64748b;
-        }
-        .ng-summary-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-        .ng-summary-box {
-            padding: 13px 14px;
-            border-radius: 10px;
-            border: 1px solid #e2e8f0;
-            background: #f8fafc;
-        }
-        .ng-summary-box span {
-            display: block;
-            font-size: 11.5px;
-            color: #64748b;
-            margin-bottom: 4px;
-        }
-        .ng-summary-box strong {
-            display: block;
-            font-size: 16px;
-            font-weight: 800;
-            color: #092d58;
-            font-variant-numeric: tabular-nums;
-        }
-        .ng-form-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px;
-            margin-bottom: 14px;
-        }
-        .ng-label {
-            display: block;
-            font-size: 12.5px;
-            font-weight: 700;
-            color: #0f172a;
-            margin-bottom: 6px;
-        }
-        .ng-input,
-        .ng-select,
-        .ng-textarea {
-            width: 100%;
-            border: 1px solid #cbd5e1;
-            border-radius: 9px;
-            background: #ffffff;
-            color: #0f172a;
-            font-family: inherit;
-            font-size: 13.5px;
-            outline: none;
-        }
-        .ng-input,
-        .ng-select {
-            height: 42px;
-            padding: 0 12px;
-        }
-        .ng-textarea {
-            min-height: 84px;
-            padding: 10px 12px;
-            resize: vertical;
-        }
-        .ng-calc-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            flex-wrap: wrap;
-            padding: 12px 14px;
-            border-radius: 10px;
-            background: #f1f5f9;
-            font-size: 12.5px;
-            color: #334155;
-            margin-bottom: 14px;
-        }
-        .ng-calc-bar strong {
-            color: #092d58;
-            font-variant-numeric: tabular-nums;
-        }
-        .ng-btn-yellow {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 10px 18px;
-            border-radius: 9px;
-            border: none;
-            background: var(--yellow);
-            color: #0f172a;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .ng-btn-yellow:hover {
-            background: var(--yellow-hover);
-        }
-        .ng-btn-yellow:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
-        }
-        .ng-table-wrap {
-            overflow-x: auto;
-        }
-        .ng-table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-        .ng-table thead th {
-            background: #f8fafc;
-            color: #64748b;
-            font-size: 12px;
-            font-weight: 600;
-            padding: 10px 12px;
-            border-bottom: 1px solid #e2e8f0;
-            white-space: nowrap;
-        }
-        .ng-table tbody td {
-            padding: 12px;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 13px;
-            color: #334155;
-            vertical-align: top;
-        }
-        .ng-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-        .ng-pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 11.5px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-        .ng-pill.is-wait {
-            background: #fef9c3;
-            color: #854d0e;
-        }
-        .ng-pill.is-ok {
-            background: #dcfce7;
-            color: #166534;
-        }
-        .ng-pill.is-bad {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-        .ng-feedback {
-            padding: 12px 16px;
-            margin-bottom: 16px;
-            border-radius: 10px;
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            color: #1e3a8a;
-            font-size: 13px;
-            font-weight: 500;
-        }
-        .ng-feedback.is-error {
-            background: #fef2f2;
-            border-color: #fecaca;
-            color: #991b1b;
-        }
-        @media (max-width: 1024px) {
-            .ng-grid {
-                grid-template-columns: 1fr;
-            }
-            .ng-summary-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-        @media (max-width: 640px) {
-            .ng-form-grid,
-            .ng-summary-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/pbj-negotiations.css') }}">
 @endpush
 
 @section('content')
 @php
     $formatRp = fn (?int $amount): string => $amount !== null ? 'Rp'.number_format($amount, 0, ',', '.') : '—';
-    $formatDate = fn ($date): string => $date
-        ? $date->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H.i') . ' WIB'
+    $formatDateShort = fn ($date): string => $date
+        ? $date->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M, H.i') . ' WIB'
         : '—';
+    $formatDateLong = fn ($date): string => $date
+        ? $date->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') . ' WIB'
+        : '—';
+    $formatDateOnly = fn ($date): string => $date
+        ? $date->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y')
+        : '—';
+
+    $roundCount = $negotiations->count();
+    $isClosed = $participation?->negotiation_closed_at !== null;
+    $canAddRound = $participation !== null && ! $isClosed && $roundCount < $maxRounds;
+    $nextRound = min($maxRounds, $roundCount + 1);
+    $returnToValue = $isIndexRoute ? 'index' : 'show';
+
+    $roundWord = match ($roundCount) {
+        0 => 'belum ada putaran',
+        1 => $latestNegotiation?->status === \App\Models\PriceNegotiation::STATUS_MENUNGGU
+            ? 'putaran pertama berlangsung'
+            : 'putaran pertama selesai',
+        default => $latestNegotiation?->status === \App\Models\PriceNegotiation::STATUS_MENUNGGU
+            ? 'putaran kedua berlangsung'
+            : 'putaran kedua selesai',
+    };
+
+    $openRoundFormInitially = $errors->has('harga_negosiasi_sebelum_ppn')
+        || $errors->has('round')
+        || $errors->has('catatan_admin');
 @endphp
 
-<div class="pr-page">
-    <div class="pr-breadcrumb">
-        Admin PBJ /
-        <a href="{{ route('pbj.price-evaluation.index', ['package' => $selectedPackage?->kode]) }}" style="color: inherit; text-decoration: none;">
-            Evaluasi harga
-        </a>
-        / Negosiasi vendor
-    </div>
+<div class="ng-page">
+    <div class="ng-breadcrumb">Admin PBJ / Negosiasi vendor</div>
 
-    <div class="pr-heading">
+    <div class="ng-heading">
         <div>
             <h1>Negosiasi vendor</h1>
-            <p>Lakukan dan catat negosiasi harga per vendor secara privat (maksimum {{ $maxRounds }} putaran).</p>
+            <p>
+                @if ($participation)
+                    {{ ucfirst($roundWord) }} · {{ $formatDateLong($headerTimestamp) }}. Ruang terpisah per vendor.
+                @else
+                    Ruang terpisah per vendor · Maksimum {{ $maxRounds }} putaran negosiasi.
+                @endif
+            </p>
         </div>
-        @if ($selectedPackage)
-            <a href="{{ route('pbj.price-evaluation.index', ['package' => $selectedPackage->kode]) }}" class="pr-outline-button">
-                &larr; Kembali ke evaluasi harga
-            </a>
+
+        @if ($packages->count() > 1)
+            <form method="GET" action="{{ route('pbj.negotiations.index') }}" class="ng-pkg-switcher">
+                <select
+                    name="package"
+                    id="ng-package-select"
+                    class="ng-pkg-select"
+                    aria-label="Pilih paket pengadaan"
+                    onchange="this.form.submit()"
+                >
+                    @foreach ($packages as $pkg)
+                        <option value="{{ $pkg->kode }}" @selected($selectedPackage?->id === $pkg->id)>
+                            {{ $pkg->kode }} — {{ $pkg->nama }}
+                        </option>
+                    @endforeach
+                </select>
+                <svg class="ng-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </form>
         @endif
     </div>
 
-    {{-- Pilih Paket --}}
-    <form method="GET" action="{{ route('pbj.negotiations.index') }}" class="pr-package-filter">
-        <label for="ng-package-select">Paket pengadaan</label>
-        <select name="package" id="ng-package-select" onchange="this.form.submit()">
-            @forelse ($packages as $pkg)
-                <option value="{{ $pkg->kode }}" @selected($selectedPackage?->id === $pkg->id)>
-                    {{ $pkg->kode }} - {{ $pkg->nama }}
-                </option>
-            @empty
-                <option value="">Belum ada paket pengadaan</option>
-            @endforelse
-        </select>
-    </form>
-
     @if ($selectedPackage)
         {{-- Hero Paket --}}
-        <section class="pr-hero">
-            <div class="pr-hero-content">
-                <div class="pr-hero-meta">
-                    {{ $selectedPackage->kode }} / {{ $selectedPackage->jenis }} · {{ $selectedPackage->kategori }}
+        <section class="ng-hero">
+            <div class="ng-hero-content">
+                <div class="ng-hero-meta">
+                    {{ $selectedPackage->kode }} / {{ $selectedPackage->jenis ?: 'Barang' }} · {{ $selectedPackage->kategori }}
                 </div>
                 <h2>{{ $selectedPackage->nama }}</h2>
                 <p>
                     {{ $selectedPackage->unit_penyelenggara ?: 'Fakultas Psikologi Universitas Indonesia' }}
-                    @if ($selectedPackage->published_at)
-                        · {{ $selectedPackage->published_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y') }}
-                    @endif
+                    · {{ $formatDateOnly($headerTimestamp) }}
                 </p>
             </div>
-            <span class="pr-hero-status">Negosiasi · Privat</span>
+            <span class="ng-hero-pill">Negosiasi · Internal</span>
         </section>
 
-        {{-- Stepper --}}
+        {{-- Stepper 5 Tahap --}}
         <div class="ng-stepper" aria-label="Tahapan pengadaan">
-            <div class="ng-step is-done"><span class="ng-step-circle">&#10003;</span> Administrasi</div>
-            <div class="ng-step is-done"><span class="ng-step-circle">&#10003;</span> Penawaran harga</div>
-            <div class="ng-step is-active"><span class="ng-step-circle">3</span> Negosiasi</div>
-            <div class="ng-step"><span class="ng-step-circle">4</span> Penetapan</div>
-            <div class="ng-step"><span class="ng-step-circle">5</span> Hasil</div>
-        </div>
-
-        <div class="ng-secret-banner" role="note">
-            <div>
-                <strong>Ruang negosiasi rahasia per vendor</strong>
-                Setiap catatan dan perubahan harga hanya dikirimkan kepada vendor terkait dan dicatat dalam audit log. Vendor lain tidak dapat mengetahui isi maupun hasil negosiasi ini.
+            <div class="ng-step is-done">
+                <span class="ng-step-circle">&#10003;</span>
+                <span>Administrasi</span>
+            </div>
+            <div class="ng-step is-done">
+                <span class="ng-step-circle">&#10003;</span>
+                <span>Penawaran harga</span>
+            </div>
+            <div class="ng-step is-active">
+                <span class="ng-step-circle">3</span>
+                <span>Negosiasi</span>
+            </div>
+            <div class="ng-step">
+                <span class="ng-step-circle">4</span>
+                <span>Penetapan</span>
+            </div>
+            <div class="ng-step">
+                <span class="ng-step-circle">5</span>
+                <span>Hasil</span>
             </div>
         </div>
 
-        @if (session('status'))
-            <div class="ng-feedback" role="status">{{ session('status') }}</div>
-        @endif
-        @if (session('error'))
-            <div class="ng-feedback is-error" role="alert">{{ session('error') }}</div>
-        @endif
-        @if ($errors->any())
-            <div class="ng-feedback is-error" role="alert">
-                @foreach ($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
-            </div>
-        @endif
-
-        @if ($candidates->isEmpty())
+        @if (! $participation || ! $vendor || ! $offer)
             <section class="ng-card">
                 <h3>Belum ada peserta yang memenuhi syarat negosiasi</h3>
                 <p class="ng-card-sub" style="margin-bottom: 0;">
@@ -404,103 +125,179 @@
                 </p>
             </section>
         @else
-            <div class="ng-grid">
-                {{-- Daftar Vendor --}}
-                <aside class="ng-card">
-                    <h3>Peserta negosiasi</h3>
-                    <p class="ng-card-sub">Pilih vendor untuk melihat atau mencatat putaran negosiasi.</p>
-
-                    <div class="ng-vendor-list">
-                        @foreach ($candidates as $cand)
-                            @php
-                                $latestNeg = $cand->negotiations->sortByDesc('round')->first();
-                                $displayPrice = $latestNeg?->harga_negosiasi_sebelum_ppn ?? (int) $cand->offer->subtotal;
-                                $isActive = $selectedParticipation && $selectedParticipation->id === $cand->id;
-                            @endphp
-                            <a
-                                href="{{ route('pbj.negotiations.index', ['package' => $selectedPackage->kode, 'participant' => $cand->id]) }}"
-                                class="ng-vendor-item {{ $isActive ? 'is-active' : '' }}"
-                            >
-                                <strong>{{ $cand->vendor?->nama_perusahaan ?? '—' }}</strong>
-                                <div class="ng-vendor-meta">
-                                    <span>{{ $formatRp($displayPrice) }}</span>
-                                    <span>{{ $cand->negotiations->count() }}/{{ $maxRounds }} putaran</span>
-                                </div>
-                            </a>
-                        @endforeach
+            {{-- Vendor aktif & HPS rahasia --}}
+            <div class="ng-meta-grid">
+                <div>
+                    <label for="ng-vendor-select" class="ng-label">Vendor aktif</label>
+                    <div class="ng-select-wrap">
+                        <select
+                            id="ng-vendor-select"
+                            class="ng-select-control"
+                            onchange="if (this.value) window.location.href = this.value;"
+                        >
+                            @foreach ($allCandidates as $cand)
+                                <option
+                                    value="{{ $isIndexRoute
+                                        ? route('pbj.negotiations.index', ['package' => $selectedPackage->kode, 'participant' => $cand->id])
+                                        : route('pbj.negotiations.show', $cand) }}"
+                                    @selected($cand->id === $participation->id)
+                                >
+                                    {{ $cand->vendor?->nama_perusahaan ?? 'Vendor' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <svg class="ng-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
                     </div>
-                </aside>
+                </div>
 
-                {{-- Panel Negosiasi Vendor Terpilih --}}
-                @if ($selectedParticipation)
-                    @php
-                        $vendor = $selectedParticipation->vendor;
-                        $offer = $selectedParticipation->offer;
-                        $negotiations = $selectedParticipation->negotiations->sortBy('round')->values();
-                        $roundCount = $negotiations->count();
-                        $latestNeg = $negotiations->last();
-                        $baseSubtotal = (int) $offer->subtotal;
-                        $currentSubtotal = $latestNeg ? (int) $latestNeg->harga_negosiasi_sebelum_ppn : $baseSubtotal;
-                        $diffFromOffer = $currentSubtotal - $baseSubtotal;
-                        $canRecordMore = $roundCount < $maxRounds;
-                        $nextRound = $roundCount + 1;
-                    @endphp
+                <div>
+                    <span class="ng-label">HPS rahasia · Batas penawaran</span>
+                    <div class="ng-hps-box">
+                        {{ $formatRp($hpsSebelumPpn) }} sebelum PPN / {{ $formatRp($hpsSetelahPpn) }} setelah PPN
+                    </div>
+                </div>
+            </div>
 
-                    <div>
-                        <section class="ng-card">
-                            <h3>{{ $vendor?->nama_perusahaan ?? '—' }}</h3>
-                            <p class="ng-card-sub">
-                                {{ $vendor?->user?->name ?? 'PIC' }} · {{ $vendor?->user?->email ?? '-' }} · Seluruh perubahan harga tersimpan di audit log.
+            {{-- Banner Putaran --}}
+            <div class="ng-warn-banner" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <div>
+                    @if ($roundCount >= $maxRounds)
+                        <strong>Putaran {{ $roundCount }} dari {{ $maxRounds }} — batas putaran tercapai</strong>
+                        <span>Tidak ada putaran ketiga. Harga tidak boleh di atas HPS. Jika vendor tidak merespons, gunakan harga terakhir. Admin dapat menutup negosiasi ketika hasil sudah cukup.</span>
+                    @else
+                        <strong>Putaran {{ $roundCount }} dari {{ $maxRounds }}</strong>
+                        <span>Maksimum {{ $maxRounds }} putaran negosiasi. Harga tidak boleh di atas HPS. Jika vendor tidak merespons, gunakan harga terakhir. Admin dapat menutup negosiasi ketika hasil sudah cukup.</span>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Flash Feedback --}}
+            @if (session('status'))
+                <div class="ng-feedback" role="status">{{ session('status') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="ng-feedback is-error" role="alert">{{ session('error') }}</div>
+            @endif
+            @if ($errors->any())
+                <div class="ng-feedback is-error" role="alert">
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
+            {{-- Riwayat harga --}}
+            <section class="ng-card">
+                <h3>Riwayat harga · {{ $vendor->nama_perusahaan }}</h3>
+                <p class="ng-card-sub">PPN {{ $ppnRate }}% · Informasi internal terbatas untuk petugas berwenang.</p>
+
+                <div class="ng-table-wrap">
+                    <table class="ng-table">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 170px;">Tahap</th>
+                                <th style="min-width: 140px;">Sebelum PPN</th>
+                                <th style="min-width: 140px;">Setelah PPN</th>
+                                <th style="min-width: 150px;">Waktu permintaan</th>
+                                <th style="min-width: 150px;">Waktu respons</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="ng-stage-cell">Penawaran awal</td>
+                                <td class="ng-num">{{ $formatRp((int) $offer->subtotal) }}</td>
+                                <td class="ng-num">{{ $formatRp((int) $offer->total_penawaran) }}</td>
+                                <td>—</td>
+                                <td class="ng-num">{{ $formatDateShort($offer->submitted_at) }}</td>
+                            </tr>
+                            @foreach ($negotiations as $neg)
+                                @php
+                                    $isLastRound = $neg->round === $maxRounds;
+                                @endphp
+                                <tr>
+                                    <td class="ng-stage-cell">
+                                        Putaran {{ $neg->round }}{{ $isLastRound ? ' · Terakhir' : '' }}
+                                    </td>
+                                    <td class="ng-num">{{ $formatRp($neg->harga_negosiasi_sebelum_ppn) }}</td>
+                                    <td class="ng-num">{{ $formatRp($neg->total_setelah_ppn) }}</td>
+                                    <td class="ng-num">{{ $formatDateShort($neg->recorded_at) }}</td>
+                                    <td class="ng-num">
+                                        {{ $neg->status === \App\Models\PriceNegotiation::STATUS_MENUNGGU
+                                            ? 'Menunggu respons'
+                                            : $formatDateShort($neg->updated_at) }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            {{-- 2-Column Middle Grid --}}
+            <div class="ng-work-grid">
+                <div class="ng-work-left">
+                    {{-- Permintaan putaran terbaru --}}
+                    <section class="ng-card">
+                        <div class="ng-card-head">
+                            <h3>Permintaan putaran {{ $latestNegotiation?->round ?? $nextRound }}</h3>
+                            @if ($canAddRound)
+                                <button
+                                    type="button"
+                                    id="ng-toggle-round-form"
+                                    class="ng-btn-outline"
+                                    aria-expanded="{{ $openRoundFormInitially ? 'true' : 'false' }}"
+                                >
+                                    {{ $roundCount === 0 ? 'Buat putaran 1' : "+ Buat putaran {$nextRound}" }}
+                                </button>
+                            @endif
+                        </div>
+
+                        @if ($latestNegotiation)
+                            @php
+                                $responseDeadline = $latestNegotiation->recorded_at?->copy()->addHours(6);
+                            @endphp
+                            <p class="ng-message-body">
+                                {{ $latestNegotiation->catatan_admin ?: "Mohon mempertimbangkan penyesuaian harga akhir menjadi {$formatRp($latestNegotiation->harga_negosiasi_sebelum_ppn)} sebelum PPN, dengan spesifikasi tetap mengikuti dokumen paket." }}
                             </p>
-
-                            <div class="ng-summary-grid">
-                                <div class="ng-summary-box">
-                                    <span>HPS sebelum PPN (rahasia)</span>
-                                    <strong>{{ $formatRp($hpsSebelumPpn) }}</strong>
-                                </div>
-                                <div class="ng-summary-box">
-                                    <span>Penawaran awal</span>
-                                    <strong>{{ $formatRp($baseSubtotal) }}</strong>
-                                </div>
-                                <div class="ng-summary-box">
-                                    <span>Harga terakhir</span>
-                                    <strong>{{ $formatRp($currentSubtotal) }}</strong>
-                                </div>
-                                <div class="ng-summary-box">
-                                    <span>Perubahan harga</span>
-                                    <strong>
-                                        {{ $diffFromOffer > 0 ? '+' : ($diffFromOffer < 0 ? '−' : '') }}{{ $formatRp(abs($diffFromOffer)) }}
-                                    </strong>
-                                </div>
-                            </div>
-
-                            {{-- Form Pencatatan Putaran Negosiasi --}}
-                            <h3 style="margin-top: 6px;">
-                                @if ($canRecordMore)
-                                    Catat negosiasi putaran {{ $nextRound }}
-                                @else
-                                    Batas maksimum {{ $maxRounds }} putaran tercapai
-                                @endif
-                            </h3>
-                            <p class="ng-card-sub">
-                                @if ($canRecordMore)
-                                    Masukkan harga hasil negosiasi sebelum PPN. Sistem menghitung PPN {{ $ppnRate }}% dan total secara otomatis.
-                                @else
-                                    Tidak dapat menambah putaran baru karena aturan tetap SIMPEL membatasi negosiasi maksimum {{ $maxRounds }} putaran.
+                            <p class="ng-message-meta">
+                                {{ $latestNegotiation->recorder?->name ?? auth()->user()->name }}
+                                · {{ $formatDateLong($latestNegotiation->recorded_at) }}
+                                @if ($responseDeadline)
+                                    · Batas respons {{ $formatDateLong($responseDeadline) }}
                                 @endif
                             </p>
+                            <span class="ng-pill is-info">Aplikasi &amp; email terkirim</span>
+                        @else
+                            <p class="ng-card-sub" style="margin-bottom: 0;">
+                                Belum ada permintaan negosiasi yang dikirim kepada {{ $vendor->nama_perusahaan }}.
+                            </p>
+                        @endif
 
-                            @if ($canRecordMore)
+                        @if ($canAddRound)
+                            <div
+                                id="ng-round-form-panel"
+                                class="ng-inline-panel"
+                                @if (! $openRoundFormInitially) hidden @endif
+                            >
                                 <form
                                     method="POST"
-                                    action="{{ route('pbj.negotiations.store', $selectedParticipation) }}"
+                                    action="{{ route('pbj.negotiations.store', $participation) }}"
                                     data-ng-form
                                     data-ppn-rate="{{ $ppnRate }}"
-                                    data-prev-price="{{ $currentSubtotal }}"
+                                    data-prev-price="{{ $finalSubtotal }}"
                                     data-hps="{{ $hpsSebelumPpn ?? 0 }}"
                                 >
                                     @csrf
-                                    <div class="ng-form-grid">
+                                    <input type="hidden" name="return_to" value="{{ $returnToValue }}">
+
+                                    <div class="ng-form-grid-2">
                                         <div>
                                             <label for="ng-price-input" class="ng-label">Harga negosiasi sebelum PPN (Rp) *</label>
                                             <input
@@ -510,124 +307,268 @@
                                                 name="harga_negosiasi_sebelum_ppn"
                                                 value="{{ old('harga_negosiasi_sebelum_ppn') }}"
                                                 class="ng-input"
-                                                placeholder="Contoh: {{ number_format($currentSubtotal, 0, ',', '.') }}"
+                                                placeholder="Contoh: {{ number_format($finalSubtotal, 0, ',', '.') }}"
                                                 required
                                             >
                                         </div>
                                         <div>
-                                            <label for="ng-round-select" class="ng-label">Status putaran</label>
-                                            <select id="ng-round-select" name="round" class="ng-select">
-                                                <option value="1" @selected((int) old('round', $nextRound) === 1)>Putaran 1</option>
-                                                <option value="2" @selected((int) old('round', $nextRound) === 2)>Putaran 2</option>
-                                            </select>
+                                            <label for="ng-round-select" class="ng-label">Putaran</label>
+                                            <div class="ng-select-wrap">
+                                                <select id="ng-round-select" name="round" class="ng-select-control" style="height: 42px;">
+                                                    <option value="1" @selected((int) old('round', $nextRound) === 1)>Putaran 1</option>
+                                                    <option value="2" @selected((int) old('round', $nextRound) === 2)>Putaran 2</option>
+                                                </select>
+                                                <svg class="ng-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <polyline points="6 9 12 15 18 9"/>
+                                                </svg>
+                                            </div>
                                         </div>
                                     </div>
 
                                     <div class="ng-calc-bar">
                                         <span>PPN ({{ $ppnRate }}%): <strong data-ng-ppn>Rp0</strong></span>
                                         <span>Total setelah PPN: <strong data-ng-total>Rp0</strong></span>
-                                        <span>Selisih dari harga sebelumnya: <strong data-ng-diff>Rp0</strong></span>
+                                        <span>Selisih harga: <strong data-ng-diff>Rp0</strong></span>
                                         @if ($hpsSebelumPpn)
-                                            <span>Selisih dari HPS: <strong data-ng-hps-diff>—</strong></span>
+                                            <span>Selisih HPS: <strong data-ng-hps-diff>—</strong></span>
                                         @endif
                                     </div>
 
-                                    <div style="margin-bottom: 14px;">
-                                        <label for="ng-note" class="ng-label">Catatan negosiasi (privat untuk vendor ini)</label>
+                                    <div>
+                                        <label for="ng-admin-note" class="ng-label">Pesan permintaan negosiasi (privat)</label>
                                         <textarea
-                                            id="ng-note"
+                                            id="ng-admin-note"
                                             name="catatan_admin"
                                             class="ng-textarea"
                                             maxlength="2000"
-                                            placeholder="Tuliskan poin negosiasi, dasar penyesuaian harga, atau jadwal pengiriman yang dibahas..."
+                                            placeholder="Mohon mempertimbangkan penyesuaian harga akhir sebelum PPN, dengan spesifikasi tetap mengikuti dokumen paket."
                                         >{{ old('catatan_admin') }}</textarea>
                                     </div>
 
-                                    <button type="submit" id="ng-submit-btn" class="ng-btn-yellow">
-                                        Simpan negosiasi putaran {{ $nextRound }}
-                                    </button>
+                                    <div class="ng-form-actions">
+                                        <button type="submit" id="ng-submit-round-btn" class="ng-btn-yellow">
+                                            Kirim permintaan putaran {{ $nextRound }}
+                                        </button>
+                                        <button type="button" id="ng-cancel-round-form" class="ng-btn-outline">
+                                            Batal
+                                        </button>
+                                    </div>
                                 </form>
-                            @endif
-                        </section>
-
-                        {{-- Riwayat Putaran Negosiasi --}}
-                        <section class="ng-card">
-                            <h3>Riwayat perubahan harga · {{ $vendor?->nama_perusahaan }}</h3>
-                            <p class="ng-card-sub">Dokumentasi seluruh putaran negosiasi yang tercatat secara privat.</p>
-
-                            <div class="ng-table-wrap">
-                                <table class="ng-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Putaran</th>
-                                            <th>Harga awal</th>
-                                            <th>Harga negosiasi</th>
-                                            <th>Total (+PPN)</th>
-                                            <th>Catatan &amp; waktu</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @forelse ($negotiations as $neg)
-                                            @php
-                                                $pillCls = match ($neg->status) {
-                                                    'disepakati' => 'is-ok',
-                                                    'ditolak' => 'is-bad',
-                                                    default => 'is-wait',
-                                                };
-                                            @endphp
-                                            <tr>
-                                                <td><strong>Putaran {{ $neg->round }}</strong></td>
-                                                <td style="white-space: nowrap;">{{ $formatRp($neg->harga_awal_sebelum_ppn) }}</td>
-                                                <td style="white-space: nowrap;">
-                                                    <strong>{{ $formatRp($neg->harga_negosiasi_sebelum_ppn) }}</strong>
-                                                    @if ($neg->selisih_persen !== null)
-                                                        <div style="font-size: 11.5px; color: #64748b;">
-                                                            {{ $neg->selisih_persen > 0 ? '+' : '' }}{{ number_format($neg->selisih_persen, 2, ',', '.') }}%
-                                                        </div>
-                                                    @endif
-                                                </td>
-                                                <td style="white-space: nowrap;">{{ $formatRp($neg->total_setelah_ppn) }}</td>
-                                                <td>
-                                                    <div>{{ $neg->catatan_admin ?: '—' }}</div>
-                                                    <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">
-                                                        {{ $neg->recorder?->name ?? 'Admin PBJ' }} · {{ $formatDate($neg->recorded_at) }}
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <span class="ng-pill {{ $pillCls }}" style="margin-bottom: 6px;">{{ $neg->status_label }}</span>
-                                                    <form method="POST" action="{{ route('pbj.negotiations.update-status', $neg) }}">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <select
-                                                            name="status"
-                                                            class="ng-select"
-                                                            style="height: 32px; font-size: 12px; min-width: 140px;"
-                                                            onchange="this.form.submit()"
-                                                            aria-label="Ubah status putaran {{ $neg->round }}"
-                                                        >
-                                                            <option value="menunggu_vendor" @selected($neg->status === 'menunggu_vendor')>Menunggu respons</option>
-                                                            <option value="disepakati" @selected($neg->status === 'disepakati')>Disepakati</option>
-                                                            <option value="ditolak" @selected($neg->status === 'ditolak')>Tidak sepakat</option>
-                                                        </select>
-                                                    </form>
-                                                </td>
-                                            </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">
-                                                    Belum ada putaran negosiasi yang dicatat untuk vendor ini.
-                                                </td>
-                                            </tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
                             </div>
-                        </section>
+                        @endif
+                    </section>
+
+                    {{-- Respons vendor --}}
+                    <section class="ng-card">
+                        <div class="ng-card-head">
+                            <h3>Respons vendor</h3>
+                            @if ($latestNegotiation && ! $isClosed)
+                                <button
+                                    type="button"
+                                    id="ng-toggle-resp-form"
+                                    class="ng-btn-outline"
+                                    aria-expanded="false"
+                                >
+                                    Ubah respons
+                                </button>
+                            @endif
+                        </div>
+
+                        @if ($latestNegotiation)
+                            @php
+                                $respCls = match ($latestNegotiation->status) {
+                                    'disepakati' => 'is-ok',
+                                    'ditolak' => 'is-bad',
+                                    default => 'is-wait',
+                                };
+                                $respText = match ($latestNegotiation->status) {
+                                    'disepakati' => 'Harga akhir disetujui',
+                                    'ditolak' => 'Tidak sepakat',
+                                    default => 'Menunggu respons',
+                                };
+                            @endphp
+                            <div style="margin-bottom: 12px;">
+                                <span class="ng-pill {{ $respCls }}">{{ $respText }}</span>
+                            </div>
+
+                            <p class="ng-message-body">
+                                {{ $latestNegotiation->tanggapan_vendor ?: ($latestNegotiation->status === 'disepakati'
+                                    ? "Kami menyetujui penyesuaian harga akhir menjadi {$formatRp($latestNegotiation->harga_negosiasi_sebelum_ppn)} sebelum PPN dengan spesifikasi yang sama."
+                                    : 'Belum ada tanggapan tertulis dari vendor.') }}
+                            </p>
+
+                            <p class="ng-message-meta" style="margin-bottom: 0;">
+                                {{ $vendor->user?->name ?? 'PIC Vendor' }}
+                                @if ($latestNegotiation->status !== \App\Models\PriceNegotiation::STATUS_MENUNGGU)
+                                    · {{ $formatDateLong($latestNegotiation->updated_at) }}
+                                @endif
+                                · {{ $vendor->nama_perusahaan }}
+                            </p>
+
+                            @if (! $isClosed)
+                                <div id="ng-resp-form-panel" class="ng-inline-panel" hidden>
+                                    <form method="POST" action="{{ route('pbj.negotiations.update-status', $latestNegotiation) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="return_to" value="{{ $returnToValue }}">
+
+                                        <div style="margin-bottom: 12px;">
+                                            <label for="ng-resp-status" class="ng-label">Status tanggapan vendor</label>
+                                            <div class="ng-select-wrap">
+                                                <select id="ng-resp-status" name="status" class="ng-select-control" style="height: 40px;">
+                                                    <option value="menunggu_vendor" @selected($latestNegotiation->status === 'menunggu_vendor')>Menunggu respons</option>
+                                                    <option value="disepakati" @selected($latestNegotiation->status === 'disepakati')>Harga akhir disetujui</option>
+                                                    <option value="ditolak" @selected($latestNegotiation->status === 'ditolak')>Tidak sepakat</option>
+                                                </select>
+                                                <svg class="ng-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <polyline points="6 9 12 15 18 9"/>
+                                                </svg>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label for="ng-resp-text" class="ng-label">Tanggapan vendor</label>
+                                            <textarea
+                                                id="ng-resp-text"
+                                                name="tanggapan_vendor"
+                                                class="ng-textarea"
+                                                style="min-height: 76px;"
+                                                placeholder="Tuliskan tanggapan tertulis dari vendor..."
+                                            >{{ $latestNegotiation->tanggapan_vendor }}</textarea>
+                                        </div>
+
+                                        <div class="ng-form-actions">
+                                            <button type="submit" class="ng-btn-yellow">Simpan respons</button>
+                                            <button type="button" id="ng-cancel-resp-form" class="ng-btn-outline">Batal</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            @endif
+                        @else
+                            <p class="ng-card-sub" style="margin-bottom: 0;">
+                                Belum ada respons vendor karena permintaan negosiasi belum dikirim.
+                            </p>
+                        @endif
+                    </section>
+                </div>
+
+                <div class="ng-work-right">
+                    {{-- Tutup negosiasi vendor --}}
+                    <section class="ng-card">
+                        <h3>Tutup negosiasi vendor</h3>
+                        <span class="ng-price-label">Harga akhir setelah PPN</span>
+                        <strong class="ng-final-price">{{ $formatRp($finalTotal) }}</strong>
+
+                        <div style="margin-bottom: 16px;">
+                            @if ($isBelowHps)
+                                <span class="ng-pill is-ok">Di bawah HPS</span>
+                            @elseif ($hpsSebelumPpn !== null)
+                                <span class="ng-pill is-bad">Di atas HPS</span>
+                            @endif
+                        </div>
+
+                        @if ($isClosed)
+                            <div style="margin-bottom: 10px;">
+                                <span class="ng-pill is-muted">Ditutup · {{ $formatDateShort($participation->negotiation_closed_at) }}</span>
+                            </div>
+                            <p class="ng-message-body" style="margin-bottom: 0;">
+                                {{ $participation->negotiation_closing_note }}
+                            </p>
+                        @else
+                            <form method="POST" action="{{ route('pbj.negotiations.close', $participation) }}">
+                                @csrf
+                                <input type="hidden" name="return_to" value="{{ $returnToValue }}">
+
+                                <label for="ng-closing-note" class="ng-label">Catatan penutupan *</label>
+                                <textarea
+                                    id="ng-closing-note"
+                                    name="closing_note"
+                                    class="ng-textarea"
+                                    maxlength="2000"
+                                    placeholder="Harga akhir diterima untuk diteruskan ke evaluasi akhir. Spesifikasi tidak berubah."
+                                    required
+                                >{{ old('closing_note') }}</textarea>
+
+                                <div style="margin-top: 14px;">
+                                    <button type="submit" class="ng-btn-yellow">
+                                        Tutup negosiasi vendor
+                                    </button>
+                                </div>
+                            </form>
+                        @endif
+
+                        <p class="ng-footnote">Menutup negosiasi bukan menetapkan pemenang.</p>
+                    </section>
+
+                    {{-- Ruang vendor terisolasi --}}
+                    <div class="ng-isolated-box" role="note">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="16" x2="12" y2="12"/>
+                            <line x1="12" y1="8" x2="12.01" y2="8"/>
+                        </svg>
+                        <div>
+                            <strong>Ruang vendor terisolasi</strong>
+                            <span>Permintaan dan respons hanya dapat dilihat {{ $vendor->nama_perusahaan }} dan petugas internal terkait.</span>
+                        </div>
                     </div>
-                @endif
+                </div>
             </div>
+
+            {{-- Status vendor lain · Internal --}}
+            <section class="ng-card" style="margin-bottom: 0;">
+                <h3 style="margin-bottom: 14px;">Status vendor lain · Internal</h3>
+
+                <div class="ng-table-wrap">
+                    <table class="ng-table">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 230px;">Vendor</th>
+                                <th style="min-width: 110px;">Putaran</th>
+                                <th style="min-width: 190px;">Harga terakhir sebelum PPN</th>
+                                <th style="min-width: 180px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($otherVendors as $other)
+                                <tr>
+                                    <td>
+                                        <a
+                                            href="{{ $isIndexRoute
+                                                ? route('pbj.negotiations.index', ['package' => $selectedPackage->kode, 'participant' => $other['participation']->id])
+                                                : route('pbj.negotiations.show', $other['participation']) }}"
+                                            class="ng-vendor-link"
+                                        >
+                                            {{ $other['vendor_name'] }}
+                                        </a>
+                                    </td>
+                                    <td class="ng-num">{{ $other['rounds'] }}/{{ $maxRounds }}</td>
+                                    <td class="ng-num">{{ $formatRp($other['last_price']) }}</td>
+                                    <td>
+                                        <span class="ng-pill {{ $other['status_class'] }}">
+                                            {{ $other['status_label'] }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: var(--muted); padding: 20px;">
+                                        Tidak ada vendor lain dalam negosiasi paket ini.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         @endif
+    @else
+        <section class="ng-card">
+            <h3>Belum ada paket pengadaan</h3>
+            <p class="ng-card-sub" style="margin-bottom: 0;">
+                Publikasikan paket pengadaan terlebih dahulu untuk melakukan negosiasi vendor.
+            </p>
+        </section>
     @endif
 </div>
 @endsection
@@ -635,12 +576,48 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const toggleRoundBtn = document.getElementById('ng-toggle-round-form');
+    const cancelRoundBtn = document.getElementById('ng-cancel-round-form');
+    const roundPanel = document.getElementById('ng-round-form-panel');
+
+    if (toggleRoundBtn && roundPanel) {
+        toggleRoundBtn.addEventListener('click', () => {
+            const open = roundPanel.hidden;
+            roundPanel.hidden = !open;
+            toggleRoundBtn.setAttribute('aria-expanded', String(open));
+        });
+    }
+    if (cancelRoundBtn && roundPanel) {
+        cancelRoundBtn.addEventListener('click', () => {
+            roundPanel.hidden = true;
+            toggleRoundBtn?.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    const toggleRespBtn = document.getElementById('ng-toggle-resp-form');
+    const cancelRespBtn = document.getElementById('ng-cancel-resp-form');
+    const respPanel = document.getElementById('ng-resp-form-panel');
+
+    if (toggleRespBtn && respPanel) {
+        toggleRespBtn.addEventListener('click', () => {
+            const open = respPanel.hidden;
+            respPanel.hidden = !open;
+            toggleRespBtn.setAttribute('aria-expanded', String(open));
+        });
+    }
+    if (cancelRespBtn && respPanel) {
+        cancelRespBtn.addEventListener('click', () => {
+            respPanel.hidden = true;
+            toggleRespBtn?.setAttribute('aria-expanded', 'false');
+        });
+    }
+
     const form = document.querySelector('[data-ng-form]');
     if (!form) return;
 
     const input = document.getElementById('ng-price-input');
     const roundSelect = document.getElementById('ng-round-select');
-    const submitBtn = document.getElementById('ng-submit-btn');
+    const submitBtn = document.getElementById('ng-submit-round-btn');
     const ppnEl = form.querySelector('[data-ng-ppn]');
     const totalEl = form.querySelector('[data-ng-total]');
     const diffEl = form.querySelector('[data-ng-diff]');
@@ -683,7 +660,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (roundSelect && submitBtn) {
         const syncRoundBtn = () => {
-            submitBtn.textContent = `Simpan negosiasi putaran ${roundSelect.value}`;
+            submitBtn.textContent = `Kirim permintaan putaran ${roundSelect.value}`;
         };
         roundSelect.addEventListener('change', syncRoundBtn);
         syncRoundBtn();
