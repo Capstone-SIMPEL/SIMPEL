@@ -19,6 +19,7 @@ use Illuminate\View\View;
 class FinalEvaluationController extends Controller
 {
     public const EVAL_METHODS = [
+        'Presentasi teknis 3 calon',
         'Presentasi teknis',
         'Klarifikasi spesifikasi',
         'Uji coba / demo produk',
@@ -145,6 +146,19 @@ class FinalEvaluationController extends Controller
             ? "{$selectedPackage->nama} telah ditetapkan. Peserta dapat melihat hasil masing-masing melalui akun SIMPEL."
             : '';
 
+        $headerTimestamp = $selectedPackage?->result_published_at
+            ?? $selectedPackage?->awarded_at
+            ?? $selectedPackage?->additional_eval_at
+            ?? now('Asia/Jakarta');
+
+        $evalMethods = self::EVAL_METHODS;
+        if (
+            $selectedPackage?->additional_eval_method
+            && ! in_array($selectedPackage->additional_eval_method, $evalMethods, true)
+        ) {
+            array_unshift($evalMethods, $selectedPackage->additional_eval_method);
+        }
+
         return view('pbj.final-evaluation.index', [
             'packages' => $packages,
             'selectedPackage' => $selectedPackage,
@@ -157,8 +171,9 @@ class FinalEvaluationController extends Controller
             'recommended' => $recommended,
             'allNegotiationsClosed' => $allNegotiationsClosed,
             'openNegotiationCount' => $openNegotiationCount,
-            'evalMethods' => self::EVAL_METHODS,
+            'evalMethods' => $evalMethods,
             'defaultAnnouncementSummary' => $defaultAnnouncementSummary,
+            'headerTimestamp' => $headerTimestamp,
         ]);
     }
 

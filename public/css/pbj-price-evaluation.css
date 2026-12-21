@@ -1,0 +1,630 @@
+/* ==========================================================================
+   SIMPEL — Evaluasi Harga & Hasil Seleksi (Admin PBJ)
+   Static CSS responsif — selaras desain sistem Admin PBJ
+   ========================================================================== */
+
+.ev-page {
+    width: 100%;
+    min-width: 0;
+    color: var(--ink);
+    font-size: 14px;
+}
+
+.ev-page * {
+    box-sizing: border-box;
+}
+
+/* Breadcrumb & Page Heading */
+.ev-breadcrumb {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+.ev-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.ev-heading h1 {
+    margin: 0 0 5px;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.ev-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.ev-pkg-switcher {
+    position: relative;
+    min-width: 260px;
+    max-width: 360px;
+}
+
+.ev-pkg-select {
+    width: 100%;
+    height: 38px;
+    padding: 0 34px 0 12px;
+    border: 1px solid #d5dde8;
+    border-radius: 9px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.ev-pkg-select:focus {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(11, 42, 91, 0.1);
+}
+
+.ev-pkg-chevron {
+    position: absolute;
+    right: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+/* Hero Banner Paket */
+.ev-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: linear-gradient(125deg, #072654 0%, #0b2f66 58%, #103a78 100%);
+    color: #ffffff;
+    padding: 24px 28px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 16px rgba(7, 38, 84, 0.12);
+}
+
+.ev-hero-content {
+    min-width: 0;
+}
+
+.ev-hero-meta {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--yellow);
+    margin-bottom: 6px;
+    letter-spacing: 0.01em;
+}
+
+.ev-hero h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+}
+
+.ev-hero p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #c2d4ec;
+    line-height: 1.5;
+}
+
+.ev-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: #fff5d6;
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* 5-Step Progress Stepper */
+.ev-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(11, 42, 91, 0.03);
+    overflow-x: auto;
+}
+
+.ev-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.ev-step.is-active {
+    color: var(--navy);
+    font-weight: 700;
+}
+
+.ev-step-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #edf1f7;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.ev-step.is-done .ev-step-circle,
+.ev-step.is-active .ev-step-circle {
+    background: var(--yellow);
+    color: var(--navy);
+}
+
+/* Confidential Notice Banner */
+.ev-secret-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: #fff6d6;
+    border: 1px solid #f7e49c;
+    border-radius: 12px;
+    padding: 15px 20px;
+    margin-bottom: 18px;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.ev-secret-banner svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--ink);
+}
+
+.ev-secret-banner strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 800;
+    margin-bottom: 2px;
+}
+
+.ev-secret-banner span {
+    color: var(--ink-soft);
+}
+
+/* Flash Feedback */
+.ev-feedback {
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.ev-feedback.is-error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+/* 4 KPI Stat Cards */
+.ev-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.ev-stat-card {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px;
+    min-height: 120px;
+    box-shadow: 0 1px 4px rgba(11, 42, 91, 0.03);
+}
+
+.ev-stat-accent {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 5px;
+    height: 20px;
+    background: var(--yellow);
+    border-radius: 999px;
+}
+
+.ev-stat-card p {
+    margin: 0 14px 10px 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.ev-stat-card strong {
+    display: block;
+    font-size: 28px;
+    line-height: 1.18;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 10px;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.ev-stat-card small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.45;
+}
+
+/* Content Cards */
+.ev-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    min-width: 0;
+    box-shadow: 0 1px 4px rgba(11, 42, 91, 0.03);
+}
+
+.ev-card h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.3;
+}
+
+.ev-card-sub {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* Ranking Table (5 Clean Columns) */
+.ev-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.ev-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.ev-table thead th {
+    background: #f4f7fb;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+.ev-table thead th:first-child {
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+}
+
+.ev-table thead th:last-child {
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.ev-table tbody td {
+    padding: 16px 14px;
+    border-bottom: 1px solid #e6ebf2;
+    font-size: 13px;
+    color: var(--ink-soft);
+    vertical-align: middle;
+}
+
+.ev-table tbody tr:last-child td {
+    border-bottom: 1px solid #e6ebf2;
+}
+
+.ev-vendor-cell {
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.ev-num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Status Pills */
+.ev-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.ev-pill.is-review {
+    background: #fef6d8;
+    color: #8a6200;
+}
+
+.ev-pill.is-pass {
+    background: #e6f6ec;
+    color: #15803d;
+}
+
+.ev-pill.is-fail {
+    background: #fdecec;
+    color: #c81e1e;
+}
+
+.ev-pill.is-muted {
+    background: #eef2f7;
+    color: #475569;
+    font-weight: 600;
+}
+
+/* Low-Price Alert Callout inside Ranking Card */
+.ev-alert-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 18px;
+    background: #fff6d6;
+    border: 1px solid #f7e49c;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.ev-alert-box svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--ink);
+}
+
+.ev-alert-box strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 2px;
+}
+
+.ev-alert-box div {
+    color: var(--ink-soft);
+}
+
+/* Bottom 2-Column Section */
+.ev-bottom-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+    margin-bottom: 18px;
+}
+
+.ev-bottom-grid .ev-card {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.ev-note-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 12px 0 8px;
+}
+
+.ev-note-textarea {
+    width: 100%;
+    min-height: 106px;
+    padding: 13px 15px;
+    border: 1px solid #d5dde8;
+    border-radius: 10px;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.55;
+    resize: vertical;
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.ev-note-textarea:focus {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(11, 42, 91, 0.1);
+}
+
+.ev-note-textarea::placeholder {
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.ev-note-meta {
+    margin: 10px 0 14px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Excluded Participants Card */
+.ev-excluded-list {
+    margin-top: 12px;
+    flex: 1 1 auto;
+}
+
+.ev-excluded-item {
+    padding: 0 0 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #edf1f7;
+}
+
+.ev-excluded-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.ev-excluded-item strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.ev-excluded-item p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.55;
+}
+
+.ev-excluded-foot {
+    margin-top: 16px;
+}
+
+/* Buttons & Bottom Action Row */
+.ev-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid #d5dde8;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition);
+}
+
+.ev-btn-outline:hover {
+    background: #f5f7fb;
+    border-color: #b7c4d6;
+}
+
+.ev-btn-yellow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 22px;
+    border-radius: 10px;
+    background: var(--yellow);
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--transition);
+}
+
+.ev-btn-yellow:hover {
+    background: var(--yellow-hover);
+}
+
+.ev-footer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 980px) {
+    .ev-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ev-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ev-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px;
+    }
+}
+
+@media (max-width: 560px) {
+    .ev-heading h1 {
+        font-size: 22px;
+    }
+
+    .ev-stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ev-card {
+        padding: 18px;
+    }
+
+    .ev-pkg-switcher {
+        width: 100%;
+        max-width: none;
+    }
+
+    .ev-footer-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

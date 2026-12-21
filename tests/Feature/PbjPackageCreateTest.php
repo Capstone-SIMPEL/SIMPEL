@@ -401,4 +401,32 @@ class PbjPackageCreateTest extends TestCase
             ]))
             ->assertRedirect(route('pbj.packages.index'));
     }
+
+    public function test_create_form_autofills_unit_and_today_label_without_dropdown_and_uses_three_categories(): void
+    {
+        $admin = $this->createAdminPbj();
+        $nowWib = now('Asia/Jakarta');
+        $today = $nowWib->toDateString();
+        $todayLabel = $nowWib->copy()->locale('id')->translatedFormat('l, j F Y');
+
+        $response = $this->actingAs($admin)->get(route('pbj.packages.create'));
+        $response->assertOk();
+
+        // Kategori hanya Barang, Jasa, Lainnya
+        $response->assertSee('<option value="Barang"', false);
+        $response->assertSee('<option value="Jasa"', false);
+        $response->assertSee('<option value="Lainnya"', false);
+        $response->assertDontSee('<option value="Elektronik"', false);
+        $response->assertDontSee('<option value="Perabot"', false);
+
+        // Unit penyelenggara otomatis terisi tanpa dropdown
+        $response->assertDontSee('-- Pilih unit penyelenggara --');
+        $response->assertSee('value="Fakultas Psikologi Universitas Indonesia"', false);
+
+        // Tanggal pengadaan otomatis sesuai hari & tanggal tanpa dropdown date picker
+        $response->assertSee('value="'.$todayLabel.'"', false);
+        $response->assertSee('name="tanggal_pengadaan"', false);
+        $response->assertSee('value="'.$today.'"', false);
+        $response->assertDontSee('pbj-date-dropdown');
+    }
 }

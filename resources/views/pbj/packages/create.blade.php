@@ -109,17 +109,15 @@
                     <label for="unit_penyelenggara" class="pbj-label">
                         Unit penyelenggara<span class="pbj-req-mark">*</span>
                     </label>
-                    <select
+                    <input
                         id="unit_penyelenggara"
+                        type="text"
                         name="unit_penyelenggara"
+                        value="{{ old('unit_penyelenggara', $defaultUnit) }}"
+                        readonly
                         data-required-info
-                        @class(['pbj-select', 'is-invalid' => $errors->has('unit_penyelenggara')])
+                        @class(['pbj-input', 'is-invalid' => $errors->has('unit_penyelenggara')])
                     >
-                        <option value="">-- Pilih unit penyelenggara --</option>
-                        @foreach($unitOptions as $unit)
-                            <option value="{{ $unit }}" @selected(old('unit_penyelenggara') === $unit)>{{ $unit }}</option>
-                        @endforeach
-                    </select>
                     <p
                         data-error-for="unit_penyelenggara"
                         @class(['pbj-field-error', 'is-visible' => $errors->has('unit_penyelenggara')])
@@ -127,25 +125,25 @@
                 </div>
 
                 <div>
-                    <label for="tanggal_pengadaan" class="pbj-label">
+                    <label for="tanggal_pengadaan_display" class="pbj-label">
                         Tanggal pengadaan<span class="pbj-req-mark">*</span>
                     </label>
-                    <div class="pbj-date-dropdown">
-                        <input
-                            id="tanggal_pengadaan"
-                            type="date"
-                            name="tanggal_pengadaan"
-                            min="{{ $today }}"
-                            max="{{ $today }}"
-                            value="{{ old('tanggal_pengadaan') }}"
-                            data-required-info
-                            data-today="{{ $today }}"
-                            @class(['pbj-input', 'is-invalid' => $errors->has('tanggal_pengadaan')])
-                        >
-                        <svg class="pbj-date-dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <polyline points="6 9 12 15 18 9"/>
-                        </svg>
-                    </div>
+                    <input
+                        id="tanggal_pengadaan_display"
+                        type="text"
+                        value="{{ $todayLabel }}"
+                        readonly
+                        @class(['pbj-input', 'is-invalid' => $errors->has('tanggal_pengadaan')])
+                    >
+                    <input
+                        id="tanggal_pengadaan"
+                        type="hidden"
+                        name="tanggal_pengadaan"
+                        value="{{ old('tanggal_pengadaan', $today) }}"
+                        data-required-info
+                        data-today="{{ $today }}"
+                        data-today-label="{{ $todayLabel }}"
+                    >
                     <p
                         data-error-for="tanggal_pengadaan"
                         @class(['pbj-field-error', 'is-visible' => $errors->has('tanggal_pengadaan')])
@@ -774,22 +772,10 @@
 
         updateReadyIndicator();
 
-        // Tanggal pengadaan: buka kalender saat klik & kunci hanya di tanggal hari ini
+        // Tanggal pengadaan terkunci otomatis sesuai hari & tanggal server WIB
         const tanggalInput = document.getElementById('tanggal_pengadaan');
-        if (tanggalInput) {
-            const lockedToday = tanggalInput.dataset.today;
-            tanggalInput.addEventListener('click', function () {
-                try {
-                    if (typeof tanggalInput.showPicker === 'function') {
-                        tanggalInput.showPicker();
-                    }
-                } catch (_) {}
-            });
-            tanggalInput.addEventListener('change', function () {
-                if (tanggalInput.value && lockedToday && tanggalInput.value !== lockedToday) {
-                    tanggalInput.value = lockedToday;
-                }
-            });
+        if (tanggalInput && tanggalInput.dataset.today) {
+            tanggalInput.value = tanggalInput.dataset.today;
         }
 
         // Validasi submit untuk seluruh field Informasi paket
@@ -1749,7 +1735,8 @@
                 const nama = document.getElementById('nama').value.trim() || '(Nama paket belum diisi)';
                 const kategori = document.getElementById('kategori').value.trim() || '-';
                 const unit = document.getElementById('unit_penyelenggara').value.trim() || '-';
-                const tanggal = document.getElementById('tanggal_pengadaan').value.trim() || '-';
+                const tanggalEl = document.getElementById('tanggal_pengadaan');
+                const tanggal = (tanggalEl?.dataset.todayLabel || tanggalEl?.value || '-').trim();
                 const deskripsi = document.getElementById('deskripsi').value.trim() || '-';
                 const checkedReqs = Array.from(document.querySelectorAll('.pbj-req-checkbox:checked')).map((cb) => cb.value);
 

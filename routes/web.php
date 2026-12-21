@@ -26,6 +26,7 @@ use App\Http\Controllers\Pbj\PackageManagementController;
 use App\Http\Controllers\Pbj\ParticipantController;
 use App\Http\Controllers\Pbj\PriceEvaluationController;
 use App\Http\Controllers\Pbj\ProcurementProcessController;
+use App\Http\Controllers\Pbj\ReportArchiveController;
 
 // SuperAdmin
 use App\Http\Controllers\SuperAdmin\AuditLogController;
@@ -462,6 +463,25 @@ Route::middleware(['auth', 'role:admin_pbj'])
                     'downloadOffer'
                 )->name('participants.offer.download');
 
+                // ==========================================
+                // VERIFIKASI ADMINISTRASI (MENU SIDEBAR)
+                // ==========================================
+
+                Route::get(
+                    '/verifikasi-administrasi',
+                    'verification'
+                )->name('verification.index');
+
+                Route::post(
+                    '/verifikasi-administrasi/{participation}/simpan',
+                    'saveChecklistItem'
+                )->name('verification.save-item');
+
+                Route::post(
+                    '/verifikasi-administrasi/{participation}/publikasi',
+                    'publishChecklist'
+                )->name('verification.publish');
+
             });
 
 
@@ -477,6 +497,9 @@ Route::middleware(['auth', 'role:admin_pbj'])
 
                 Route::post('/evaluasi-harga/{offer}/tindakan', 'updateAction')
                     ->name('price-evaluation.update-action');
+
+                Route::post('/evaluasi-harga/{package}/catatan', 'saveNote')
+                    ->name('price-evaluation.save-note');
 
                 Route::get('/evaluasi-harga/ekspor', 'export')
                     ->name('price-evaluation.export');
@@ -527,6 +550,34 @@ Route::middleware(['auth', 'role:admin_pbj'])
 
                 Route::post('/evaluasi-penetapan/{package}/publikasi', 'publish')
                     ->name('final-evaluation.publish');
+
+            });
+
+
+        // ==========================================
+        // LAPORAN, ARSIP & PENILAIAN VENDOR
+        // ==========================================
+
+        Route::controller(ReportArchiveController::class)
+            ->group(function (): void {
+
+                Route::get('/laporan-arsip', 'index')
+                    ->name('reports.index');
+
+                Route::get('/laporan-arsip/ekspor', 'exportReport')
+                    ->name('reports.export');
+
+                Route::get('/laporan-arsip/{package}/zip', 'downloadZip')
+                    ->name('reports.download-zip');
+
+                Route::get('/laporan-arsip/{package}/pdf', 'exportPdf')
+                    ->name('reports.export-pdf');
+
+                Route::get('/laporan-arsip/{package}/csv', 'exportCsv')
+                    ->name('reports.export-csv');
+
+                Route::post('/laporan-arsip/{package}/penilaian', 'saveRating')
+                    ->name('reports.save-rating');
 
             });
 
