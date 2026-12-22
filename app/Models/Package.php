@@ -29,6 +29,35 @@ class Package extends Model
         self::TAHAP_SELESAI => 'Selesai',
     ];
 
+    public const STAGE_FILTER_PENDAFTARAN = 'pendaftaran';
+
+    public const STAGE_FILTER_ADMINISTRASI = 'administrasi';
+
+    public const STAGE_FILTER_PEMERIKSAAN_ADMINISTRASI = 'pemeriksaan_administrasi';
+
+    public const STAGE_FILTER_PENAWARAN_HARGA = 'penawaran_harga';
+
+    public const STAGE_FILTER_NEGOSIASI = 'negosiasi';
+
+    public const STAGE_FILTER_PENETAPAN_PENGUMUMAN = 'penetapan_pengumuman';
+
+    public const STAGE_FILTER_SELESAI = 'selesai';
+
+    /**
+     * Daftar 6 tahapan pengadaan + status selesai untuk filter katalog publik.
+     *
+     * @var array<string, string>
+     */
+    public const PUBLIC_STAGE_FILTERS = [
+        self::STAGE_FILTER_PENDAFTARAN => 'Pendaftaran',
+        self::STAGE_FILTER_ADMINISTRASI => 'Administrasi',
+        self::STAGE_FILTER_PEMERIKSAAN_ADMINISTRASI => 'Pemeriksaan administrasi',
+        self::STAGE_FILTER_PENAWARAN_HARGA => 'Penawaran harga',
+        self::STAGE_FILTER_NEGOSIASI => 'Negosiasi',
+        self::STAGE_FILTER_PENETAPAN_PENGUMUMAN => 'Penetapan & pengumuman',
+        self::STAGE_FILTER_SELESAI => 'Selesai',
+    ];
+
     public const STATUS_JUDUL = [
         self::TAHAP_ADMINISTRASI => 'Administrasi dibuka',
         self::TAHAP_PENDAFTARAN => 'Pendaftaran dibuka',
@@ -223,6 +252,713 @@ class Package extends Model
     }
 
     /**
+     * Nilai HPS efektif (setelah PPN jika tersedia, dengan fallback perhitungan PPN atau kebutuhan['hps']).
+     */
+    public function getDisplayHpsAttribute(): ?int
+    {
+        if ($this->hps_setelah_ppn !== null) {
+            return (int) $this->hps_setelah_ppn;
+        }
+
+        if ($this->hps_sebelum_ppn !== null) {
+            $ppnRate = $this->ppn_persen ?? self::PPN_RATE;
+
+            return (int) round($this->hps_sebelum_ppn * (1 + ($ppnRate / 100)));
+        }
+
+        if (is_array($this->kebutuhan) && isset($this->kebutuhan['hps']) && is_numeric($this->kebutuhan['hps'])) {
+            return (int) round((float) $this->kebutuhan['hps']);
+        }
+
+        return null;
+    }
+
+    public function getCurrentStageLabelAttribute(): string
+    {
+        $state = $this->resolveScheduleState();
+
+        return $state['badge_label'] ?? $this->tahap_label;
+    }
+
+    /**
+     * Kunci filter tahap publik otomatis berdasarkan jadwal tahapan aktif (WIB) atau status paket.
+     */
+    public function getCurrentStageFilterKeyAttribute(): string
+    {
+        if ($this->result_published_at !== null || $this->tahap === self::TAHAP_SELESAI) {
+            return self::STAGE_FILTER_SELESAI;
+        }
+
+        $state = $this->resolveScheduleState();
+        if ($state !== null) {
+            if ($state['phase'] === 'selesai') {
+                return self::STAGE_FILTER_SELESAI;
+            }
+
+            if ($state['phase'] === 'belum_mulai') {
+                return 'menunggu_jadwal';
+            }
+
+            return self::mapStageLabelToFilterKey((string) ($state['stage_name'] ?? ''));
+        }
+
+        return match ($this->tahap) {
+            self::TAHAP_PENDAFTARAN => self::STAGE_FILTER_PENDAFTARAN,
+            self::TAHAP_ADMINISTRASI => self::STAGE_FILTER_ADMINISTRASI,
+            self::TAHAP_SELESAI => self::STAGE_FILTER_SELESAI,
+            default => $this->awarded_at !== null
+                ? self::STAGE_FILTER_PENETAPAN_PENGUMUMAN
+                : self::STAGE_FILTER_PENAWARAN_HARGA,
+        };
+    }
+
+    public function matchesStageFilter(string $filterKey): bool
+    {
+        $key = trim($filterKey);
+        if ($key === '') {
+            return true;
+        }
+
+        if ($key === self::TAHAP_EVALUASI) {
+            return $this->tahap === self::TAHAP_EVALUASI;
+        }
+
+        return $this->current_stage_filter_key === $key;
+    }
+
+    /**
+     * Pemetaan nama tahapan jadwal ke kunci filter tahap publik (6 tahapan + selesai).
+     */
+    public static function mapStageLabelToFilterKey(string $label): string
+    {
+        $lower = mb_strtolower(trim($label));
+
+        return match (true) {
+            str_contains($lower, 'selesai') || str_contains($lower, 'kontrak') => self::STAGE_FILTER_SELESAI,
+            (str_contains($lower, 'pemeriksaan') || str_contains($lower, 'verifikasi')) && str_contains($lower, 'administrasi') => self::STAGE_FILTER_PEMERIKSAAN_ADMINISTRASI,
+            str_contains($lower, 'penawaran') || (str_contains($lower, 'evaluasi') && str_contains($lower, 'harga')) => self::STAGE_FILTER_PENAWARAN_HARGA,
+            str_contains($lower, 'negosiasi') => self::STAGE_FILTER_NEGOSIASI,
+            str_contains($lower, 'penetapan') || str_contains($lower, 'pemenang') => self::STAGE_FILTER_PENETAPAN_PENGUMUMAN,
+            str_contains($lower, 'pengumuman') && ! str_contains($lower, 'pendaftaran') => self::STAGE_FILTER_PENETAPAN_PENGUMUMAN,
+            str_contains($lower, 'pendaftaran') || str_contains($lower, 'daftar') => self::STAGE_FILTER_PENDAFTARAN,
+            str_contains($lower, 'administrasi') || str_contains($lower, 'unggah') || str_contains($lower, 'dokumen') => self::STAGE_FILTER_ADMINISTRASI,
+            default => self::STAGE_FILTER_PENAWARAN_HARGA,
+        };
+    }
+
+    public function getCurrentStageTitleAttribute(): string
+    {
+        $state = $this->resolveScheduleState();
+
+        return $state['status_title'] ?? $this->status_judul;
+    }
+
+    public function getCurrentStageDeadlineAttribute(): ?Carbon
+    {
+        $state = $this->resolveScheduleState();
+
+        if ($state && $state['active_deadline'] instanceof Carbon) {
+            return $state['active_deadline'];
+        }
+
+        return $this->admin_deadline;
+    }
+
+    /**
+     * Posisi langkah 1–5 untuk stepper halaman vendor (Administrasi, Penawaran, Negosiasi, Penetapan, Hasil).
+     */
+    public function getVendorStepperStepAttribute(): int
+    {
+        if ($this->is_selesai || $this->result_published_at !== null) {
+            return 5;
+        }
+
+        $state = $this->resolveScheduleState();
+        if ($state !== null) {
+            if ($state['phase'] === 'selesai') {
+                return 5;
+            }
+
+            $lower = mb_strtolower((string) ($state['stage_name'] ?? ''));
+
+            return match (true) {
+                str_contains($lower, 'penetapan') || str_contains($lower, 'pengumuman') || str_contains($lower, 'pemenang') => 4,
+                str_contains($lower, 'negosiasi') => 3,
+                str_contains($lower, 'penawaran') || str_contains($lower, 'harga') => 2,
+                default => 1,
+            };
+        }
+
+        return match ($this->tahap) {
+            self::TAHAP_EVALUASI => 2,
+            self::TAHAP_SELESAI => 5,
+            default => 1,
+        };
+    }
+
+    /**
+     * Pemetaan nama tahapan jadwal ke nilai enum tahap paket di database.
+     */
+    public static function mapScheduleLabelToTahap(string $label): string
+    {
+        $lower = mb_strtolower(trim($label));
+
+        return match (true) {
+            str_contains($lower, 'pendaftaran') || str_contains($lower, 'daftar') => self::TAHAP_PENDAFTARAN,
+            str_contains($lower, 'evaluasi')
+                || str_contains($lower, 'penawaran')
+                || str_contains($lower, 'harga')
+                || str_contains($lower, 'negosiasi')
+                || str_contains($lower, 'klarifikasi')
+                || str_contains($lower, 'penetapan')
+                || str_contains($lower, 'pemenang') => self::TAHAP_EVALUASI,
+            str_contains($lower, 'administrasi')
+                || str_contains($lower, 'unggah')
+                || str_contains($lower, 'dokumen') => self::TAHAP_ADMINISTRASI,
+            str_contains($lower, 'pengumuman') => self::TAHAP_EVALUASI,
+            str_contains($lower, 'selesai') || str_contains($lower, 'kontrak') => self::TAHAP_SELESAI,
+            default => self::TAHAP_EVALUASI,
+        };
+    }
+
+    /**
+     * Label ringkas untuk badge tahap agar mudah dibaca di tabel katalog dan ruang vendor.
+     */
+    public static function formatShortStageLabel(string $label): string
+    {
+        $clean = trim($label);
+        $lower = mb_strtolower($clean);
+
+        return match (true) {
+            str_contains($lower, 'publikasi') && str_contains($lower, 'pendaftaran') => 'Pendaftaran',
+            str_contains($lower, 'pengumuman') && str_contains($lower, 'pendaftaran') => 'Pendaftaran',
+            str_contains($lower, 'administrasi') && (str_contains($lower, 'unggah') || str_contains($lower, 'batas')) => 'Administrasi',
+            str_contains($lower, 'pemeriksaan') && str_contains($lower, 'administrasi') => 'Pemeriksaan administrasi',
+            str_contains($lower, 'penawaran') => 'Penawaran harga',
+            str_contains($lower, 'negosiasi') => 'Negosiasi',
+            str_contains($lower, 'penetapan') => 'Penetapan & pengumuman',
+            default => $clean !== '' ? $clean : 'Evaluasi',
+        };
+    }
+
+    /**
+     * Parsing jadwal paket menjadi daftar tahapan terstruktur dengan waktu WIB.
+     *
+     * @param  array<int, mixed>|null  $rawSchedule
+     * @return list<array{
+     *     index: int,
+     *     tahap: string,
+     *     label: string,
+     *     nilai: string,
+     *     keterangan: string,
+     *     mulai: ?Carbon,
+     *     selesai: ?Carbon,
+     *     tahap_key: string,
+     *     short_label: string
+     * }>
+     */
+    public static function parseScheduleRows(?array $rawSchedule): array
+    {
+        $schedule = is_array($rawSchedule) ? $rawSchedule : [];
+        $rows = [];
+
+        foreach ($schedule as $index => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $label = trim((string) ($row['tahap'] ?? $row['label'] ?? ''));
+            $mulai = self::parseWibDateTime($row['mulai'] ?? null);
+            $selesai = self::parseWibDateTime($row['selesai'] ?? null);
+
+            $rows[] = [
+                'index' => is_int($index) ? $index : count($rows),
+                'tahap' => $label,
+                'label' => $label !== '' ? $label : '-',
+                'nilai' => trim((string) ($row['nilai'] ?? '')) ?: self::formatScheduleWindow($mulai, $selesai),
+                'keterangan' => trim((string) ($row['keterangan'] ?? '')),
+                'mulai' => $mulai,
+                'selesai' => $selesai,
+                'tahap_key' => self::mapScheduleLabelToTahap($label),
+                'short_label' => self::formatShortStageLabel($label),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array{
+     *     index: int,
+     *     tahap: string,
+     *     label: string,
+     *     nilai: string,
+     *     keterangan: string,
+     *     mulai: ?Carbon,
+     *     selesai: ?Carbon,
+     *     tahap_key: string,
+     *     short_label: string
+     * }>
+     */
+    public function parseScheduledStages(): array
+    {
+        return self::parseScheduleRows(is_array($this->jadwal) ? $this->jadwal : []);
+    }
+
+    /**
+     * Menandakan apakah paket memiliki jadwal tahapan terstruktur berbasis waktu mulai WIB.
+     */
+    public function hasTimedSchedule(): bool
+    {
+        foreach ($this->parseScheduledStages() as $stage) {
+            if ($stage['mulai'] !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Tentukan status tahap aktif paket berdasarkan jadwal tahapan dan waktu server WIB.
+     * Mengembalikan null jika paket tidak memiliki jadwal terstruktur berbasis waktu mulai.
+     *
+     * @return array{
+     *     tahap: string,
+     *     stage_name: string,
+     *     badge_label: string,
+     *     status_title: string,
+     *     active_index: ?int,
+     *     active_deadline: ?Carbon,
+     *     phase: string
+     * }|null
+     */
+    public function resolveScheduleState(?Carbon $now = null): ?array
+    {
+        if ($this->result_published_at !== null) {
+            return [
+                'tahap' => self::TAHAP_SELESAI,
+                'stage_name' => 'Selesai',
+                'badge_label' => 'Selesai',
+                'status_title' => 'Selesai',
+                'active_index' => null,
+                'active_deadline' => $this->result_published_at->copy()->timezone('Asia/Jakarta'),
+                'phase' => 'selesai',
+            ];
+        }
+
+        $stages = $this->parseScheduledStages();
+
+        return self::resolveStateFromParsedStages($stages, $now);
+    }
+
+    /**
+     * Hitung enum tahap paket dari array jadwal mentah (mis. saat menyimpan/memperbarui paket).
+     *
+     * @param  array<int, mixed>  $jadwal
+     */
+    public static function resolveStageKeyFromSchedule(array $jadwal, ?Carbon $now = null, string $fallback = self::TAHAP_PENDAFTARAN): string
+    {
+        $state = self::resolveStateFromParsedStages(self::parseScheduleRows($jadwal), $now);
+
+        return $state['tahap'] ?? $fallback;
+    }
+
+    /**
+     * @param  list<array{
+     *     index: int,
+     *     tahap: string,
+     *     label: string,
+     *     nilai: string,
+     *     keterangan: string,
+     *     mulai: ?Carbon,
+     *     selesai: ?Carbon,
+     *     tahap_key: string,
+     *     short_label: string
+     * }>  $stages
+     * @return array{
+     *     tahap: string,
+     *     stage_name: string,
+     *     badge_label: string,
+     *     status_title: string,
+     *     active_index: ?int,
+     *     active_deadline: ?Carbon,
+     *     phase: string
+     * }|null
+     */
+    protected static function resolveStateFromParsedStages(array $stages, ?Carbon $now = null): ?array
+    {
+        $hasMulai = false;
+        $timed = [];
+
+        foreach ($stages as $stage) {
+            if ($stage['mulai'] !== null) {
+                $hasMulai = true;
+            }
+            if ($stage['mulai'] !== null || $stage['selesai'] !== null) {
+                $timed[] = $stage;
+            }
+        }
+
+        if (! $hasMulai || empty($timed)) {
+            return null;
+        }
+
+        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+
+        $windows = [];
+        foreach ($timed as $idx => $stage) {
+            $start = $stage['mulai'] ?? ($idx > 0 ? $timed[$idx - 1]['selesai'] : $stage['selesai']);
+            $end = $stage['selesai'] ?? ($timed[$idx + 1]['mulai'] ?? $stage['mulai']);
+
+            if ($start === null && $end === null) {
+                continue;
+            }
+
+            $windows[] = [
+                'stage' => $stage,
+                'start' => $start ?? $end,
+                'end' => $end ?? $start,
+            ];
+        }
+
+        if (empty($windows)) {
+            return null;
+        }
+
+        // Cari tahapan yang sedang berlangsung saat ini
+        $activeWindows = [];
+        foreach ($windows as $win) {
+            if ($nowWib->greaterThanOrEqualTo($win['start']) && $nowWib->lessThanOrEqualTo($win['end'])) {
+                $activeWindows[] = $win;
+            }
+        }
+
+        // Pada batas waktu persis (stage A selesai == stage B mulai), prioritaskan stage yang baru mulai
+        if (count($activeWindows) > 1) {
+            $startingNow = array_values(array_filter(
+                $activeWindows,
+                static fn (array $win): bool => $win['start']->equalTo($nowWib) && $win['end']->greaterThan($nowWib)
+            ));
+
+            if (! empty($startingNow)) {
+                $onlyEndingRemoved = array_values(array_filter(
+                    $activeWindows,
+                    static fn (array $win): bool => ! ($win['end']->equalTo($nowWib) && $win['start']->lessThan($nowWib))
+                ));
+
+                if (! empty($onlyEndingRemoved)) {
+                    $activeWindows = $onlyEndingRemoved;
+                }
+            }
+        }
+
+        if (! empty($activeWindows)) {
+            // Jika Pendaftaran dan Administrasi berjalan bersamaan, prioritaskan Pendaftaran agar vendor tetap bisa mendaftar
+            $selected = null;
+            foreach ($activeWindows as $win) {
+                if ($win['stage']['tahap_key'] === self::TAHAP_PENDAFTARAN) {
+                    $selected = $win;
+                    break;
+                }
+            }
+
+            if ($selected === null) {
+                $selected = $activeWindows[count($activeWindows) - 1];
+            }
+
+            $stage = $selected['stage'];
+
+            return [
+                'tahap' => $stage['tahap_key'],
+                'stage_name' => $stage['label'],
+                'badge_label' => $stage['short_label'],
+                'status_title' => $stage['tahap_key'] === self::TAHAP_PENDAFTARAN
+                    ? 'Pendaftaran dibuka'
+                    : $stage['short_label'],
+                'active_index' => $stage['index'],
+                'active_deadline' => $selected['end']->copy(),
+                'phase' => 'berlangsung',
+            ];
+        }
+
+        // Tentukan awal paling dini & akhir paling akhir
+        $earliestWindow = $windows[0];
+        $latestEnd = $windows[0]['end'];
+
+        foreach ($windows as $win) {
+            if ($win['start']->lessThan($earliestWindow['start'])) {
+                $earliestWindow = $win;
+            }
+            if ($win['end']->greaterThan($latestEnd)) {
+                $latestEnd = $win['end'];
+            }
+        }
+
+        // Belum mencapai tahap pertama
+        if ($nowWib->lessThan($earliestWindow['start'])) {
+            $firstStage = $earliestWindow['stage'];
+
+            return [
+                'tahap' => $firstStage['tahap_key'],
+                'stage_name' => $firstStage['label'],
+                'badge_label' => 'Menunggu jadwal',
+                'status_title' => 'Menunggu jadwal',
+                'active_index' => $firstStage['index'],
+                'active_deadline' => $earliestWindow['start']->copy(),
+                'phase' => 'belum_mulai',
+            ];
+        }
+
+        // Semua tahapan sudah melewati batas akhir
+        if ($nowWib->greaterThan($latestEnd)) {
+            return [
+                'tahap' => self::TAHAP_SELESAI,
+                'stage_name' => 'Selesai',
+                'badge_label' => 'Selesai',
+                'status_title' => 'Selesai',
+                'active_index' => null,
+                'active_deadline' => $latestEnd->copy(),
+                'phase' => 'selesai',
+            ];
+        }
+
+        // Berada di jeda antara tahap yang sudah selesai dan tahap berikutnya
+        $nextWindow = null;
+        foreach ($windows as $win) {
+            if ($win['start']->greaterThan($nowWib)) {
+                if ($nextWindow === null || $win['start']->lessThan($nextWindow['start'])) {
+                    $nextWindow = $win;
+                }
+            }
+        }
+
+        if ($nextWindow !== null) {
+            $stage = $nextWindow['stage'];
+
+            return [
+                'tahap' => $stage['tahap_key'],
+                'stage_name' => $stage['label'],
+                'badge_label' => $stage['short_label'],
+                'status_title' => $stage['short_label'],
+                'active_index' => $stage['index'],
+                'active_deadline' => $nextWindow['end']->copy(),
+                'phase' => 'menunggu_tahap',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Daftar jadwal lengkap dengan status real-time per tahapan (Selesai / Sedang berlangsung / Akan datang).
+     *
+     * @return list<array{
+     *     index: int,
+     *     label: string,
+     *     nilai: string,
+     *     mulai: ?Carbon,
+     *     selesai: ?Carbon,
+     *     tahap_key: string,
+     *     short_label: string,
+     *     status: ?string,
+     *     status_label: ?string
+     * }>
+     */
+    public function getScheduleTimeline(?Carbon $now = null): array
+    {
+        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $stages = $this->parseScheduledStages();
+        $hasTimed = $this->hasTimedSchedule();
+        $isPublishedDone = $this->result_published_at !== null || $this->is_selesai;
+        $timeline = [];
+
+        foreach ($stages as $idx => $stage) {
+            $status = null;
+            $statusLabel = null;
+
+            if ($hasTimed && ($stage['mulai'] !== null || $stage['selesai'] !== null)) {
+                $start = $stage['mulai'] ?? ($idx > 0 ? $stages[$idx - 1]['selesai'] : $stage['selesai']);
+                $end = $stage['selesai'] ?? ($stages[$idx + 1]['mulai'] ?? $stage['mulai']);
+
+                if ($isPublishedDone && $end !== null && $nowWib->greaterThan($end)) {
+                    $status = 'selesai';
+                    $statusLabel = 'Selesai';
+                } elseif ($this->result_published_at !== null) {
+                    $status = 'selesai';
+                    $statusLabel = 'Selesai';
+                } elseif ($end !== null && $nowWib->greaterThan($end)) {
+                    $status = 'selesai';
+                    $statusLabel = 'Selesai';
+                } elseif ($start !== null && $nowWib->lessThan($start)) {
+                    $status = 'akan_datang';
+                    $statusLabel = 'Akan datang';
+                } elseif ($start !== null && $end !== null) {
+                    $endedAtBoundary = $end->equalTo($nowWib)
+                        && $start->lessThan($nowWib)
+                        && collect($stages)->contains(
+                            static fn (array $other): bool => $other['index'] !== $stage['index']
+                                && $other['mulai'] !== null
+                                && $other['selesai'] !== null
+                                && $other['mulai']->equalTo($nowWib)
+                                && $other['selesai']->greaterThan($nowWib)
+                        );
+
+                    if ($endedAtBoundary) {
+                        $status = 'selesai';
+                        $statusLabel = 'Selesai';
+                    } else {
+                        $status = 'berlangsung';
+                        $statusLabel = 'Sedang berlangsung';
+                    }
+                }
+            }
+
+            $timeline[] = [
+                'index' => $stage['index'],
+                'label' => $stage['label'],
+                'nilai' => $stage['nilai'],
+                'mulai' => $stage['mulai'],
+                'selesai' => $stage['selesai'],
+                'tahap_key' => $stage['tahap_key'],
+                'short_label' => $stage['short_label'],
+                'status' => $status,
+                'status_label' => $statusLabel,
+            ];
+        }
+
+        return $timeline;
+    }
+
+    /**
+     * Sinkronkan kolom `tahap` di database dengan jadwal tahapan saat ini (WIB).
+     */
+    public function syncStageFromSchedule(?Carbon $now = null): bool
+    {
+        $state = $this->resolveScheduleState($now);
+
+        if ($state === null || $state['tahap'] === $this->tahap) {
+            return false;
+        }
+
+        self::withoutTimestamps(function () use ($state): void {
+            $this->forceFill(['tahap' => $state['tahap']])->saveQuietly();
+        });
+
+        return true;
+    }
+
+    /**
+     * Sinkronkan kolom `tahap` seluruh paket dipublikasikan yang memiliki jadwal terstruktur.
+     */
+    public static function syncPublishedStages(?Carbon $now = null): int
+    {
+        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $updated = 0;
+
+        $packages = self::query()
+            ->whereNotNull('published_at')
+            ->whereNotNull('jadwal')
+            ->whereNull('result_published_at')
+            ->get();
+
+        foreach ($packages as $package) {
+            if ($package->syncStageFromSchedule($nowWib)) {
+                $updated++;
+            }
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Cek apakah vendor masih diperbolehkan mendaftar pada paket ini berdasarkan jadwal & tahap aktif.
+     *
+     * @return array{allowed: bool, reason: ?string}
+     */
+    public function canAcceptRegistration(?Carbon $now = null): array
+    {
+        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $this->syncStageFromSchedule($nowWib);
+
+        if ($this->is_selesai) {
+            return [
+                'allowed' => false,
+                'reason' => 'Pendaftaran untuk paket ini telah ditutup karena pengadaan sudah selesai.',
+            ];
+        }
+
+        if ($this->hasTimedSchedule()) {
+            $regStage = $this->findStageRow(static fn (array $s): bool => $s['tahap_key'] === self::TAHAP_PENDAFTARAN);
+
+            if ($regStage !== null) {
+                if ($regStage['mulai'] !== null && $nowWib->lessThan($regStage['mulai'])) {
+                    $openAt = $regStage['mulai']->copy()->locale('id')->translatedFormat('j F Y · H.i');
+
+                    return [
+                        'allowed' => false,
+                        'reason' => "Pendaftaran belum dibuka. Jadwal pendaftaran dimulai pada {$openAt} WIB.",
+                    ];
+                }
+
+                if ($regStage['selesai'] !== null && $nowWib->greaterThan($regStage['selesai'])) {
+                    return [
+                        'allowed' => false,
+                        'reason' => 'Batas waktu pendaftaran paket ini telah berakhir.',
+                    ];
+                }
+            }
+
+            $state = $this->resolveScheduleState($nowWib);
+            if ($state !== null && $state['phase'] === 'belum_mulai') {
+                $openAt = $state['active_deadline']?->copy()->locale('id')->translatedFormat('j F Y · H.i');
+
+                return [
+                    'allowed' => false,
+                    'reason' => $openAt
+                        ? "Pendaftaran belum dibuka. Jadwal dimulai pada {$openAt} WIB."
+                        : 'Pendaftaran paket ini belum dibuka sesuai jadwal.',
+                ];
+            }
+
+            if ($this->tahap !== self::TAHAP_PENDAFTARAN) {
+                return [
+                    'allowed' => false,
+                    'reason' => 'Pendaftaran untuk paket ini sedang ditutup karena paket berada pada tahap '.mb_strtolower($this->current_stage_label).'.',
+                ];
+            }
+
+            return ['allowed' => true, 'reason' => null];
+        }
+
+        if ($this->tahap !== self::TAHAP_PENDAFTARAN) {
+            return [
+                'allowed' => false,
+                'reason' => 'Pendaftaran untuk paket ini sedang ditutup karena paket berada pada tahap '.mb_strtolower($this->tahap_label).'.',
+            ];
+        }
+
+        if ($this->batas_administrasi && $nowWib->greaterThan($this->batas_administrasi->copy()->timezone('Asia/Jakarta'))) {
+            return [
+                'allowed' => false,
+                'reason' => 'Batas waktu pendaftaran paket ini telah berakhir.',
+            ];
+        }
+
+        return ['allowed' => true, 'reason' => null];
+    }
+
+    /**
+     * Waktu mulai unggah dokumen administrasi (WIB), bila diatur pada jadwal.
+     */
+    public function getAdminStartAttribute(): ?Carbon
+    {
+        $row = $this->findAdminUploadStageRow();
+
+        return $row['mulai'] ?? null;
+    }
+
+    /**
      * Batas waktu pengiriman dokumen administrasi (WIB).
      */
     public function getAdminDeadlineAttribute(): ?Carbon
@@ -231,7 +967,52 @@ class Package extends Model
             return $this->batas_administrasi->copy()->timezone('Asia/Jakarta');
         }
 
+        $row = $this->findAdminUploadStageRow();
+
+        if ($row && $row['selesai'] !== null) {
+            return $row['selesai']->copy();
+        }
+
         return $this->extractScheduleEnd('administrasi');
+    }
+
+    public function isAdminUploadNotStarted(?Carbon $now = null): bool
+    {
+        $start = $this->admin_start;
+
+        if (! $start) {
+            return false;
+        }
+
+        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+
+        return $nowWib->lessThan($start);
+    }
+
+    public function isAdminStageActive(?Carbon $now = null): bool
+    {
+        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+
+        if ($this->is_selesai) {
+            return false;
+        }
+
+        $row = $this->findAdminUploadStageRow();
+        if ($row !== null && $row['mulai'] !== null && $row['selesai'] !== null) {
+            return $nowWib->betweenIncluded($row['mulai'], $row['selesai']);
+        }
+
+        return $this->tahap === self::TAHAP_ADMINISTRASI;
+    }
+
+    /**
+     * Waktu mulai penawaran harga (WIB), bila diatur pada jadwal.
+     */
+    public function getOfferStartAttribute(): ?Carbon
+    {
+        $row = $this->findStageRow(static fn (array $s): bool => str_contains(mb_strtolower($s['label']), 'penawaran'));
+
+        return $row['mulai'] ?? null;
     }
 
     /**
@@ -246,6 +1027,19 @@ class Package extends Model
         }
 
         return $this->admin_deadline?->copy()->addDays(2);
+    }
+
+    public function isOfferNotStarted(?Carbon $now = null): bool
+    {
+        $start = $this->offer_start;
+
+        if (! $start) {
+            return false;
+        }
+
+        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+
+        return $nowWib->lessThan($start);
     }
 
     /**
@@ -376,16 +1170,114 @@ class Package extends Model
                 continue;
             }
 
-            $selesai = trim((string) ($row['selesai'] ?? ''));
-            if ($selesai !== '') {
-                try {
-                    return Carbon::parse($selesai, 'Asia/Jakarta');
-                } catch (\Throwable) {
-                    // Fallback jika teks jadwal tidak berbentuk ISO datetime
-                }
+            $parsed = self::parseWibDateTime($row['selesai'] ?? null);
+            if ($parsed !== null) {
+                return $parsed;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Cari baris tahapan unggah/batas dokumen administrasi (bukan tahap pemeriksaan/evaluasi administrasi).
+     *
+     * @return array{
+     *     index: int,
+     *     tahap: string,
+     *     label: string,
+     *     nilai: string,
+     *     keterangan: string,
+     *     mulai: ?Carbon,
+     *     selesai: ?Carbon,
+     *     tahap_key: string,
+     *     short_label: string
+     * }|null
+     */
+    protected function findAdminUploadStageRow(): ?array
+    {
+        $stages = $this->parseScheduledStages();
+
+        foreach ($stages as $stage) {
+            $lower = mb_strtolower($stage['label']);
+            if (
+                str_contains($lower, 'administrasi')
+                && ! str_contains($lower, 'pemeriksaan')
+                && ! str_contains($lower, 'evaluasi')
+            ) {
+                return $stage;
+            }
+        }
+
+        foreach ($stages as $stage) {
+            $lower = mb_strtolower($stage['label']);
+            if (str_contains($lower, 'unggah') || str_contains($lower, 'batas dokumen')) {
+                return $stage;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  callable(array<string, mixed>): bool  $predicate
+     * @return array{
+     *     index: int,
+     *     tahap: string,
+     *     label: string,
+     *     nilai: string,
+     *     keterangan: string,
+     *     mulai: ?Carbon,
+     *     selesai: ?Carbon,
+     *     tahap_key: string,
+     *     short_label: string
+     * }|null
+     */
+    protected function findStageRow(callable $predicate): ?array
+    {
+        foreach ($this->parseScheduledStages() as $stage) {
+            if ($predicate($stage)) {
+                return $stage;
+            }
+        }
+
+        return null;
+    }
+
+    public static function parseWibDateTime(mixed $value): ?Carbon
+    {
+        $text = trim((string) $value);
+        if ($text === '') {
+            return null;
+        }
+
+        // Hanya parsing format tanggal-waktu terstruktur (ISO / Y-m-d) agar teks bebas tidak salah terparsing
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}(?::\d{2})?)?/', $text)) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($text, 'Asia/Jakarta')->timezone('Asia/Jakarta');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public static function formatScheduleWindow(?Carbon $mulai, ?Carbon $selesai): string
+    {
+        if (! $mulai && ! $selesai) {
+            return '-';
+        }
+
+        if ($mulai && $selesai) {
+            $startText = $mulai->copy()->locale('id')->translatedFormat('j M Y · H.i');
+            $endText = $selesai->copy()->locale('id')->translatedFormat('j M Y · H.i');
+
+            return "{$startText} – {$endText} WIB";
+        }
+
+        $single = ($mulai ?? $selesai)?->copy()->locale('id')->translatedFormat('j M Y · H.i');
+
+        return $single ? "{$single} WIB" : '-';
     }
 }

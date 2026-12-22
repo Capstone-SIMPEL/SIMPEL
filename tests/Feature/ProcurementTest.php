@@ -39,8 +39,28 @@ class ProcurementTest extends TestCase
         $response->assertOk();
         $response->assertSee('Informasi pengadaan');
         $response->assertSee('PKT-2026-014');
+        $response->assertSee('Semua kategori');
+        $response->assertSee('<th>HPS</th>', false);
+        $response->assertDontSee('<th>Kategori</th>', false);
+        $response->assertSee('Rp 166.500.000');
+        $response->assertSee('PPN 11%');
         $response->assertDontSee('Paket Draft Rahasia');
         $response->assertDontSee('@vite');
+
+        $zeroPpnPackage = Package::factory()->create([
+            'kode' => 'PKT-2026-099',
+            'nama' => 'Paket Pengadaan PPN Nol',
+            'kategori' => 'Barang',
+            'hps_sebelum_ppn' => 34000000,
+            'ppn_persen' => 0,
+            'hps_setelah_ppn' => 34000000,
+            'published_at' => now('Asia/Jakarta')->addMinute(),
+        ]);
+
+        $withZeroPpn = $this->get(route('procurement.index', ['q' => $zeroPpnPackage->kode]));
+        $withZeroPpn->assertOk();
+        $withZeroPpn->assertSee('Rp 34.000.000');
+        $withZeroPpn->assertSee('PPN 0%');
 
         $filtered = $this->get(route('procurement.index', ['q' => 'Switch']));
         $filtered->assertOk();
@@ -56,6 +76,78 @@ class ProcurementTest extends TestCase
         $byStatus = $this->get(route('procurement.index', ['status' => Package::TAHAP_SELESAI]));
         $byStatus->assertOk();
         $byStatus->assertSee('Lihat Hasil');
+
+        // Verifikasi dropdown Semua tahap memuat seluruh 6 tahapan pengadaan + Selesai
+        $response->assertSee('value="pendaftaran"', false);
+        $response->assertSee('value="administrasi"', false);
+        $response->assertSee('value="pemeriksaan_administrasi"', false);
+        $response->assertSee('value="penawaran_harga"', false);
+        $response->assertSee('value="negosiasi"', false);
+        $response->assertSee('value="penetapan_pengumuman"', false);
+        $response->assertSee('value="selesai"', false);
+        $response->assertSee('Pemeriksaan administrasi');
+        $response->assertSee('Penawaran harga');
+        $response->assertSee('Negosiasi');
+        $response->assertSee('Penetapan &amp; pengumuman', false);
+    }
+
+    public function test_public_stage_filter_automatically_matches_all_six_schedule_stages(): void
+    {
+        $now = now('Asia/Jakarta');
+        $pastStart = $now->copy()->subHours(5)->format('Y-m-d\TH:i');
+        $pastEnd = $now->copy()->subHours(3)->format('Y-m-d\TH:i');
+        $activeStart = $now->copy()->subHour()->format('Y-m-d\TH:i');
+        $activeEnd = $now->copy()->addHours(2)->format('Y-m-d\TH:i');
+        $futureStart = $now->copy()->addHours(3)->format('Y-m-d\TH:i');
+        $futureEnd = $now->copy()->addHours(5)->format('Y-m-d\TH:i');
+
+        $stageCases = [
+            'pendaftaran' => ['kode' => 'PKT-STG-001', 'nama' => 'Paket Tahap Pendaftaran', 'active_index' => 0],
+            'administrasi' => ['kode' => 'PKT-STG-002', 'nama' => 'Paket Tahap Administrasi', 'active_index' => 1],
+            'pemeriksaan_administrasi' => ['kode' => 'PKT-STG-003', 'nama' => 'Paket Tahap Pemeriksaan', 'active_index' => 2],
+            'penawaran_harga' => ['kode' => 'PKT-STG-004', 'nama' => 'Paket Tahap Penawaran', 'active_index' => 3],
+            'negosiasi' => ['kode' => 'PKT-STG-005', 'nama' => 'Paket Tahap Negosiasi', 'active_index' => 4],
+            'penetapan_pengumuman' => ['kode' => 'PKT-STG-006', 'nama' => 'Paket Tahap Penetapan', 'active_index' => 5],
+        ];
+
+        $stageLabels = [
+            'Publikasi & pendaftaran',
+            'Administrasi & batas unggah',
+            'Pemeriksaan administrasi',
+            'Penawaran harga',
+            'Negosiasi (maks. 2 putaran)',
+            'Penetapan & pengumuman',
+        ];
+
+        foreach ($stageCases as $case) {
+            $jadwal = [];
+            foreach ($stageLabels as $idx => $label) {
+                $jadwal[] = [
+                    'tahap' => $label,
+                    'mulai' => $idx < $case['active_index'] ? $pastStart : ($idx === $case['active_index'] ? $activeStart : $futureStart),
+                    'selesai' => $idx < $case['active_index'] ? $pastEnd : ($idx === $case['active_index'] ? $activeEnd : $futureEnd),
+                ];
+            }
+
+            Package::factory()->create([
+                'kode' => $case['kode'],
+                'nama' => $case['nama'],
+                'jadwal' => $jadwal,
+                'published_at' => $now->copy()->subDay(),
+            ]);
+        }
+
+        foreach ($stageCases as $filterKey => $expected) {
+            $res = $this->get(route('procurement.index', ['status' => $filterKey]));
+            $res->assertOk();
+            $res->assertSee($expected['nama']);
+
+            foreach ($stageCases as $otherKey => $other) {
+                if ($otherKey !== $filterKey) {
+                    $res->assertDontSee($other['nama']);
+                }
+            }
+        }
     }
 
     public function test_package_detail_page_renders_for_published_and_returns_404_for_draft(): void
@@ -65,6 +157,7 @@ class ProcurementTest extends TestCase
         $response = $this->get(route('procurement.show', 'PKT-2026-014'));
         $response->assertOk();
         $response->assertSee('Pengadaan Switch Jaringan');
+        $response->assertSee('Kategori: Teknologi informasi');
         $response->assertSee('Switch jaringan terkelola');
 
         $draft = Package::factory()->draft()->create(['kode' => 'PKT-2026-999']);
@@ -82,6 +175,32 @@ class ProcurementTest extends TestCase
         $this->get(route('guide'))
             ->assertOk()
             ->assertSee('Panduan vendor');
+
+        $this->get(route('vendor-evaluations'))
+            ->assertOk()
+            ->assertSee('Evaluasi vendor');
+
+        // Verifikasi urutan navigasi atas: Informasi pengadaan -> Panduan vendor -> Evaluasi vendor (tanpa Pengumuman di bar atas),
+        // sementara bagian Pengumuman terbaru di bawah halaman utama tetap ada.
+        $homeHtml = $this->get(route('procurement.index'))
+            ->assertOk()
+            ->assertSee('Pengumuman terbaru')
+            ->assertSee('Lihat semua pengumuman')
+            ->getContent();
+
+        $navStart = strpos($homeHtml, 'class="topnav-links"');
+        $navEnd = strpos($homeHtml, '</div>', $navStart);
+        $navHtml = substr($homeHtml, $navStart, $navEnd - $navStart);
+
+        $this->assertStringNotContainsString('Pengumuman', $navHtml);
+        $posInfo = strpos($navHtml, 'Informasi pengadaan');
+        $posGuide = strpos($navHtml, 'Panduan vendor');
+        $posEval = strpos($navHtml, 'Evaluasi vendor');
+        $this->assertNotFalse($posInfo);
+        $this->assertNotFalse($posGuide);
+        $this->assertNotFalse($posEval);
+        $this->assertLessThan($posGuide, $posInfo);
+        $this->assertLessThan($posEval, $posGuide);
 
         $this->get(route('login'))
             ->assertOk()

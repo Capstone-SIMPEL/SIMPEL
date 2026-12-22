@@ -120,7 +120,7 @@
                     @forelse ($activeParticipations as $participation)
                         @php
                             $package = $participation->package;
-                            $deadline = $package?->batas_administrasi;
+                            $deadline = $package?->current_stage_deadline ?? $package?->batas_administrasi;
                         @endphp
                         @if ($package)
                             <tr>
@@ -131,7 +131,7 @@
 
                                 <td data-label="Tahap & status" class="vendor-stage-cell">
                                     <div class="vendor-stage-status">
-                                        <strong class="vendor-stage-name">{{ $package->tahap_label }}</strong>
+                                        <strong class="vendor-stage-name">{{ $package->current_stage_label }}</strong>
                                         <span @class([
                                             'vendor-status-pill',
                                             'vendor-status-green' => in_array($participation->status, ['lulus_administrasi', 'selesai'], true),
@@ -154,19 +154,26 @@
                                 </td>
 
                                 <td data-label="Tindakan">
-                                    @if (in_array($participation->status, ['terdaftar', 'dokumen_belum_lengkap'], true))
+                                    @if (in_array($participation->status, ['terdaftar', 'dokumen_belum_lengkap'], true) && ! $participation->isAdminDeadlinePassed())
                                         <a
                                             href="{{ route('vendor.admin-docs.index', ['paket' => $package->kode]) }}"
                                             class="vendor-row-action"
                                         >
                                             Unggah berkas
                                         </a>
-                                    @elseif ($participation->status === 'lulus_administrasi' && ! $participation->is_offer_submitted)
+                                    @elseif ($participation->status === 'lulus_administrasi' && ! $participation->is_offer_submitted && ! $participation->isOfferDeadlinePassed())
                                         <a
                                             href="{{ route('vendor.offers.index', ['paket' => $package->kode]) }}"
                                             class="vendor-row-action"
                                         >
                                             Kirim harga
+                                        </a>
+                                    @elseif ($participation->status === 'negosiasi')
+                                        <a
+                                            href="{{ route('vendor.negotiations.index', ['paket' => $package->kode]) }}"
+                                            class="vendor-row-action"
+                                        >
+                                            Lihat negosiasi
                                         </a>
                                     @else
                                         <a

@@ -19,6 +19,8 @@ class VendorNegotiationController extends Controller
         $vendor = $request->user()->vendor;
         abort_unless($vendor !== null, 404, 'Profil perusahaan untuk akun ini belum tersedia.');
 
+        Package::syncPublishedStages();
+
         $participations = Participation::query()
             ->with(['package', 'offer', 'negotiations.recorder'])
             ->where('vendor_id', $vendor->id)
@@ -69,10 +71,18 @@ class VendorNegotiationController extends Controller
 
         abort_unless($vendor !== null && $negotiation->vendor_id === $vendor->id, 403);
 
+        $negotiation->package?->syncStageFromSchedule();
+
         if ($negotiation->participation?->negotiation_closed_at !== null) {
             return redirect()
                 ->route('vendor.negotiations.index', ['paket' => $negotiation->package?->kode])
                 ->with('error', 'Negosiasi untuk paket ini telah ditutup oleh Admin PBJ.');
+        }
+
+        if ($negotiation->status !== PriceNegotiation::STATUS_MENUNGGU) {
+            return redirect()
+                ->route('vendor.negotiations.index', ['paket' => $negotiation->package?->kode])
+                ->with('error', "Respons putaran {$negotiation->round} sudah dikirim. Menunggu permintaan putaran berikutnya atau penutupan negosiasi dari Admin PBJ.");
         }
 
         $rawPrice = trim((string) $request->input('harga_akhir_sebelum_ppn', ''));

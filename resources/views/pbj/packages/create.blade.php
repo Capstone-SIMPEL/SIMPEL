@@ -17,9 +17,36 @@
         $dkhRows = old('kebutuhan', [
             ['nama' => '', 'jumlah' => '', 'satuan' => '', 'spesifikasi' => ''],
         ]);
+        $defaultPpnMode = in_array((string) $ppnRate, ['11', '0'], true) ? (string) $ppnRate : 'manual';
+        $selectedPpnMode = (string) old('ppn_mode', $defaultPpnMode);
+        if (! in_array($selectedPpnMode, ['11', '0', 'manual'], true)) {
+            $selectedPpnMode = '11';
+        }
+        $manualPpnOld = old('ppn_persen_manual', $selectedPpnMode === 'manual' ? (string) $ppnRate : '');
+        $manualPpnTrimmed = is_string($manualPpnOld) || is_numeric($manualPpnOld)
+            ? trim((string) $manualPpnOld)
+            : '';
+        $isValidManualPpn = $manualPpnTrimmed !== ''
+            && preg_match('/^\d+$/', $manualPpnTrimmed) === 1
+            && (int) $manualPpnTrimmed >= 0
+            && (int) $manualPpnTrimmed <= 100;
+        $effectivePpnOld = match ($selectedPpnMode) {
+            '0' => 0,
+            'manual' => $isValidManualPpn ? (int) $manualPpnTrimmed : null,
+            default => 11,
+        };
         $rawHpsOld = old('hps_sebelum_ppn', '');
-        $numericHpsOld = $rawHpsOld !== '' ? (int) preg_replace('/\D+/', '', (string) $rawHpsOld) : null;
-        $hpsAfterOld = $numericHpsOld !== null ? (int) round($numericHpsOld * (1 + ($ppnRate / 100))) : null;
+        $digitsHpsOld = preg_replace('/\D+/', '', (string) $rawHpsOld);
+        $numericHpsOld = $digitsHpsOld !== '' ? (int) $digitsHpsOld : null;
+        $hpsAfterOld = ($numericHpsOld !== null && $effectivePpnOld !== null)
+            ? (int) round(($numericHpsOld * (100 + $effectivePpnOld)) / 100)
+            : null;
+        $hpsPpnNominalOld = ($numericHpsOld !== null && $hpsAfterOld !== null)
+            ? max(0, $hpsAfterOld - $numericHpsOld)
+            : null;
+        $hpsAfterPlaceholder = $effectivePpnOld !== null
+            ? "Otomatis terhitung (+{$effectivePpnOld}%)"
+            : 'Otomatis terhitung (isi tarif PPN)';
     @endphp
 
     <div class="pbj-breadcrumb">
@@ -198,10 +225,43 @@
                 </div>
 
                 <div>
-                    <label class="pbj-label">Tarif PPN</label>
-                    <div class="pbj-ppn-static" aria-label="Tarif PPN tetap {{ $ppnRate }}%">
-                        <span>{{ $ppnRate }}%</span>
-                        <span class="pbj-ppn-tag">Tetap</span>
+                    <label for="ppn_mode" class="pbj-label">Tarif PPN</label>
+                    <select
+                        id="ppn_mode"
+                        name="ppn_mode"
+                        @class(['pbj-select', 'is-invalid' => $errors->has('ppn_mode')])
+                    >
+                        <option value="11" @selected($selectedPpnMode === '11')>11%</option>
+                        <option value="0" @selected($selectedPpnMode === '0')>0%</option>
+                        <option value="manual" @selected($selectedPpnMode === 'manual')>Isi manual</option>
+                    </select>
+                    @error('ppn_mode')
+                        <p class="pbj-field-error is-visible">{{ $message }}</p>
+                    @enderror
+
+                    <div id="ppn-manual-wrap" class="pbj-ppn-manual-wrap" @if($selectedPpnMode !== 'manual') hidden @endif>
+                        <div class="pbj-input-suffix-wrap">
+                            <input
+                                id="ppn_persen_manual"
+                                type="number"
+                                name="ppn_persen_manual"
+                                min="0"
+                                max="100"
+                                step="1"
+                                inputmode="numeric"
+                                value="{{ $manualPpnOld }}"
+                                @disabled($selectedPpnMode !== 'manual')
+                                @class(['pbj-input', 'is-invalid' => $errors->has('ppn_persen_manual')])
+                                placeholder="Masukkan tarif PPN (0–100)"
+                                aria-label="Tarif PPN manual dalam persen"
+                            >
+                            <span class="pbj-input-suffix" aria-hidden="true">%</span>
+                        </div>
+                        <p
+                            id="ppn-manual-error"
+                            data-error-for="ppn_persen_manual"
+                            @class(['pbj-field-error', 'is-visible' => $errors->has('ppn_persen_manual')])
+                        >{{ $errors->first('ppn_persen_manual') }}</p>
                     </div>
                 </div>
 
@@ -215,8 +275,13 @@
                         readonly
                         value="{{ $hpsAfterOld !== null ? number_format($hpsAfterOld, 0, ',', '.') : '' }}"
                         class="pbj-input"
-                        placeholder="Otomatis terhitung (+11%)"
+                        placeholder="{{ $hpsAfterPlaceholder }}"
                     >
+                    <p
+                        id="hps-ppn-summary"
+                        class="pbj-hps-hint"
+                        @if($hpsPpnNominalOld === null) hidden @endif
+                    >@if($hpsPpnNominalOld !== null)PPN {{ $effectivePpnOld }}%: Rp {{ number_format($hpsPpnNominalOld, 0, ',', '.') }}@endif</p>
                 </div>
             </div>
 
@@ -712,9 +777,29 @@
 
             <div id="edit-modal-warn" class="pbj-modal-warn"></div>
 
+            <div class="pbj-modal-footer pbj-modal-footer-split">
+                <button type="button" id="delete-edit-doc-btn" class="pbj-btn-danger">Hapus</button>
+                <div class="pbj-modal-footer-actions">
+                    <button type="button" class="pbj-btn-secondary" data-close-edit-modal>Batal</button>
+                    <button type="button" id="confirm-edit-doc-btn" class="pbj-btn-primary">Edit berkas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Konfirmasi Hapus Dokumen --}}
+    <div id="confirm-delete-doc-modal" class="pbj-modal-backdrop is-top" role="alertdialog" aria-modal="true" aria-labelledby="confirm-delete-doc-title" aria-describedby="confirm-delete-doc-desc">
+        <div class="pbj-modal" style="max-width: 420px;">
+            <div class="pbj-modal-head" style="margin-bottom: 8px;">
+                <h3 id="confirm-delete-doc-title" class="pbj-modal-title">Konfirmasi hapus</h3>
+                <button type="button" class="pbj-btn-icon" data-close-delete-modal aria-label="Tutup">&times;</button>
+            </div>
+            <p id="confirm-delete-doc-desc" class="pbj-confirm-doc-text">Apakah Anda yakin ingin menghapus?</p>
+            <p id="confirm-delete-doc-name" class="pbj-confirm-doc-name" hidden></p>
+
             <div class="pbj-modal-footer">
-                <button type="button" class="pbj-btn-secondary" data-close-edit-modal>Batal</button>
-                <button type="button" id="confirm-edit-doc-btn" class="pbj-btn-primary">Edit berkas</button>
+                <button type="button" class="pbj-btn-secondary" data-close-delete-modal>Batal</button>
+                <button type="button" id="confirm-delete-doc-btn" class="pbj-btn-danger-solid">Hapus</button>
             </div>
         </div>
     </div>
@@ -778,7 +863,139 @@
             tanggalInput.value = tanggalInput.dataset.today;
         }
 
-        // Validasi submit untuk seluruh field Informasi paket
+        // Perhitungan otomatis HPS setelah PPN (dropdown: 11%, 0%, atau isi manual)
+        const hpsBeforeInput = document.getElementById('hps_sebelum_ppn');
+        const hpsAfterInput = document.getElementById('hps_setelah_ppn');
+        const hpsPpnSummary = document.getElementById('hps-ppn-summary');
+        const ppnModeSelect = document.getElementById('ppn_mode');
+        const ppnManualWrap = document.getElementById('ppn-manual-wrap');
+        const ppnManualInput = document.getElementById('ppn_persen_manual');
+        const ppnManualError = document.getElementById('ppn-manual-error');
+
+        function setManualPpnError(message) {
+            if (!ppnManualInput || !ppnManualError) return;
+            if (message) {
+                ppnManualInput.classList.add('is-invalid');
+                ppnManualError.textContent = message;
+                ppnManualError.classList.add('is-visible');
+            } else {
+                ppnManualInput.classList.remove('is-invalid');
+                ppnManualError.textContent = '';
+                ppnManualError.classList.remove('is-visible');
+            }
+        }
+
+        function getActivePpnRate() {
+            if (!ppnModeSelect) return {{ (int) $ppnRate }};
+            const mode = ppnModeSelect.value;
+            if (mode === '11') return 11;
+            if (mode === '0') return 0;
+            if (!ppnManualInput) return null;
+            if (ppnManualInput.validity && ppnManualInput.validity.badInput) {
+                return Number.NaN;
+            }
+            const raw = ppnManualInput.value.trim();
+            if (raw === '') return null;
+            if (!/^\d+$/.test(raw)) return Number.NaN;
+            const parsed = Number(raw);
+            if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100) {
+                return Number.NaN;
+            }
+            return parsed;
+        }
+
+        function formatRupiahDigits(digits) {
+            if (!digits) return '';
+            return Number(digits).toLocaleString('id-ID');
+        }
+
+        function toggleManualPpnField(shouldFocus) {
+            if (!ppnModeSelect || !ppnManualWrap || !ppnManualInput) return;
+            const isManual = ppnModeSelect.value === 'manual';
+            ppnManualWrap.hidden = !isManual;
+            ppnManualInput.disabled = !isManual;
+            if (!isManual) {
+                setManualPpnError('');
+            } else if (shouldFocus) {
+                ppnManualInput.focus();
+            }
+        }
+
+        function syncHpsCalculation(options) {
+            if (!hpsBeforeInput || !hpsAfterInput) return;
+            const opts = options || {};
+            const activeRate = getActivePpnRate();
+            const isManualMode = ppnModeSelect && ppnModeSelect.value === 'manual';
+
+            if (isManualMode && Number.isNaN(activeRate)) {
+                setManualPpnError('Tarif PPN manual harus berupa bilangan bulat antara 0% sampai 100%.');
+            } else if (!isManualMode || activeRate !== null) {
+                setManualPpnError('');
+            } else if (opts.clearEmptyManualError) {
+                setManualPpnError('');
+            }
+
+            if (activeRate === null) {
+                hpsAfterInput.placeholder = 'Otomatis terhitung (isi tarif PPN)';
+            } else if (Number.isNaN(activeRate)) {
+                hpsAfterInput.placeholder = 'Otomatis terhitung (tarif PPN tidak valid)';
+            } else {
+                hpsAfterInput.placeholder = `Otomatis terhitung (+${activeRate}%)`;
+            }
+
+            const rawDigits = hpsBeforeInput.value.replace(/\D+/g, '');
+            if (!rawDigits) {
+                hpsBeforeInput.value = '';
+                hpsAfterInput.value = '';
+                if (hpsPpnSummary) {
+                    hpsPpnSummary.textContent = '';
+                    hpsPpnSummary.hidden = true;
+                }
+                return;
+            }
+
+            const beforeVal = Number(rawDigits);
+            hpsBeforeInput.value = formatRupiahDigits(rawDigits);
+
+            if (activeRate === null || Number.isNaN(activeRate)) {
+                hpsAfterInput.value = '';
+                if (hpsPpnSummary) {
+                    hpsPpnSummary.textContent = '';
+                    hpsPpnSummary.hidden = true;
+                }
+                return;
+            }
+
+            const afterVal = Math.round((beforeVal * (100 + activeRate)) / 100);
+            const ppnAmount = Math.max(0, afterVal - beforeVal);
+            hpsAfterInput.value = afterVal.toLocaleString('id-ID');
+            if (hpsPpnSummary) {
+                hpsPpnSummary.textContent = `PPN ${activeRate}%: Rp ${ppnAmount.toLocaleString('id-ID')}`;
+                hpsPpnSummary.hidden = false;
+            }
+        }
+
+        if (hpsBeforeInput) {
+            hpsBeforeInput.addEventListener('input', () => syncHpsCalculation());
+            hpsBeforeInput.addEventListener('change', () => syncHpsCalculation());
+        }
+
+        if (ppnModeSelect) {
+            ppnModeSelect.addEventListener('change', () => {
+                toggleManualPpnField(true);
+                syncHpsCalculation({ clearEmptyManualError: true });
+            });
+        }
+
+        if (ppnManualInput) {
+            ppnManualInput.addEventListener('input', () => syncHpsCalculation({ clearEmptyManualError: true }));
+            ppnManualInput.addEventListener('change', () => syncHpsCalculation({ clearEmptyManualError: true }));
+        }
+
+        toggleManualPpnField(false);
+        syncHpsCalculation();
+
+        // Validasi submit untuk seluruh field Informasi paket & tarif PPN manual
         form.addEventListener('submit', function (event) {
             let firstInvalid = null;
 
@@ -791,40 +1008,27 @@
                 }
             });
 
+            if (ppnModeSelect && ppnModeSelect.value === 'manual' && ppnManualInput) {
+                const activeRate = getActivePpnRate();
+                if (activeRate === null) {
+                    setManualPpnError('Tarif PPN manual wajib diisi.');
+                    if (!firstInvalid) {
+                        firstInvalid = ppnManualInput;
+                    }
+                } else if (Number.isNaN(activeRate)) {
+                    setManualPpnError('Tarif PPN manual harus berupa bilangan bulat antara 0% sampai 100%.');
+                    if (!firstInvalid) {
+                        firstInvalid = ppnManualInput;
+                    }
+                }
+            }
+
             if (firstInvalid) {
                 event.preventDefault();
                 firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 firstInvalid.focus({ preventScroll: true });
             }
         });
-
-        // Perhitungan otomatis HPS setelah PPN (tetap 11%)
-        const hpsBeforeInput = document.getElementById('hps_sebelum_ppn');
-        const hpsAfterInput = document.getElementById('hps_setelah_ppn');
-        const ppnRate = {{ $ppnRate }};
-
-        function formatRupiahDigits(digits) {
-            if (!digits) return '';
-            return Number(digits).toLocaleString('id-ID');
-        }
-
-        function syncHpsCalculation() {
-            if (!hpsBeforeInput || !hpsAfterInput) return;
-            const rawDigits = hpsBeforeInput.value.replace(/\D+/g, '');
-            if (!rawDigits) {
-                hpsBeforeInput.value = '';
-                hpsAfterInput.value = '';
-                return;
-            }
-            const beforeVal = Number(rawDigits);
-            const afterVal = Math.round(beforeVal * (1 + ppnRate / 100));
-            hpsBeforeInput.value = formatRupiahDigits(rawDigits);
-            hpsAfterInput.value = afterVal.toLocaleString('id-ID');
-        }
-
-        if (hpsBeforeInput) {
-            hpsBeforeInput.addEventListener('input', syncHpsCalculation);
-        }
 
         // Persyaratan administrasi: Centang semua + Tambah dokumen persyaratan manual
         const checkAllBox = document.getElementById('check-all-requirements');
@@ -1073,6 +1277,11 @@
         const editCurrentFileBox = document.getElementById('edit-current-file-box');
         const editModalWarn = document.getElementById('edit-modal-warn');
         const confirmEditBtn = document.getElementById('confirm-edit-doc-btn');
+        const deleteEditDocBtn = document.getElementById('delete-edit-doc-btn');
+
+        const confirmDeleteDocModal = document.getElementById('confirm-delete-doc-modal');
+        const confirmDeleteDocName = document.getElementById('confirm-delete-doc-name');
+        const confirmDeleteDocBtn = document.getElementById('confirm-delete-doc-btn');
 
         const MAX_DOC_BYTES = 10 * 1024 * 1024;
         const ALLOWED_DOC_EXTS = ['pdf', 'jpg', 'jpeg', 'png'];
@@ -1082,6 +1291,7 @@
         let pendingUploadFile = null;
         let pendingEditFile = null;
         let activeEditType = null;
+        let pendingDeleteTarget = null;
 
         function formatFileSizeMb(bytes) {
             const mb = bytes / (1024 * 1024);
@@ -1188,7 +1398,7 @@
             const tdActions = document.createElement('td');
             tdActions.setAttribute('data-doc-actions-cell', '');
             tdActions.innerHTML = '<button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>';
-            tdActions.querySelector('[data-delete-doc]')?.addEventListener('click', () => removeDocRow(tr, type));
+            tdActions.querySelector('[data-delete-doc]')?.addEventListener('click', () => requestDeleteDoc(tr, type, false));
 
             tr.appendChild(tdType);
             tr.appendChild(tdName);
@@ -1210,10 +1420,38 @@
             }
         }
 
+        function requestDeleteDoc(row, type, closeEditAfter = false) {
+            if (!row) return;
+            if (!confirmDeleteDocModal) {
+                removeDocRow(row, type);
+                if (closeEditAfter && editDocModal) {
+                    editDocModal.classList.remove('is-open');
+                    activeEditType = null;
+                }
+                return;
+            }
+            pendingDeleteTarget = { row, type, closeEditAfter };
+            if (confirmDeleteDocName) {
+                const state = docStateByType.get(type);
+                confirmDeleteDocName.textContent = state
+                    ? `${type} (${state.file.name})`
+                    : type;
+                confirmDeleteDocName.hidden = !type;
+            }
+            confirmDeleteDocModal.classList.add('is-open');
+        }
+
+        function closeDeleteConfirmModal() {
+            pendingDeleteTarget = null;
+            if (confirmDeleteDocModal) {
+                confirmDeleteDocModal.classList.remove('is-open');
+            }
+        }
+
         if (documentRows) {
             Array.from(documentRows.querySelectorAll('[data-doc-row]')).forEach((row) => {
                 const rowType = row.getAttribute('data-doc-type') || '';
-                row.querySelector('[data-delete-doc]')?.addEventListener('click', () => removeDocRow(row, rowType));
+                row.querySelector('[data-delete-doc]')?.addEventListener('click', () => requestDeleteDoc(row, rowType, false));
             });
         }
 
@@ -1270,14 +1508,11 @@
                     <div class="pbj-doc-actions-inline">
                         <button type="button" class="pbj-doc-link" data-preview-doc>Pratinjau</button>
                         <span class="pbj-doc-sep">·</span>
-                        <button type="button" class="pbj-doc-link" data-edit-doc>Ganti</button>
-                        <span class="pbj-doc-sep">·</span>
-                        <button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>
+                        <button type="button" class="pbj-doc-link" data-edit-doc>Edit</button>
                     </div>
                 `;
                 actionsCell.querySelector('[data-preview-doc]')?.addEventListener('click', () => openDocPreviewModal(type));
                 actionsCell.querySelector('[data-edit-doc]')?.addEventListener('click', () => openDocEditModal(type));
-                actionsCell.querySelector('[data-delete-doc]')?.addEventListener('click', () => removeDocRow(row, type));
             }
 
             if (docSectionError && areAllDocsUploaded()) {
@@ -1299,7 +1534,7 @@
             }
             if (actionsCell) {
                 actionsCell.innerHTML = '<button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>';
-                actionsCell.querySelector('[data-delete-doc]')?.addEventListener('click', () => removeDocRow(row, type));
+                actionsCell.querySelector('[data-delete-doc]')?.addEventListener('click', () => requestDeleteDoc(row, type, false));
             }
             docStateByType.delete(type);
         }
@@ -1407,12 +1642,12 @@
                 }
 
                 if (isCustomChoice && hasDocTypeIgnoreCase(chosenType)) {
-                    showModalWarning(uploadModalWarn, `Jenis dokumen "${chosenType}" sudah ada. Gunakan tombol Ganti pada tabel.`);
+                    showModalWarning(uploadModalWarn, `Jenis dokumen "${chosenType}" sudah ada. Gunakan tombol Edit pada tabel.`);
                     return;
                 }
 
                 if (!isCustomChoice && docStateByType.has(chosenType)) {
-                    showModalWarning(uploadModalWarn, 'Jenis dokumen ini sudah diunggah. Gunakan menu Ganti / Edit berkas.');
+                    showModalWarning(uploadModalWarn, 'Jenis dokumen ini sudah diunggah. Gunakan tombol Edit pada tabel.');
                     return;
                 }
 
@@ -1571,6 +1806,32 @@
             });
         }
 
+        if (deleteEditDocBtn) {
+            deleteEditDocBtn.addEventListener('click', () => {
+                if (!activeEditType) return;
+                const row = getRowByDocType(activeEditType);
+                if (!row) return;
+                requestDeleteDoc(row, activeEditType, true);
+            });
+        }
+
+        if (confirmDeleteDocBtn) {
+            confirmDeleteDocBtn.addEventListener('click', () => {
+                if (!pendingDeleteTarget) return;
+                const { row, type, closeEditAfter } = pendingDeleteTarget;
+                removeDocRow(row, type);
+                closeDeleteConfirmModal();
+                if (closeEditAfter && editDocModal) {
+                    editDocModal.classList.remove('is-open');
+                    activeEditType = null;
+                }
+            });
+        }
+
+        document.querySelectorAll('[data-close-delete-modal]').forEach((btn) => {
+            btn.addEventListener('click', closeDeleteConfirmModal);
+        });
+
         document.querySelectorAll('[data-close-edit-modal]').forEach((btn) => {
             btn.addEventListener('click', () => editDocModal.classList.remove('is-open'));
         });
@@ -1580,6 +1841,18 @@
             modal.addEventListener('click', (e) => {
                 if (e.target === modal) modal.classList.remove('is-open');
             });
+        });
+
+        if (confirmDeleteDocModal) {
+            confirmDeleteDocModal.addEventListener('click', (e) => {
+                if (e.target === confirmDeleteDocModal) closeDeleteConfirmModal();
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && confirmDeleteDocModal?.classList.contains('is-open')) {
+                closeDeleteConfirmModal();
+            }
         });
 
         // Penyusun item DKH: tambah, hapus, geser urutan, dan validasi wajib saat publikasikan

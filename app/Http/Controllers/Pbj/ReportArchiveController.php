@@ -35,6 +35,8 @@ class ReportArchiveController extends Controller
         $requestedPackageCode = trim((string) $request->query('package', ''));
         $docKeyword = trim((string) $request->query('doc_q', ''));
 
+        Package::syncPublishedStages();
+
         $allPackages = Package::query()
             ->with(['awardedVendor', 'awardedParticipation.offer', 'awardedParticipation.negotiations'])
             ->latest('published_at')

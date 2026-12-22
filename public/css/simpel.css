@@ -856,7 +856,7 @@ main.container {
     min-width: 100%;
     width: max-content;
     max-width: 280px;
-    max-height: 260px;
+    max-height: 360px;
     overflow-y: auto;
     margin: 0;
     padding: 6px;
@@ -1002,12 +1002,14 @@ main.container {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    max-width: 100%;
     padding: 5px 12px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
-    line-height: 1.2;
-    white-space: nowrap;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
 }
 
 .badge-administrasi {
@@ -1048,19 +1050,19 @@ main.container {
 }
 
 .catalog-table .col-package {
-    width: 31%;
+    width: 28%;
 }
 
-.catalog-table .col-category {
-    width: 17%;
+.catalog-table .col-hps {
+    width: 18%;
 }
 
 .catalog-table .col-deadline {
-    width: 21%;
+    width: 20%;
 }
 
 .catalog-table .col-stage {
-    width: 15%;
+    width: 18%;
 }
 
 .catalog-table .col-action {
@@ -1126,6 +1128,22 @@ main.container {
     display: block;
     color: var(--muted);
     font-size: 12px;
+}
+
+.package-hps strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.package-hps span {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
 }
 
 .package-category {
@@ -1667,6 +1685,7 @@ main.container {
     }
 
     .catalog-table tbody td.package-category::before,
+    .catalog-table tbody td.package-hps::before,
     .catalog-table tbody td.package-deadline::before {
         content: attr(data-label);
         display: block;

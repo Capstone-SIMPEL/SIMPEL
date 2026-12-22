@@ -230,64 +230,30 @@
             @endif
         </section>
 
-        {{-- Bottom 2-Column Section: Catatan tinjauan harga rendah & Tidak masuk peringkat harga --}}
-        <div class="ev-bottom-grid">
-            <section class="ev-card">
-                <h3>Catatan tinjauan harga rendah</h3>
+        {{-- Tidak masuk peringkat harga --}}
+        <section class="ev-card">
+            <h3>Tidak masuk peringkat harga</h3>
 
-                <form method="POST" action="{{ route('pbj.price-evaluation.save-note', $selectedPackage) }}">
-                    @csrf
-                    <label for="ev-low-price-note" class="ev-note-label">Catatan evaluator</label>
-                    <textarea
-                        id="ev-low-price-note"
-                        name="low_price_review_note"
-                        class="ev-note-textarea"
-                        maxlength="2000"
-                        placeholder="Tuliskan catatan klarifikasi kewajaran harga dan kesesuaian spesifikasi..."
-                        required
-                    >{{ old('low_price_review_note', $lowPriceNote) }}</textarea>
-
-                    <p class="ev-note-meta">
-                        {{ $lowPriceNoteAuthor ?? auth()->user()->name }}
-                        · {{ $lowPriceNoteAt ? $formatDateLong($lowPriceNoteAt) : 'Belum disimpan' }}
+            <div class="ev-excluded-list">
+                @forelse ($excludedParticipants as $excluded)
+                    <div class="ev-excluded-item">
+                        <strong>{{ $excluded['vendor_name'] }}</strong>
+                        <p>{{ $excluded['reason'] }}</p>
+                    </div>
+                @empty
+                    <p class="ev-card-sub" style="margin-bottom: 0;">
+                        Tidak ada peserta yang gugur pada verifikasi administrasi untuk paket ini.
                     </p>
+                @endforelse
+            </div>
 
-                    <button type="submit" class="ev-btn-outline">
-                        Simpan catatan
-                    </button>
-                </form>
-            </section>
-
-            <section class="ev-card">
-                <h3>Tidak masuk peringkat harga</h3>
-
-                <div class="ev-excluded-list">
-                    @forelse ($excludedParticipants as $excluded)
-                        <div class="ev-excluded-item">
-                            <strong>{{ $excluded['vendor_name'] }}</strong>
-                            <p>{{ $excluded['reason'] }}</p>
-                        </div>
-                    @empty
-                        <p class="ev-card-sub" style="margin-bottom: 0;">
-                            Tidak ada peserta yang gugur pada verifikasi administrasi untuk paket ini.
-                        </p>
-                    @endforelse
-                </div>
-
-                <div class="ev-excluded-foot">
-                    <span class="ev-pill is-muted">Akses harga tidak diberikan</span>
-                </div>
-            </section>
-        </div>
+            <div class="ev-excluded-foot">
+                <span class="ev-pill is-muted">Akses harga tidak diberikan</span>
+            </div>
+        </section>
 
         {{-- Action Bar --}}
         <div class="ev-footer-actions">
-            <a
-                href="{{ route('pbj.price-evaluation.export', ['package' => $selectedPackage->kode]) }}"
-                class="ev-btn-outline"
-            >
-                Ekspor evaluasi internal
-            </a>
             <a
                 href="{{ route('pbj.negotiations.index', ['package' => $selectedPackage->kode]) }}"
                 class="ev-btn-yellow"

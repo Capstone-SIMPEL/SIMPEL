@@ -89,7 +89,7 @@
             <table class="catalog-table">
                 <colgroup>
                     <col class="col-package">
-                    <col class="col-category">
+                    <col class="col-hps">
                     <col class="col-deadline">
                     <col class="col-stage">
                     <col class="col-action">
@@ -98,7 +98,7 @@
                 <thead>
                     <tr>
                         <th>Paket pengadaan</th>
-                        <th>Kategori</th>
+                        <th>HPS</th>
                         <th>Batas administrasi</th>
                         <th class="text-center">Tahap</th>
                         <th class="text-center">Aksi</th>
@@ -118,8 +118,15 @@
                                 </span>
                             </td>
 
-                            <td class="package-category" data-label="Kategori">
-                                {{ $package->kategori }}
+                            <td class="package-hps" data-label="HPS">
+                                @if ($package->display_hps !== null)
+                                    <strong>Rp {{ number_format($package->display_hps, 0, ',', '.') }}</strong>
+                                    @if ($package->hps_setelah_ppn !== null || $package->hps_sebelum_ppn !== null)
+                                        <span>PPN {{ $package->ppn_persen ?? \App\Models\Package::PPN_RATE }}%</span>
+                                    @endif
+                                @else
+                                    <span>Belum ditentukan</span>
+                                @endif
                             </td>
 
                             <td class="package-deadline" data-label="Batas administrasi">
@@ -133,7 +140,7 @@
 
                             <td class="package-stage">
                                 <span class="package-badge badge-{{ $package->tahap }}">
-                                    {{ $package->tahap_label }}
+                                    {{ $package->current_stage_label }}
                                 </span>
                             </td>
 

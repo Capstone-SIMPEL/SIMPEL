@@ -7,6 +7,7 @@
         $package = $selectedParticipation?->package;
         $isSubmitted = $selectedParticipation?->is_document_submitted ?? false;
         $canProceedToOffer = $selectedParticipation?->canSubmitOffer() ?? false;
+        $isResultFinalized = $isResultFinalized ?? ($selectedParticipation?->isAdministrationResultFinalized() ?? false);
     @endphp
 
     <div class="admin-breadcrumb">Vendor / Dokumen administrasi</div>
@@ -60,7 +61,25 @@
         </form>
 
         {{-- Banner Status Tenggat / Pengiriman --}}
-        @if ($isLocked)
+        @if (! empty($isAdminNotStarted))
+            <div class="vendor-alert vendor-alert-locked" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <div>
+                    <strong>Tahap unggah dokumen administrasi belum dibuka</strong>
+                    <p>
+                        Pemasukan dokumen administrasi untuk paket {{ $package?->kode }} baru dibuka mulai
+                        @if (! empty($adminStart))
+                            {{ $adminStart->translatedFormat('j F Y, H:i') }} WIB.
+                        @else
+                            sesuai jadwal paket.
+                        @endif
+                    </p>
+                </div>
+            </div>
+        @elseif ($isLocked)
             <div class="vendor-alert vendor-alert-locked" role="status">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
@@ -153,7 +172,9 @@
                     {{ $deadline ? $deadline->translatedFormat('j M Y') : 'Belum diatur' }}
                 </strong>
                 <small>
-                    @if ($deadline)
+                    @if (! empty($isAdminNotStarted) && ! empty($adminStart))
+                        Dibuka {{ $adminStart->translatedFormat('j M Y, H:i') }} WIB
+                    @elseif ($deadline)
                         Pukul {{ $deadline->format('H:i') }} WIB · {{ $isLocked ? 'Tenggat berakhir' : 'Masih dibuka' }}
                     @else
                         Ikuti jadwal pada detail paket
@@ -174,7 +195,7 @@
                 <span class="vendor-stat-accent" aria-hidden="true"></span>
                 <p>Status administrasi</p>
                 <strong class="vendor-stat-date-val">{{ $selectedParticipation->administration_status }}</strong>
-                <small>Tahap paket: {{ $package?->tahap_label ?? '-' }}</small>
+                <small>Tahap paket: {{ $package?->current_stage_label ?? '-' }}</small>
             </article>
         </section>
 
@@ -337,7 +358,11 @@
             {{-- Bar Kirim Final Dokumen Administrasi --}}
             <div class="vendor-submit-bar">
                 <div class="vendor-submit-bar-note">
-                    @if ($isLocked)
+                    @if ($isResultFinalized)
+                        <strong>Hasil verifikasi telah keluar.</strong> Pengiriman ulang pembaruan administrasi sudah dinonaktifkan.
+                    @elseif (! empty($isAdminNotStarted))
+                        <strong>Pengiriman belum dibuka.</strong> Menunggu jadwal unggah dokumen administrasi (WIB).
+                    @elseif ($isLocked)
                         <strong>Pengiriman terkunci.</strong> Tenggat waktu server WIB telah berakhir.
                     @elseif ($allRequiredReady)
                         <strong>Siap dikirim.</strong> Seluruh {{ $requiredTotal }} berkas wajib telah terlampir.
@@ -351,7 +376,7 @@
                     <button
                         type="submit"
                         class="btn btn-yellow"
-                        @disabled($isLocked || ! $allRequiredReady)
+                        @disabled($isLocked || $isResultFinalized || ! $allRequiredReady)
                     >
                         {{ $isSubmitted ? 'Kirim ulang pembaruan administrasi' : 'Kirim dokumen administrasi' }}
                     </button>

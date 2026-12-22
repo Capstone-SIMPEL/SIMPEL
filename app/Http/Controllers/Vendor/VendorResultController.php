@@ -18,6 +18,8 @@ class VendorResultController extends Controller
         $vendor = $request->user()->vendor;
         abort_unless($vendor !== null, 403);
 
+        Package::syncPublishedStages();
+
         $search = trim($request->string('q')->toString());
         $year = trim($request->string('tahun')->toString());
         $resultFilter = trim($request->string('result')->toString());
@@ -199,7 +201,7 @@ class VendorResultController extends Controller
             $isCancelled => 'Dibatalkan',
             $isAdminFailed => 'Gagal',
             $package->is_selesai || $isPublished => 'Selesai',
-            default => $package->tahap_label,
+            default => $package->current_stage_label,
         };
 
         $packageStatusBadge = match (true) {

@@ -28,6 +28,8 @@ class FinalEvaluationController extends Controller
 
     public function index(Request $request): View
     {
+        Package::syncPublishedStages();
+
         $packages = Package::published()
             ->latest('published_at')
             ->get();

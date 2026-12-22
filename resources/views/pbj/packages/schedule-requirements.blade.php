@@ -10,11 +10,47 @@
     @php
         $isDraft = $package->published_at === null;
         $isDone = $package->tahap === \App\Models\Package::TAHAP_SELESAI;
+        $timelineByIndex = collect($package->getScheduleTimeline())->keyBy('index');
         $jadwalItems = old('jadwal', $package->jadwal ?? []);
         if (empty($jadwalItems)) {
+            $nowWib = now('Asia/Jakarta');
             $jadwalItems = [
-                ['tahap' => 'Pengumuman & Pendaftaran', 'mulai' => '', 'selesai' => '', 'keterangan' => ''],
-                ['tahap' => 'Pemasukan Penawaran', 'mulai' => '', 'selesai' => '', 'keterangan' => ''],
+                [
+                    'tahap' => 'Publikasi & pendaftaran',
+                    'mulai' => $nowWib->copy()->setTime(8, 0)->format('Y-m-d\TH:i'),
+                    'selesai' => $nowWib->copy()->addDays(2)->setTime(15, 0)->format('Y-m-d\TH:i'),
+                    'keterangan' => '',
+                ],
+                [
+                    'tahap' => 'Administrasi & batas unggah',
+                    'mulai' => $nowWib->copy()->setTime(8, 0)->format('Y-m-d\TH:i'),
+                    'selesai' => $nowWib->copy()->addDays(2)->setTime(15, 0)->format('Y-m-d\TH:i'),
+                    'keterangan' => '',
+                ],
+                [
+                    'tahap' => 'Pemeriksaan administrasi',
+                    'mulai' => $nowWib->copy()->addDays(2)->setTime(15, 1)->format('Y-m-d\TH:i'),
+                    'selesai' => $nowWib->copy()->addDays(3)->setTime(9, 0)->format('Y-m-d\TH:i'),
+                    'keterangan' => '',
+                ],
+                [
+                    'tahap' => 'Penawaran harga',
+                    'mulai' => $nowWib->copy()->addDays(3)->setTime(9, 1)->format('Y-m-d\TH:i'),
+                    'selesai' => $nowWib->copy()->addDays(4)->setTime(15, 0)->format('Y-m-d\TH:i'),
+                    'keterangan' => '',
+                ],
+                [
+                    'tahap' => 'Negosiasi (maks. 2 putaran)',
+                    'mulai' => $nowWib->copy()->addDays(5)->setTime(8, 0)->format('Y-m-d\TH:i'),
+                    'selesai' => $nowWib->copy()->addDays(6)->setTime(15, 0)->format('Y-m-d\TH:i'),
+                    'keterangan' => '',
+                ],
+                [
+                    'tahap' => 'Penetapan & pengumuman',
+                    'mulai' => $nowWib->copy()->addDays(7)->setTime(8, 0)->format('Y-m-d\TH:i'),
+                    'selesai' => $nowWib->copy()->addDays(7)->setTime(17, 0)->format('Y-m-d\TH:i'),
+                    'keterangan' => '',
+                ],
             ];
         }
         $persyaratanItems = old('persyaratan', $package->persyaratan ?? []);
@@ -52,13 +88,18 @@
                 <span>Kategori: <strong>{{ $package->kategori ?? '-' }}</strong></span>
             </div>
         </div>
-        @if($isDraft)
-            <span class="pbj-badge pbj-badge-draft">Draf</span>
-        @elseif($isDone)
-            <span class="pbj-badge pbj-badge-done">Selesai</span>
-        @else
-            <span class="pbj-badge pbj-badge-published">Dipublikasikan</span>
-        @endif
+        <div class="pbj-pkg-banner-badges">
+            <span class="pbj-badge pbj-badge-stage badge-{{ $package->tahap }}">
+                Tahap: {{ $package->current_stage_label }}
+            </span>
+            @if($isDraft)
+                <span class="pbj-badge pbj-badge-draft">Draf</span>
+            @elseif($isDone)
+                <span class="pbj-badge pbj-badge-done">Selesai</span>
+            @else
+                <span class="pbj-badge pbj-badge-published">Dipublikasikan</span>
+            @endif
+        </div>
     </div>
 
     <form method="POST" action="{{ route('pbj.packages.schedule-requirements.update', $package) }}">
@@ -88,48 +129,92 @@
             </div>
 
             <div class="pbj-field-group" style="max-width: 340px;">
-                <label for="batas_administrasi" class="pbj-label">Batas waktu pengiriman penawaran (WIB)</label>
+                <label for="batas_administrasi" class="pbj-label">Batas unggah dokumen administrasi (WIB)</label>
                 <input
                     id="batas_administrasi"
                     type="datetime-local"
                     name="batas_administrasi"
                     class="pbj-input"
-                    value="{{ old('batas_administrasi', $package->batas_administrasi?->format('Y-m-d\TH:i')) }}"
+                    value="{{ old('batas_administrasi', $package->batas_administrasi?->copy()->timezone('Asia/Jakarta')->format('Y-m-d\TH:i')) }}"
                 >
-                <p class="pbj-hint">Vendor tidak dapat mengirim atau mengubah penawaran setelah batas waktu ini.</p>
+                <p class="pbj-hint">Otomatis mengikuti waktu selesai tahap <strong>Administrasi &amp; batas unggah</strong>. Status tahapan pada katalog dan vendor berubah otomatis mengikuti waktu server WIB.</p>
+            </div>
+
+            <div class="pbj-schedule-head" aria-hidden="true">
+                <span>Tahap</span>
+                <span>Mulai WIB (Tanggal &amp; Jam)</span>
+                <span>Selesai WIB (Tanggal &amp; Jam)</span>
+                <span>Keterangan / Status</span>
+                <span></span>
             </div>
 
             <div class="pbj-row-list" id="schedule-list">
                 @foreach($jadwalItems as $index => $item)
-                    <div class="pbj-schedule-row">
-                        <input
-                            type="text"
-                            name="jadwal[{{ $index }}][tahap]"
-                            class="pbj-input"
-                            placeholder="Nama tahapan (mis. Pemasukan Penawaran)"
-                            value="{{ $item['tahap'] ?? '' }}"
-                        >
-                        <input
-                            type="text"
-                            name="jadwal[{{ $index }}][mulai]"
-                            class="pbj-input"
-                            placeholder="Mulai (mis. 15 Jun 2026)"
-                            value="{{ $item['mulai'] ?? '' }}"
-                        >
-                        <input
-                            type="text"
-                            name="jadwal[{{ $index }}][selesai]"
-                            class="pbj-input"
-                            placeholder="Selesai (mis. 20 Jun 2026)"
-                            value="{{ $item['selesai'] ?? '' }}"
-                        >
-                        <input
-                            type="text"
-                            name="jadwal[{{ $index }}][keterangan]"
-                            class="pbj-input"
-                            placeholder="Keterangan singkat (opsional)"
-                            value="{{ $item['keterangan'] ?? '' }}"
-                        >
+                    @php
+                        $stageName = $item['tahap'] ?? ($item['label'] ?? '');
+                        $mulaiDt = \App\Models\Package::parseWibDateTime($item['mulai'] ?? null);
+                        $selesaiDt = \App\Models\Package::parseWibDateTime($item['selesai'] ?? null);
+                        $mulaiVal = $mulaiDt ? $mulaiDt->format('Y-m-d\TH:i') : ($item['mulai'] ?? '');
+                        $selesaiVal = $selesaiDt ? $selesaiDt->format('Y-m-d\TH:i') : ($item['selesai'] ?? '');
+                        $timelineRow = $timelineByIndex->get($index);
+                        $rowStatus = $timelineRow['status'] ?? null;
+                        $rowStatusLabel = $timelineRow['status_label'] ?? null;
+                    @endphp
+                    <div @class(['pbj-schedule-row', 'is-active-stage' => $rowStatus === 'berlangsung']) data-schedule-row>
+                        <div>
+                            <input
+                                type="text"
+                                name="jadwal[{{ $index }}][tahap]"
+                                class="pbj-input"
+                                data-schedule-name
+                                placeholder="Nama tahapan (mis. Penawaran harga)"
+                                value="{{ $stageName }}"
+                            >
+                            @error("jadwal.{$index}.tahap")
+                                <p class="pbj-field-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <input
+                                type="datetime-local"
+                                name="jadwal[{{ $index }}][mulai]"
+                                class="pbj-input"
+                                data-schedule-start
+                                value="{{ $mulaiVal }}"
+                            >
+                            @error("jadwal.{$index}.mulai")
+                                <p class="pbj-field-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <input
+                                type="datetime-local"
+                                name="jadwal[{{ $index }}][selesai]"
+                                class="pbj-input"
+                                data-schedule-end
+                                value="{{ $selesaiVal }}"
+                            >
+                            @error("jadwal.{$index}.selesai")
+                                <p class="pbj-field-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div class="pbj-schedule-meta-cell">
+                            <input
+                                type="text"
+                                name="jadwal[{{ $index }}][keterangan]"
+                                class="pbj-input"
+                                placeholder="Keterangan singkat (opsional)"
+                                value="{{ $item['keterangan'] ?? '' }}"
+                            >
+                            @if ($rowStatusLabel)
+                                <span @class([
+                                    'pbj-stage-pill',
+                                    'is-live' => $rowStatus === 'berlangsung',
+                                    'is-done' => $rowStatus === 'selesai',
+                                    'is-upcoming' => $rowStatus === 'akan_datang',
+                                ])>{{ $rowStatusLabel }}</span>
+                            @endif
+                        </div>
                         <button type="button" class="pbj-btn-remove" onclick="this.closest('.pbj-schedule-row').remove()" title="Hapus tahap" aria-label="Hapus tahap">
                             &times;
                         </button>
@@ -200,20 +285,49 @@
     document.addEventListener('DOMContentLoaded', function () {
         const scheduleList = document.getElementById('schedule-list');
         const addScheduleBtn = document.getElementById('add-schedule-row');
+        const batasAdminInput = document.getElementById('batas_administrasi');
         let scheduleIndex = scheduleList ? scheduleList.children.length : 0;
+
+        function isAdminUploadStageName(name) {
+            const lower = (name || '').toLowerCase();
+            return (lower.includes('administrasi') && !lower.includes('pemeriksaan') && !lower.includes('evaluasi'))
+                || lower.includes('batas unggah')
+                || lower.includes('batas dokumen');
+        }
+
+        function bindScheduleRowSync(row) {
+            const nameInput = row.querySelector('[data-schedule-name]');
+            const endInput = row.querySelector('[data-schedule-end]');
+            if (!nameInput || !endInput || !batasAdminInput) return;
+
+            const syncDeadline = () => {
+                if (isAdminUploadStageName(nameInput.value) && endInput.value) {
+                    batasAdminInput.value = endInput.value;
+                }
+            };
+
+            endInput.addEventListener('change', syncDeadline);
+            nameInput.addEventListener('change', syncDeadline);
+        }
+
+        if (scheduleList) {
+            Array.from(scheduleList.querySelectorAll('[data-schedule-row]')).forEach(bindScheduleRowSync);
+        }
 
         if (addScheduleBtn && scheduleList) {
             addScheduleBtn.addEventListener('click', function () {
                 const row = document.createElement('div');
                 row.className = 'pbj-schedule-row';
+                row.setAttribute('data-schedule-row', '');
                 row.innerHTML = `
-                    <input type="text" name="jadwal[${scheduleIndex}][tahap]" class="pbj-input" placeholder="Nama tahapan (mis. Pemasukan Penawaran)">
-                    <input type="text" name="jadwal[${scheduleIndex}][mulai]" class="pbj-input" placeholder="Mulai (mis. 15 Jun 2026)">
-                    <input type="text" name="jadwal[${scheduleIndex}][selesai]" class="pbj-input" placeholder="Selesai (mis. 20 Jun 2026)">
-                    <input type="text" name="jadwal[${scheduleIndex}][keterangan]" class="pbj-input" placeholder="Keterangan singkat (opsional)">
+                    <div><input type="text" name="jadwal[${scheduleIndex}][tahap]" class="pbj-input" data-schedule-name placeholder="Nama tahapan (mis. Penawaran harga)"></div>
+                    <div><input type="datetime-local" name="jadwal[${scheduleIndex}][mulai]" class="pbj-input" data-schedule-start></div>
+                    <div><input type="datetime-local" name="jadwal[${scheduleIndex}][selesai]" class="pbj-input" data-schedule-end></div>
+                    <div class="pbj-schedule-meta-cell"><input type="text" name="jadwal[${scheduleIndex}][keterangan]" class="pbj-input" placeholder="Keterangan singkat (opsional)"></div>
                     <button type="button" class="pbj-btn-remove" onclick="this.closest('.pbj-schedule-row').remove()" title="Hapus tahap" aria-label="Hapus tahap">&times;</button>
                 `;
                 scheduleList.appendChild(row);
+                bindScheduleRowSync(row);
                 scheduleIndex++;
             });
         }

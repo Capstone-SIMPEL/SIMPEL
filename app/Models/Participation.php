@@ -228,6 +228,20 @@ class Participation extends Model
     }
 
     /**
+     * Cek apakah waktu unggah dokumen administrasi belum dimulai (waktu server WIB).
+     */
+    public function isAdminWindowNotStarted(): bool
+    {
+        $package = $this->package;
+
+        if (! $package || $package->is_selesai || in_array($this->status, ['selesai', 'dibatalkan'], true)) {
+            return false;
+        }
+
+        return $package->isAdminUploadNotStarted();
+    }
+
+    /**
      * Cek apakah tenggat pengiriman dokumen administrasi telah berakhir (waktu server WIB).
      */
     public function isAdminDeadlinePassed(): bool
@@ -244,6 +258,20 @@ class Participation extends Model
     }
 
     /**
+     * Cek apakah waktu pemasukan penawaran harga belum dimulai (waktu server WIB).
+     */
+    public function isOfferWindowNotStarted(): bool
+    {
+        $package = $this->package;
+
+        if (! $package || $package->is_selesai || in_array($this->status, ['selesai', 'dibatalkan'], true)) {
+            return false;
+        }
+
+        return $package->isOfferNotStarted();
+    }
+
+    /**
      * Cek apakah tenggat pengiriman penawaran harga telah berakhir (waktu server WIB).
      */
     public function isOfferDeadlinePassed(): bool
@@ -257,6 +285,21 @@ class Participation extends Model
         $deadline = $package->offer_deadline;
 
         return $deadline !== null && now('Asia/Jakarta')->greaterThan($deadline);
+    }
+
+    /**
+     * Cek apakah hasil pemeriksaan administrasi sudah keluar (lulus, gugur, atau lanjut tahap berikutnya).
+     */
+    public function isAdministrationResultFinalized(): bool
+    {
+        return in_array($this->status, [
+            'lulus_administrasi',
+            'tidak_lulus_administrasi',
+            'penawaran',
+            'negosiasi',
+            'selesai',
+            'dibatalkan',
+        ], true);
     }
 
     /**

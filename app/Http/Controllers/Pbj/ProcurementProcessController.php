@@ -50,6 +50,9 @@ class ProcurementProcessController extends Controller
             default => [null, null],
         };
 
+        // Sinkronkan status tahap paket sesuai jadwal server WIB sebelum menyusun snapshot.
+        Package::syncPublishedStages($now);
+
         // Filter paket menurut tanggal publikasi, bukan tanggal pembuatan record.
         $base = Package::query()->whereNotNull('published_at')->where('published_at', '<=', now());
         if ($start) $base->where('published_at', '>=', $start->copy()->timezone(config('app.timezone')));
