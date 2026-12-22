@@ -41,7 +41,11 @@
 @endphp
 
 <div class="ng-page">
-    <div class="ng-breadcrumb">Admin PBJ / Negosiasi vendor</div>
+    <nav class="ng-breadcrumb" aria-label="Breadcrumb">
+        <span>Admin PBJ</span>
+        <span class="ng-breadcrumb-sep" aria-hidden="true">/</span>
+        <span>Negosiasi vendor</span>
+    </nav>
 
     <div class="ng-heading">
         <div>
@@ -82,7 +86,7 @@
         <section class="ng-hero">
             <div class="ng-hero-content">
                 <div class="ng-hero-meta">
-                    {{ $selectedPackage->kode }} / {{ $selectedPackage->jenis ?: 'Barang' }} · {{ $selectedPackage->kategori }}
+                    {{ $selectedPackage->kode }} <span class="ng-hero-sep" aria-hidden="true">/</span> {{ $selectedPackage->jenis ?: 'Barang' }} · {{ $selectedPackage->kategori }}
                 </div>
                 <h2>{{ $selectedPackage->nama }}</h2>
                 <p>
@@ -96,11 +100,15 @@
         {{-- Stepper 5 Tahap --}}
         <div class="ng-stepper" aria-label="Tahapan pengadaan">
             <div class="ng-step is-done">
-                <span class="ng-step-circle">&#10003;</span>
+                <span class="ng-step-circle" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                </span>
                 <span>Administrasi</span>
             </div>
             <div class="ng-step is-done">
-                <span class="ng-step-circle">&#10003;</span>
+                <span class="ng-step-circle" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                </span>
                 <span>Penawaran harga</span>
             </div>
             <div class="ng-step is-active">
@@ -199,14 +207,14 @@
                 <p class="ng-card-sub">PPN {{ $ppnRate }}% · Informasi internal terbatas untuk petugas berwenang.</p>
 
                 <div class="ng-table-wrap">
-                    <table class="ng-table">
+                    <table class="ng-table ng-table-history">
                         <thead>
                             <tr>
-                                <th style="min-width: 170px;">Tahap</th>
-                                <th style="min-width: 140px;">Sebelum PPN</th>
-                                <th style="min-width: 140px;">Setelah PPN</th>
-                                <th style="min-width: 150px;">Waktu permintaan</th>
-                                <th style="min-width: 150px;">Waktu respons</th>
+                                <th style="width: 22%; min-width: 170px;">Tahap</th>
+                                <th style="width: 20%; min-width: 140px;">Sebelum PPN</th>
+                                <th style="width: 20%; min-width: 140px;">Setelah PPN</th>
+                                <th style="width: 19%; min-width: 150px;">Waktu permintaan</th>
+                                <th style="width: 19%; min-width: 150px;">Waktu respons</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -366,7 +374,7 @@
                                 <button
                                     type="button"
                                     id="ng-toggle-resp-form"
-                                    class="ng-btn-outline"
+                                    class="ng-btn-subtle"
                                     aria-expanded="false"
                                 >
                                     Ubah respons
@@ -520,13 +528,13 @@
                 <h3 style="margin-bottom: 14px;">Status vendor lain · Internal</h3>
 
                 <div class="ng-table-wrap">
-                    <table class="ng-table">
+                    <table class="ng-table ng-table-others">
                         <thead>
                             <tr>
-                                <th style="min-width: 230px;">Vendor</th>
-                                <th style="min-width: 110px;">Putaran</th>
-                                <th style="min-width: 190px;">Harga terakhir sebelum PPN</th>
-                                <th style="min-width: 180px;">Status</th>
+                                <th style="width: 34%; min-width: 230px;">Vendor</th>
+                                <th style="width: 16%; min-width: 110px;">Putaran</th>
+                                <th style="width: 26%; min-width: 190px;">Harga terakhir sebelum PPN</th>
+                                <th style="width: 24%; min-width: 180px;">Status</th>
                             </tr>
                         </thead>
                         <tbody>

@@ -372,10 +372,13 @@ class NegotiationController extends Controller
 
                 return true;
             })
-            ->sortBy(function (Participation $p): int {
+            ->sortBy(function (Participation $p): array {
                 $latestNeg = $p->negotiations->sortByDesc('round')->first();
+                $price = (int) ($latestNeg?->harga_negosiasi_sebelum_ppn ?? $p->offer->subtotal);
+                $failedEval = $p->additional_eval_status === 'tidak_lulus' ? 1 : 0;
+                $isClosed = $p->negotiation_closed_at !== null ? 1 : 0;
 
-                return (int) ($latestNeg?->harga_negosiasi_sebelum_ppn ?? $p->offer->subtotal);
+                return [$failedEval, $isClosed, $price];
             })
             ->values();
     }
