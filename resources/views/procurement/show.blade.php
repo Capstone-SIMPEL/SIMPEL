@@ -14,10 +14,10 @@
             $package->published_at ? 'Tahun ' . $package->published_at->format('Y') : null,
         ]);
 
-        $crumbDetails = array_filter([
+        $crumbDetails = array_values(array_unique(array_filter([
             $package->jenis,
             $package->kategori,
-        ]);
+        ])));
     @endphp
 
     <a href="{{ route('procurement.index') }}" class="back-link">
@@ -42,15 +42,22 @@
         </div>
 
         <span class="d-pill badge-{{ $package->tahap }}">
-            {{ $package->status_judul }}
+            {{ $package->current_stage_title }}
         </span>
     </section>
 
     <div class="d-layout">
         <div class="d-main">
             <section class="card">
-                <h3>Deskripsi &amp; spesifikasi</h3>
-                <p class="muted-sm">{{ implode(' · ', $metaParts) }}</p>
+                <div class="d-card-head">
+                    <div>
+                        <h3>Deskripsi &amp; spesifikasi</h3>
+                        <p class="muted-sm">{{ implode(' · ', $metaParts) }}</p>
+                    </div>
+                    @if ($package->kategori)
+                        <span class="d-category-badge">Kategori: {{ $package->kategori }}</span>
+                    @endif
+                </div>
 
                 @if ($package->deskripsi)
                     <p class="d-desc">{{ $package->deskripsi }}</p>
@@ -202,7 +209,7 @@
                         @else
                             <strong>Hasil belum dipublikasikan</strong>
                             <p>
-                                Paket masih berada pada tahap {{ strtolower($package->tahap_label) }}.
+                                Paket masih berada pada tahap {{ strtolower($package->current_stage_label) }}.
                                 Pengumuman resmi akan tersedia setelah proses penetapan selesai.
                             </p>
                         @endif
@@ -216,11 +223,28 @@
                 <h3>Jadwal pengadaan</h3>
                 <p class="muted-sm">Seluruh waktu dalam WIB (UTC+7)</p>
 
-                @if (! empty($package->jadwal))
+                @php
+                    $timelineItems = $scheduleTimeline ?? $package->getScheduleTimeline();
+                @endphp
+                @if (! empty($timelineItems))
                     <dl class="timeline">
-                        @foreach ($package->jadwal as $schedule)
-                            <div class="timeline-item">
-                                <dt>{{ $schedule['label'] ?? '-' }}</dt>
+                        @foreach ($timelineItems as $schedule)
+                            <div @class([
+                                'timeline-item',
+                                'is-live' => ($schedule['status'] ?? null) === 'berlangsung',
+                                'is-done' => ($schedule['status'] ?? null) === 'selesai',
+                            ])>
+                                <dt>
+                                    <span>{{ $schedule['label'] ?? '-' }}</span>
+                                    @if (! empty($schedule['status_label']))
+                                        <span @class([
+                                            'timeline-status',
+                                            'is-live' => ($schedule['status'] ?? null) === 'berlangsung',
+                                            'is-done' => ($schedule['status'] ?? null) === 'selesai',
+                                            'is-upcoming' => ($schedule['status'] ?? null) === 'akan_datang',
+                                        ])>{{ $schedule['status_label'] }}</span>
+                                    @endif
+                                </dt>
                                 <dd>{{ $schedule['nilai'] ?? '-' }}</dd>
                             </div>
                         @endforeach
@@ -235,8 +259,9 @@
                 @auth
                     @if (auth()->user()->isVendor())
                         @php
-                            $canJoin = $package->tahap === \App\Models\Package::TAHAP_PENDAFTARAN
-                                && (! $package->batas_administrasi || ! $package->batas_administrasi->isPast());
+                            $regAccess = $registrationAccess ?? $package->canAcceptRegistration();
+                            $canJoin = (bool) ($regAccess['allowed'] ?? false);
+                            $joinBlockReason = $regAccess['reason'] ?? null;
                         @endphp
 
                         @if ($vendorParticipation)
@@ -284,9 +309,11 @@
                             @endif
                         @else
                             <p class="card-body-text">
-                                @if ($package->tahap !== \App\Models\Package::TAHAP_PENDAFTARAN)
+                                @if ($joinBlockReason)
+                                    {{ $joinBlockReason }}
+                                @elseif ($package->tahap !== \App\Models\Package::TAHAP_PENDAFTARAN)
                                     Pendaftaran untuk paket ini sedang ditutup karena paket berada pada tahap
-                                    <strong>{{ strtolower($package->tahap_label) }}</strong>.
+                                    <strong>{{ strtolower($package->current_stage_label) }}</strong>.
                                 @else
                                     Batas waktu pendaftaran paket ini telah berakhir.
                                 @endif

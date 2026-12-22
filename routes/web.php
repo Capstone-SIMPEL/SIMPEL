@@ -17,7 +17,6 @@ use App\Http\Controllers\Vendor\PriceOfferController;
 use App\Http\Controllers\Vendor\VendorDashboardController;
 use App\Http\Controllers\Vendor\VendorNegotiationController;
 use App\Http\Controllers\Vendor\VendorResultController;
-use App\Http\Controllers\Vendor\VendorAdministrationController;
 
 // Admin PBJ
 use App\Http\Controllers\Pbj\FinalEvaluationController;
@@ -59,6 +58,9 @@ Route::controller(ProcurementController::class)
 
         Route::get('/panduan-vendor', 'guide')
             ->name('guide');
+
+        Route::get('/evaluasi-vendor', 'vendorEvaluations')
+            ->name('vendor-evaluations');
 
     });
 
@@ -285,23 +287,6 @@ Route::middleware(['auth', 'role:vendor'])
                     ->name('participations.store');
 
             });
-
-
-        // ==========================================
-        // DOKUMEN ADMINISTRASI VENDOR (KF-08)
-        // ==========================================
-
-        Route::get('/pemeriksaan-administrasi', [VendorAdministrationController::class, 'index'])
-            ->name('administration.index');
-
-        Route::post('/pemeriksaan-administrasi/{participation}/dokumen/{documentType}/unggah', [VendorAdministrationController::class, 'upload'])
-            ->name('administration.upload');
-
-        Route::post('/pemeriksaan-administrasi/{participation}/kirim', [VendorAdministrationController::class, 'submit'])
-            ->name('administration.submit');
-
-        Route::get('/pemeriksaan-administrasi/{participation}/dokumen/{documentType}/unduh', [VendorAdministrationController::class, 'download'])
-            ->name('administration.download');
 
 
         // ==========================================

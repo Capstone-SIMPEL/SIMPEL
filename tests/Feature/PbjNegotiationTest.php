@@ -154,7 +154,7 @@ class PbjNegotiationTest extends TestCase
             ])
             ->assertSessionHasErrors('harga_negosiasi_sebelum_ppn');
 
-        // 2. Putaran 3 tidak diperbolehkan
+        // 2. Putaran 3 tidak diperbolehkan & tidak boleh melompat langsung ke putaran 2 sebelum putaran 1
         $this->actingAs($adminPbj)
             ->post(route('pbj.negotiations.store', $cakra), [
                 'round' => 3,
@@ -163,7 +163,23 @@ class PbjNegotiationTest extends TestCase
             ])
             ->assertSessionHasErrors('round');
 
-        // 3. Catat putaran 1 & putaran 2 untuk Cakra
+        $this->actingAs($adminPbj)
+            ->post(route('pbj.negotiations.store', $cakra), [
+                'round' => 2,
+                'harga_negosiasi_sebelum_ppn' => '120.000.000',
+                'return_to' => 'index',
+            ])
+            ->assertSessionHasErrors('round');
+
+        // Sebelum putaran 1: tidak ada dropdown putaran, form terkunci ke Putaran 1
+        $beforeRound1 = $this->actingAs($adminPbj)
+            ->get(route('pbj.negotiations.index', ['package' => $package->kode, 'participant' => $cakra->id]));
+        $beforeRound1->assertOk();
+        $beforeRound1->assertDontSee('id="ng-round-select"', false);
+        $beforeRound1->assertSee('value="Putaran 1"', false);
+        $beforeRound1->assertSee('Kirim permintaan putaran 1');
+
+        // 3. Catat putaran 1, lalu halaman menampilkan opsi lanjut ke putaran 2 tanpa dropdown
         $this->actingAs($adminPbj)
             ->post(route('pbj.negotiations.store', $cakra), [
                 'round' => 1,
@@ -176,6 +192,15 @@ class PbjNegotiationTest extends TestCase
                 'participant' => $cakra->id,
             ]))
             ->assertSessionHas('status');
+
+        $afterRound1 = $this->actingAs($adminPbj)
+            ->get(route('pbj.negotiations.index', ['package' => $package->kode, 'participant' => $cakra->id]));
+        $afterRound1->assertOk();
+        $afterRound1->assertDontSee('id="ng-round-select"', false);
+        $afterRound1->assertSee('Permintaan putaran 2');
+        $afterRound1->assertSee('+ Lanjut ke putaran 2');
+        $afterRound1->assertSee('value="Putaran 2"', false);
+        $afterRound1->assertSee('Kirim permintaan putaran 2');
 
         $this->actingAs($adminPbj)
             ->post(route('pbj.negotiations.store', $cakra), [
@@ -255,5 +280,103 @@ class PbjNegotiationTest extends TestCase
             'action' => AuditLog::ACTION_PRICE_CHANGED,
             'target_label' => 'Penutupan negosiasi — PT Cakra Teknologi Nusantara',
         ]);
+    }
+
+    public function test_vendor_negotiation_button_disables_after_round_1_response_and_reactivates_on_round_2(): void
+    {
+        $adminPbj = User::where('email', 'alya.prameswari@gmail.com')->firstOrFail();
+        $now = now('Asia/Jakarta');
+
+        $package = Package::factory()->create([
+            'kode' => 'PKT-2026-078',
+            'nama' => 'Paket Uji Turn Negosiasi',
+            'hps_sebelum_ppn' => 40000000,
+            'ppn_persen' => 0,
+            'hps_setelah_ppn' => 40000000,
+            'tahap' => Package::TAHAP_EVALUASI,
+            'published_at' => $now->copy()->subDays(3),
+        ]);
+
+        $vendorUser = User::factory()->create([
+            'role' => User::ROLE_VENDOR,
+            'status' => User::STATUS_AKTIF,
+        ]);
+        $vendor = Vendor::factory()->create([
+            'user_id' => $vendorUser->id,
+            'nama_perusahaan' => 'PT Turn Negosiasi',
+        ]);
+        $participation = Participation::create([
+            'vendor_id' => $vendor->id,
+            'package_id' => $package->id,
+            'status' => 'penawaran',
+            'registered_at' => $now->copy()->subDays(2),
+            'document_submitted_at' => $now->copy()->subDays(2),
+            'offer_submitted_at' => $now->copy()->subDay(),
+        ]);
+        ParticipationOffer::create([
+            'participation_id' => $participation->id,
+            'items' => [['nama' => 'Item', 'jumlah' => 1, 'satuan' => 'paket', 'harga_satuan' => 35000000, 'total_harga' => 35000000]],
+            'subtotal' => 35000000,
+            'ppn_persen' => 0,
+            'ppn_nominal' => 0,
+            'total_penawaran' => 35000000,
+            'status' => ParticipationOffer::STATUS_TERKIRIM,
+            'submitted_at' => $now->copy()->subDay(),
+        ]);
+
+        // 1. Admin mengirim permintaan Putaran 1 -> tombol vendor AKTIF
+        $this->actingAs($adminPbj)->post(route('pbj.negotiations.store', $participation), [
+            'round' => 1,
+            'harga_negosiasi_sebelum_ppn' => '32.000.000',
+            'catatan_admin' => 'Mohon turun ke 32 jt.',
+            'return_to' => 'index',
+        ])->assertSessionHas('status');
+
+        $round1 = PriceNegotiation::where('participation_id', $participation->id)->where('round', 1)->firstOrFail();
+
+        $r1PendingPage = $this->actingAs($vendorUser)->get(route('vendor.negotiations.index', ['paket' => $package->kode]));
+        $r1PendingPage->assertOk();
+        $r1PendingPage->assertSee('Respons putaran 1');
+        $this->assertDoesNotMatchRegularExpression('/<button[^>]*vn-submit-btn[^>]*disabled[^>]*>/s', $r1PendingPage->getContent());
+
+        // 2. Vendor mengirim respons Putaran 1 -> tombol menjadi MATI (disabled) dan submit ulang ditolak
+        $this->actingAs($vendorUser)->post(route('vendor.negotiations.respond', $round1), [
+            'harga_akhir_sebelum_ppn' => '33.000.000',
+            'tanggapan_vendor' => 'Kami ajukan 33 jt dulu.',
+        ])->assertSessionHas('status');
+
+        $r1DonePage = $this->actingAs($vendorUser)->get(route('vendor.negotiations.index', ['paket' => $package->kode]));
+        $r1DonePage->assertOk();
+        $this->assertMatchesRegularExpression('/<button[^>]*vn-submit-btn[^>]*disabled[^>]*>/s', $r1DonePage->getContent());
+
+        $this->actingAs($vendorUser)->post(route('vendor.negotiations.respond', $round1), [
+            'harga_akhir_sebelum_ppn' => '32.500.000',
+            'tanggapan_vendor' => 'Coba kirim ulang putaran 1.',
+        ])->assertSessionHas('error');
+
+        // 3. Admin mengirim permintaan Putaran 2 -> tombol vendor AKTIF LAGI untuk Putaran 2
+        $this->actingAs($adminPbj)->post(route('pbj.negotiations.store', $participation), [
+            'round' => 2,
+            'harga_negosiasi_sebelum_ppn' => '31.500.000',
+            'catatan_admin' => 'Mohon pertimbangkan 31,5 jt untuk putaran 2.',
+            'return_to' => 'index',
+        ])->assertSessionHas('status');
+
+        $round2 = PriceNegotiation::where('participation_id', $participation->id)->where('round', 2)->firstOrFail();
+
+        $r2PendingPage = $this->actingAs($vendorUser)->get(route('vendor.negotiations.index', ['paket' => $package->kode]));
+        $r2PendingPage->assertOk();
+        $r2PendingPage->assertSee('Respons putaran 2');
+        $this->assertDoesNotMatchRegularExpression('/<button[^>]*vn-submit-btn[^>]*disabled[^>]*>/s', $r2PendingPage->getContent());
+
+        // 4. Vendor mengirim respons Putaran 2 -> tombol kembali MATI (disabled)
+        $this->actingAs($vendorUser)->post(route('vendor.negotiations.respond', $round2), [
+            'harga_akhir_sebelum_ppn' => '31.500.000',
+            'tanggapan_vendor' => 'Setuju 31,5 jt.',
+        ])->assertSessionHas('status');
+
+        $r2DonePage = $this->actingAs($vendorUser)->get(route('vendor.negotiations.index', ['paket' => $package->kode]));
+        $r2DonePage->assertOk();
+        $this->assertMatchesRegularExpression('/<button[^>]*vn-submit-btn[^>]*disabled[^>]*>/s', $r2DonePage->getContent());
     }
 }

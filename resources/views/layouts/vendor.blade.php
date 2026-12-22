@@ -106,12 +106,6 @@
                     </svg>
                     <span>Dokumen administrasi</span>
                 </a>
-                <a href="{{ route('vendor.administration.index') }}"
-                   @class(['admin-nav-item', 'active' => request()->routeIs('vendor.administration.*')])
-                   @if (request()->routeIs('vendor.administration.*')) aria-current="page" @endif>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
-                    <span>Pengiriman dokumen (alur utama)</span>
-                </a>
                 <a
                     href="{{ route('vendor.offers.index') }}"
                     @class(['admin-nav-item', 'active' => request()->routeIs('vendor.offers.*')])

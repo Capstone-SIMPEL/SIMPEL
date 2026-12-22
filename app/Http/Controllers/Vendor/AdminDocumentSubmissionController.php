@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Package;
 use App\Models\Participation;
 use App\Models\ParticipationDocument;
 use App\Models\SystemSetting;
@@ -26,6 +27,8 @@ class AdminDocumentSubmissionController extends Controller
         $vendor = $user->vendor;
 
         abort_unless($vendor !== null, 404, 'Profil perusahaan untuk akun ini belum tersedia.');
+
+        Package::syncPublishedStages();
 
         $participations = Participation::query()
             ->with(['package', 'documents.legalDocument'])
@@ -62,12 +65,18 @@ class AdminDocumentSubmissionController extends Controller
         $requiredTotal = 0;
         $requiredDone = 0;
         $isLocked = true;
+        $isAdminNotStarted = false;
+        $isResultFinalized = false;
+        $adminStart = null;
         $deadline = null;
 
         if ($selectedParticipation && $selectedParticipation->package) {
             $package = $selectedParticipation->package;
+            $adminStart = $package->admin_start;
             $deadline = $package->admin_deadline;
-            $isLocked = $selectedParticipation->isAdminDeadlinePassed();
+            $isAdminNotStarted = $selectedParticipation->isAdminWindowNotStarted();
+            $isResultFinalized = $selectedParticipation->isAdministrationResultFinalized();
+            $isLocked = $selectedParticipation->isAdminDeadlinePassed() || $isAdminNotStarted;
 
             $uploadedByName = $selectedParticipation->documents->keyBy(
                 static fn (ParticipationDocument $doc): string => mb_strtolower(trim($doc->document_name))
@@ -108,6 +117,9 @@ class AdminDocumentSubmissionController extends Controller
             'requiredDone' => $requiredDone,
             'allRequiredReady' => $requiredTotal > 0 && $requiredDone >= $requiredTotal,
             'isLocked' => $isLocked,
+            'isAdminNotStarted' => $isAdminNotStarted,
+            'isResultFinalized' => $isResultFinalized,
+            'adminStart' => $adminStart,
             'deadline' => $deadline,
             'allowedFormatsLabel' => $uploadPolicy['label'],
             'allowedAcceptAttr' => $uploadPolicy['accept'],
@@ -124,6 +136,27 @@ class AdminDocumentSubmissionController extends Controller
         $participation->load('package');
 
         abort_unless($vendor !== null && $participation->vendor_id === $vendor->id, 403);
+
+        $participation->package?->syncStageFromSchedule();
+
+        if ($participation->isAdminWindowNotStarted()) {
+            $openAt = $participation->package?->admin_start?->copy()->locale('id')->translatedFormat('j F Y, H.i');
+
+            return redirect()
+                ->route('vendor.admin-docs.index', ['paket' => $participation->package?->kode])
+                ->with(
+                    'error',
+                    $openAt
+                        ? "Tahap unggah dokumen administrasi belum dibuka. Jadwal dimulai pada {$openAt} WIB."
+                        : 'Tahap unggah dokumen administrasi belum dibuka sesuai jadwal.'
+                );
+        }
+
+        if ($participation->isAdministrationResultFinalized()) {
+            return redirect()
+                ->route('vendor.admin-docs.index', ['paket' => $participation->package?->kode])
+                ->with('error', 'Dokumen administrasi tidak dapat diubah karena hasil pemeriksaan administrasi sudah keluar.');
+        }
 
         if ($participation->isAdminDeadlinePassed()) {
             return redirect()
@@ -247,6 +280,27 @@ class AdminDocumentSubmissionController extends Controller
 
         $package = $participation->package;
         abort_unless($package !== null, 404);
+
+        $package->syncStageFromSchedule();
+
+        if ($participation->isAdminWindowNotStarted()) {
+            $openAt = $package->admin_start?->copy()->locale('id')->translatedFormat('j F Y, H.i');
+
+            return redirect()
+                ->route('vendor.admin-docs.index', ['paket' => $package->kode])
+                ->with(
+                    'error',
+                    $openAt
+                        ? "Pengiriman ditolak: tahap unggah dokumen administrasi baru dibuka pada {$openAt} WIB."
+                        : 'Pengiriman ditolak: tahap unggah dokumen administrasi belum dibuka sesuai jadwal.'
+                );
+        }
+
+        if ($participation->isAdministrationResultFinalized()) {
+            return redirect()
+                ->route('vendor.admin-docs.index', ['paket' => $package->kode])
+                ->with('error', 'Pengiriman ulang tidak dapat dilakukan karena hasil pemeriksaan administrasi sudah keluar.');
+        }
 
         if ($participation->isAdminDeadlinePassed()) {
             return redirect()

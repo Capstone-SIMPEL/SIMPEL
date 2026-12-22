@@ -39,7 +39,7 @@ class PbjFinalEvaluationTest extends TestCase
         $response->assertOk();
         $response->assertSee('Evaluasi akhir &amp; penetapan', false);
         $response->assertSee('Evaluasi akhir · Internal');
-        $response->assertSee('Evaluasi tambahan · Opsional');
+        $response->assertDontSee('Evaluasi penilaian vendor · Opsional');
         $response->assertSee('Peringkat akhir vendor yang lulus');
         $response->assertSee('Keputusan penetapan');
         $response->assertSee('Ringkasan keputusan');
@@ -132,9 +132,7 @@ class PbjFinalEvaluationTest extends TestCase
             ->get(route('pbj.final-evaluation.index', ['package' => $package->kode]));
         $beforeAward->assertOk();
         $beforeAward->assertSee('Seluruh negosiasi telah ditutup');
-        $beforeAward->assertSee('Presentasi teknis 3 calon');
-        $beforeAward->assertSee('17 Juni 2026, 08.00 WIB');
-        $beforeAward->assertSee('Kompatibilitas sesuai · Berita acara CTN.pdf');
+        $beforeAward->assertDontSee('Evaluasi penilaian vendor · Opsional');
         $beforeAward->assertSee('1 · PT Cakra Teknologi Nusantara');
         $beforeAward->assertSee('Rp123.000.000');
         $beforeAward->assertSee('Rp136.530.000');
@@ -183,6 +181,35 @@ class PbjFinalEvaluationTest extends TestCase
             'package_id' => $package->id,
             'action' => AuditLog::ACTION_WINNER_AWARDED,
         ]);
+
+        // 5b. Setelah pemenang ditetapkan, Evaluasi penilaian vendor · Opsional muncul di bawah Keputusan penetapan
+        $afterAward = $this->actingAs($adminPbj)
+            ->get(route('pbj.final-evaluation.index', ['package' => $package->kode]));
+        $afterAward->assertOk();
+        $afterAward->assertSee('Ditetapkan');
+        $afterAward->assertSee('Evaluasi penilaian vendor · Opsional');
+        $afterAward->assertSee('Ubah evaluasi');
+        $afterAward->assertSee('Simpan evaluasi tambahan');
+        $afterAwardHtml = $afterAward->getContent();
+        $this->assertNotFalse(strpos($afterAwardHtml, 'Keputusan penetapan'));
+        $this->assertNotFalse(strpos($afterAwardHtml, 'Evaluasi penilaian vendor · Opsional'));
+        $this->assertNotFalse(strpos($afterAwardHtml, 'Publikasi hasil · Terpisah dari keputusan internal'));
+        $this->assertGreaterThan(
+            strpos($afterAwardHtml, 'Keputusan penetapan'),
+            strpos($afterAwardHtml, 'Evaluasi penilaian vendor · Opsional')
+        );
+        $this->assertLessThan(
+            strpos($afterAwardHtml, 'Publikasi hasil · Terpisah dari keputusan internal'),
+            strpos($afterAwardHtml, 'Evaluasi penilaian vendor · Opsional')
+        );
+
+        // Pastikan daftar vendor pada Evaluasi tambahan · Opsional hanya memuat vendor pemenang
+        $additionalCardStart = strpos($afterAwardHtml, 'id="fe-additional-card"');
+        $additionalCardEnd = strpos($afterAwardHtml, '</section>', $additionalCardStart);
+        $additionalCardHtml = substr($afterAwardHtml, $additionalCardStart, $additionalCardEnd - $additionalCardStart);
+        $this->assertStringContainsString('PT Cakra Teknologi Nusantara', $additionalCardHtml);
+        $this->assertStringNotContainsString('PT Aruna Sistem Digital', $additionalCardHtml);
+        $this->assertStringNotContainsString('PT Lentera Data Solusi', $additionalCardHtml);
 
         // 6. Publikasikan hasil
         $summary = 'Pengadaan Switch Jaringan telah ditetapkan. Peserta dapat melihat hasil masing-masing melalui akun SIMPEL.';

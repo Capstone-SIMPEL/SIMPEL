@@ -252,6 +252,16 @@
             background: #f8fafc;
             color: #64748b;
         }
+        .vn-submit-btn:disabled,
+        .vn-submit-btn:disabled:hover {
+            background: #e2e8f0;
+            border-color: #cbd5e1;
+            color: #64748b;
+            opacity: 0.85;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
         .vn-ppn-text {
             font-size: 12.5px;
             color: #475569;
@@ -367,12 +377,21 @@
     </section>
 
     {{-- Stepper --}}
+    @php
+        $negStepLabels = ['Administrasi', 'Penawaran harga', 'Negosiasi', 'Penetapan', 'Hasil'];
+        $negActiveStep = max(3, $package->vendor_stepper_step);
+    @endphp
     <div class="vn-stepper" aria-label="Tahapan pengadaan">
-        <div class="vn-step is-done"><span class="vn-step-circle">&#10003;</span> Administrasi</div>
-        <div class="vn-step is-done"><span class="vn-step-circle">&#10003;</span> Penawaran harga</div>
-        <div class="vn-step is-active"><span class="vn-step-circle">3</span> Negosiasi</div>
-        <div class="vn-step"><span class="vn-step-circle">4</span> Penetapan</div>
-        <div class="vn-step"><span class="vn-step-circle">5</span> Hasil</div>
+        @foreach ($negStepLabels as $idx => $stepLabel)
+            @php
+                $stepNum = $idx + 1;
+                $isStepDone = $stepNum < $negActiveStep;
+                $isStepActive = $stepNum === $negActiveStep;
+            @endphp
+            <div @class(['vn-step', 'is-done' => $isStepDone, 'is-active' => $isStepActive])>
+                <span class="vn-step-circle">{!! $isStepDone ? '&#10003;' : $stepNum !!}</span> {{ $stepLabel }}
+            </div>
+        @endforeach
     </div>
 
     {{-- Riwayat harga perusahaan Anda --}}
@@ -490,6 +509,8 @@
                     : (int) $activeRound->harga_negosiasi_sebelum_ppn;
                 $defaultPpn = (int) round($defaultPrice * ($ppnRate / 100));
                 $defaultTotal = $defaultPrice + $defaultPpn;
+                $hasRespondedActiveRound = $activeRound->status !== \App\Models\PriceNegotiation::STATUS_MENUNGGU;
+                $isRoundLocked = $isClosed || $hasRespondedActiveRound;
             @endphp
 
             <form
@@ -508,7 +529,7 @@
                     name="harga_akhir_sebelum_ppn"
                     value="{{ $defaultPrice > 0 ? number_format($defaultPrice, 0, ',', '.') : '' }}"
                     class="vn-input"
-                    @disabled($isClosed)
+                    @disabled($isRoundLocked)
                     required
                 >
 
@@ -527,21 +548,23 @@
                     class="vn-textarea"
                     maxlength="2000"
                     placeholder="Kami menyetujui penyesuaian harga dengan spesifikasi yang sama."
-                    @disabled($isClosed)
+                    @disabled($isRoundLocked)
                     required
                 >{{ old('tanggapan_vendor', $activeRound->tanggapan_vendor) }}</textarea>
 
                 @if (! $isClosed)
                     <div style="margin-top: 14px;">
-                        <button type="submit" class="btn btn-yellow">
+                        <button type="submit" class="btn btn-yellow vn-submit-btn" @disabled($hasRespondedActiveRound)>
                             Tinjau &amp; kirim respons
                         </button>
                     </div>
                     <p class="vn-footnote">
-                        @if ($activeRound->status === \App\Models\PriceNegotiation::STATUS_MENUNGGU)
+                        @if (! $hasRespondedActiveRound)
                             Draf belum dikirim. Harga aktif tetap {{ $formatRp($lastActiveTotal) }} setelah PPN hingga respons diterima.
+                        @elseif ($activeRound->round < $maxRounds)
+                            Respons putaran {{ $activeRound->round }} telah dikirim. Menunggu permintaan putaran {{ $activeRound->round + 1 }} atau penutupan negosiasi dari Admin PBJ.
                         @else
-                            Respons Anda telah dikirim. Anda dapat memperbarui hingga Admin PBJ menutup negosiasi.
+                            Respons putaran {{ $activeRound->round }} telah dikirim. Menunggu penutupan negosiasi dari Admin PBJ.
                         @endif
                     </p>
                 @else

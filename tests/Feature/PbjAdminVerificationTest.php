@@ -155,11 +155,21 @@ class PbjAdminVerificationTest extends TestCase
             ])
             ->assertSessionHas('status');
 
+        $packageParticipants = Participation::query()
+            ->where('package_id', $package->id)
+            ->latest('document_submitted_at')
+            ->latest('registered_at')
+            ->get()
+            ->values();
+        $currentIndex = $packageParticipants->search(fn (Participation $item): bool => $item->id === $participation->id);
+        $expectedNext = $packageParticipants[$currentIndex + 1] ?? $participation;
+        $this->assertNotSame($participation->id, $expectedNext->id);
+
         $this->actingAs($adminPbj)
             ->post(route('pbj.verification.publish', $participation), [
                 'return_to' => 'verification',
             ])
-            ->assertRedirect(route('pbj.verification.index', ['participation' => $participation->id]))
+            ->assertRedirect(route('pbj.verification.index', ['participation' => $expectedNext->id]))
             ->assertSessionHas('status');
 
         $participation->refresh();

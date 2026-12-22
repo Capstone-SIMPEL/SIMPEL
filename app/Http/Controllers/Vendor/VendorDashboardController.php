@@ -15,6 +15,8 @@ class VendorDashboardController extends Controller
 {
     public function index(Request $request): View
     {
+        Package::syncPublishedStages();
+
         $vendor = $request->user()->vendor;
 
         $showAll = $request->query('view') === 'participations';

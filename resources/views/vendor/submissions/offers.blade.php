@@ -256,24 +256,39 @@
             gap: 18px;
             align-items: start;
         }
-        .dkh-check-list {
-            list-style: none;
-            margin: 14px 0 18px;
-            padding: 0;
+        .dkh-hps-grid {
             display: grid;
-            gap: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 14px 0 18px;
         }
-        .dkh-check-list li {
-            display: flex;
-            align-items: flex-start;
-            gap: 9px;
+        .dkh-hps-box {
+            padding: 12px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .dkh-hps-box.is-highlight {
+            border-color: #fde68a;
+            background: #fffbeb;
+        }
+        .dkh-hps-label {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+        .dkh-hps-value {
+            display: block;
+            font-size: 15px;
+            font-weight: 800;
+            color: #092d58;
+            font-variant-numeric: tabular-nums;
+        }
+        .dkh-hps-empty {
+            margin: 12px 0 18px;
             font-size: 13px;
-            color: #334155;
-        }
-        .dkh-check-icon {
-            color: #0f172a;
-            font-weight: 700;
-            flex-shrink: 0;
+            color: #64748b;
         }
         .dkh-actions {
             display: flex;
@@ -482,31 +497,27 @@
                     @endif
                 </p>
             </div>
-            <span class="dkh-hero-pill">Penawaran harga</span>
+            <span class="dkh-hero-pill">{{ $package?->current_stage_label ?: 'Penawaran harga' }}</span>
         </section>
 
         {{-- Stepper --}}
+        @php
+            $offerStepLabels = ['Administrasi', 'Penawaran harga', 'Negosiasi', 'Penetapan', 'Hasil'];
+            $pkgStep = $package?->vendor_stepper_step ?? 2;
+            $offerActiveStep = $canSubmitOffer ? max(2, $pkgStep) : max(1, $pkgStep);
+        @endphp
         <div class="dkh-stepper" aria-label="Tahapan pengadaan">
-            <div class="dkh-step {{ $canSubmitOffer ? 'is-done' : '' }}">
-                <span class="dkh-step-circle">{!! $canSubmitOffer ? '&#10003;' : '1' !!}</span>
-                <span>Administrasi</span>
-            </div>
-            <div class="dkh-step is-active">
-                <span class="dkh-step-circle">2</span>
-                <span>Penawaran harga</span>
-            </div>
-            <div class="dkh-step">
-                <span class="dkh-step-circle">3</span>
-                <span>Negosiasi</span>
-            </div>
-            <div class="dkh-step">
-                <span class="dkh-step-circle">4</span>
-                <span>Penetapan</span>
-            </div>
-            <div class="dkh-step">
-                <span class="dkh-step-circle">5</span>
-                <span>Hasil</span>
-            </div>
+            @foreach ($offerStepLabels as $idx => $stepLabel)
+                @php
+                    $stepNum = $idx + 1;
+                    $isStepDone = $stepNum < $offerActiveStep || ($stepNum === 1 && $canSubmitOffer);
+                    $isStepActive = $stepNum === $offerActiveStep && ! $isStepDone;
+                @endphp
+                <div @class(['dkh-step', 'is-done' => $isStepDone, 'is-active' => $isStepActive])>
+                    <span class="dkh-step-circle">{!! $isStepDone ? '&#10003;' : $stepNum !!}</span>
+                    <span>{{ $stepLabel }}</span>
+                </div>
+            @endforeach
         </div>
 
         {{-- Banner Status --}}
@@ -525,6 +536,24 @@
                         <a href="{{ route('vendor.admin-docs.index', ['paket' => $package?->kode]) }}" class="vendor-inline-link">
                             Buka Dokumen administrasi &rarr;
                         </a>
+                    </p>
+                </div>
+            </div>
+        @elseif (! empty($isOfferNotStarted))
+            <div class="dkh-banner is-locked" role="status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <div>
+                    <strong>Tahap penawaran harga belum dibuka</strong>
+                    <p>
+                        Anda telah lulus administrasi, namun pemasukan harga untuk paket {{ $package?->kode }} baru dibuka mulai
+                        @if (! empty($offerStart))
+                            <strong>{{ $offerStart->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB</strong>.
+                        @else
+                            sesuai jadwal penawaran harga paket.
+                        @endif
                     </p>
                 </div>
             </div>
@@ -659,33 +688,53 @@
                 </p>
             </section>
 
-            {{-- Grid Bawah: Ulasan sebelum mengirim (Kiri) + Total penawaran Anda (Kanan) --}}
+            {{-- Grid Bawah: Harga Perkiraan Sendiri / HPS (Kiri) + Total penawaran Anda (Kanan) --}}
             <div class="dkh-bottom-grid">
                 <div>
+                    @php
+                        $legacyHps = is_array($package?->kebutuhan) && isset($package->kebutuhan['hps'])
+                            ? (int) $package->kebutuhan['hps']
+                            : null;
+                        $hpsSebelumPpn = $package?->hps_sebelum_ppn;
+                        $hpsPpnPersen = $package?->ppn_persen ?? $ppnRate;
+                        $hpsSetelahPpn = $package?->hps_setelah_ppn
+                            ?? ($hpsSebelumPpn !== null
+                                ? (int) round(($hpsSebelumPpn * (100 + $hpsPpnPersen)) / 100)
+                                : $legacyHps);
+                    @endphp
                     <section class="dkh-card">
-                        <h2>Ulasan sebelum mengirim</h2>
-                        <ul class="dkh-check-list">
-                            <li>
-                                <span class="dkh-check-icon" aria-hidden="true">&#10003;</span>
-                                <span>Jumlah dan spesifikasi mengikuti template paket.</span>
-                            </li>
-                            <li>
-                                <span class="dkh-check-icon" aria-hidden="true">&#10003;</span>
-                                <span>Harga satuan dan total telah diperiksa.</span>
-                            </li>
-                            <li>
-                                <span class="dkh-check-icon" aria-hidden="true">&#10003;</span>
-                                <span>Penawaran ini hanya berisi harga perusahaan Anda.</span>
-                            </li>
-                        </ul>
+                        <h2>Harga Perkiraan Sendiri (HPS)</h2>
+                        <p class="dkh-card-sub" style="margin-bottom: 0;">Nominal HPS internal paket yang ditetapkan oleh Admin PBJ.</p>
+
+                        @if ($hpsSebelumPpn !== null || $hpsSetelahPpn !== null)
+                            <div class="dkh-hps-grid">
+                                @if ($hpsSebelumPpn !== null)
+                                    <div class="dkh-hps-box">
+                                        <span class="dkh-hps-label">HPS sebelum PPN</span>
+                                        <strong class="dkh-hps-value">Rp {{ number_format($hpsSebelumPpn, 0, ',', '.') }}</strong>
+                                    </div>
+                                @endif
+
+                                <div class="dkh-hps-box">
+                                    <span class="dkh-hps-label">Tarif PPN</span>
+                                    <strong class="dkh-hps-value">{{ $hpsPpnPersen }}%</strong>
+                                </div>
+
+                                @if ($hpsSetelahPpn !== null)
+                                    <div class="dkh-hps-box is-highlight">
+                                        <span class="dkh-hps-label">HPS setelah PPN</span>
+                                        <strong class="dkh-hps-value">Rp {{ number_format($hpsSetelahPpn, 0, ',', '.') }}</strong>
+                                    </div>
+                                @endif
+                            </div>
+                        @else
+                            <p class="dkh-hps-empty">Nilai HPS belum ditetapkan untuk paket ini.</p>
+                        @endif
 
                         @if ($isEditable)
                             <div class="dkh-actions">
                                 <button type="submit" name="action" value="submit" class="btn btn-yellow">
-                                    {{ $isSubmitted ? 'Tinjau & kirim ulang' : 'Tinjau & kirim penawaran' }}
-                                </button>
-                                <button type="submit" name="action" value="draft" class="btn btn-outline">
-                                    Simpan draf
+                                    Kirim penawaran
                                 </button>
                             </div>
                         @elseif ($offer)

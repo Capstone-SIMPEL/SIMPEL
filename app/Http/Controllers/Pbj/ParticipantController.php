@@ -53,6 +53,7 @@ class ParticipantController extends Controller
     public function index(Request $request): View
     {
         // DAFTAR PAKET PENGADAAN
+        Package::syncPublishedStages();
 
         $packages = Package::published()
             ->latest('published_at')
@@ -189,6 +190,8 @@ class ParticipantController extends Controller
 
     public function verification(Request $request): View
     {
+        Package::syncPublishedStages();
+
         $packages = Package::published()
             ->latest('published_at')
             ->get();
@@ -782,10 +785,25 @@ class ParticipantController extends Controller
             ? "Hasil verifikasi telah dipublikasikan. {$vendor->nama_perusahaan} dinyatakan lulus administrasi dan kini dapat mengakses Harga penawaran."
             : "Hasil verifikasi telah dipublikasikan. {$vendor->nama_perusahaan} dinyatakan tidak lulus administrasi.";
 
+        $packageParticipants = Participation::query()
+            ->where('package_id', $package->id)
+            ->latest('document_submitted_at')
+            ->latest('registered_at')
+            ->get()
+            ->values();
+
+        $currentIndex = $packageParticipants->search(
+            static fn (Participation $item): bool => $item->id === $participation->id
+        );
+
+        $targetParticipation = ($currentIndex !== false && isset($packageParticipants[$currentIndex + 1]))
+            ? $packageParticipants[$currentIndex + 1]
+            : $participation;
+
         $returnTo = (string) $request->input('return_to', 'participants');
         $redirectRoute = $returnTo === 'verification'
-            ? route('pbj.verification.index', ['participation' => $participation->id])
-            : route('pbj.participants.documents', $participation);
+            ? route('pbj.verification.index', ['participation' => $targetParticipation->id])
+            : route('pbj.participants.documents', $targetParticipation);
 
         return redirect($redirectRoute)
             ->with('status', $msg);

@@ -213,7 +213,7 @@
                 @if ($selectedPackage->is_selesai)
                     Paket dinyatakan selesai {{ $formatDateOnly($completedDate) }} · Informasi evaluasi dan harga hanya untuk internal.
                 @else
-                    Status tahap saat ini: {{ $selectedPackage->tahap_label }} · Informasi evaluasi dan harga hanya untuk internal.
+                    Status tahap saat ini: {{ $selectedPackage->current_stage_label }} · Informasi evaluasi dan harga hanya untuk internal.
                 @endif
             </p>
 

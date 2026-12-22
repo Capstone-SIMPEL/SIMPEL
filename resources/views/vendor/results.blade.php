@@ -490,7 +490,7 @@
                 </p>
             </div>
             <span class="hr-hero-pill">
-                {{ $selectedRow['is_published'] ? 'Hasil dipublikasikan' : $selPkg->tahap_label }}
+                {{ $selectedRow['is_published'] ? 'Hasil dipublikasikan' : $selPkg->current_stage_label }}
             </span>
         </section>
 

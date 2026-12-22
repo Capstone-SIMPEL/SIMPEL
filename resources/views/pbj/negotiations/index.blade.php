@@ -254,7 +254,7 @@
                     {{-- Permintaan putaran terbaru --}}
                     <section class="ng-card">
                         <div class="ng-card-head">
-                            <h3>Permintaan putaran {{ $latestNegotiation?->round ?? $nextRound }}</h3>
+                            <h3>Permintaan putaran {{ $nextRound }}</h3>
                             @if ($canAddRound)
                                 <button
                                     type="button"
@@ -262,7 +262,7 @@
                                     class="ng-btn-outline"
                                     aria-expanded="{{ $openRoundFormInitially ? 'true' : 'false' }}"
                                 >
-                                    {{ $roundCount === 0 ? 'Buat putaran 1' : "+ Buat putaran {$nextRound}" }}
+                                    {{ $roundCount === 0 ? 'Buat putaran 1' : "+ Lanjut ke putaran {$nextRound}" }}
                                 </button>
                             @endif
                         </div>
@@ -320,16 +320,16 @@
                                             >
                                         </div>
                                         <div>
-                                            <label for="ng-round-select" class="ng-label">Putaran</label>
-                                            <div class="ng-select-wrap">
-                                                <select id="ng-round-select" name="round" class="ng-select-control" style="height: 42px;">
-                                                    <option value="1" @selected((int) old('round', $nextRound) === 1)>Putaran 1</option>
-                                                    <option value="2" @selected((int) old('round', $nextRound) === 2)>Putaran 2</option>
-                                                </select>
-                                                <svg class="ng-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <polyline points="6 9 12 15 18 9"/>
-                                                </svg>
-                                            </div>
+                                            <label for="ng-round-display" class="ng-label">Putaran</label>
+                                            <input
+                                                id="ng-round-display"
+                                                type="text"
+                                                class="ng-input"
+                                                value="Putaran {{ $nextRound }}"
+                                                readonly
+                                                style="background: #f8fafc; font-weight: 600;"
+                                            >
+                                            <input type="hidden" name="round" value="{{ $nextRound }}">
                                         </div>
                                     </div>
 
@@ -624,8 +624,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!form) return;
 
     const input = document.getElementById('ng-price-input');
-    const roundSelect = document.getElementById('ng-round-select');
-    const submitBtn = document.getElementById('ng-submit-round-btn');
     const ppnEl = form.querySelector('[data-ng-ppn]');
     const totalEl = form.querySelector('[data-ng-total]');
     const diffEl = form.querySelector('[data-ng-diff]');
@@ -665,13 +663,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (input) {
         input.addEventListener('input', recalc);
-    }
-    if (roundSelect && submitBtn) {
-        const syncRoundBtn = () => {
-            submitBtn.textContent = `Kirim permintaan putaran ${roundSelect.value}`;
-        };
-        roundSelect.addEventListener('change', syncRoundBtn);
-        syncRoundBtn();
     }
     recalc();
 });

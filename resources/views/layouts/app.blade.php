@@ -57,16 +57,16 @@
                         Informasi pengadaan
                     </a>
                     <a
-                        href="{{ route('announcements') }}"
-                        @class(['topnav-link', 'active' => request()->routeIs('announcements')])
-                    >
-                        Pengumuman
-                    </a>
-                    <a
                         href="{{ route('guide') }}"
                         @class(['topnav-link', 'active' => request()->routeIs('guide')])
                     >
                         Panduan vendor
+                    </a>
+                    <a
+                        href="{{ route('vendor-evaluations') }}"
+                        @class(['topnav-link', 'active' => request()->routeIs('vendor-evaluations')])
+                    >
+                        Evaluasi vendor
                     </a>
                 </div>
 

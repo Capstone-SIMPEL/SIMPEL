@@ -42,19 +42,12 @@ class ParticipationController extends Controller
             abort(404);
         }
 
-        // Memastikan pendaftaran masih dibuka
-        if ($package->tahap !== Package::TAHAP_PENDAFTARAN) {
+        // Memastikan pendaftaran masih dibuka sesuai jadwal dan tahapan paket
+        $registrationAccess = $package->canAcceptRegistration();
+        if (! $registrationAccess['allowed']) {
             return back()->with(
                 'error',
-                'Paket ini tidak sedang membuka pendaftaran.'
-            );
-        }
-
-        // Memeriksa batas waktu pendaftaran
-        if ($package->batas_administrasi && $package->batas_administrasi->isPast()) {
-            return back()->with(
-                'error',
-                'Batas waktu pendaftaran paket telah berakhir.'
+                $registrationAccess['reason'] ?? 'Paket ini tidak sedang membuka pendaftaran.'
             );
         }
 

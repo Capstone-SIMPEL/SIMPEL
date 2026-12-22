@@ -429,4 +429,130 @@ class PbjPackageCreateTest extends TestCase
         $response->assertSee('value="'.$today.'"', false);
         $response->assertDontSee('pbj-date-dropdown');
     }
+
+    public function test_create_form_renders_ppn_dropdown_with_11_0_and_manual_options(): void
+    {
+        $admin = $this->createAdminPbj();
+
+        $response = $this->actingAs($admin)->get(route('pbj.packages.create'));
+        $response->assertOk();
+
+        $response->assertSee('name="ppn_mode"', false);
+        $response->assertSee('<option value="11" selected>11%</option>', false);
+        $response->assertSee('<option value="0" >0%</option>', false);
+        $response->assertSee('<option value="manual" >Isi manual</option>', false);
+        $response->assertSee('name="ppn_persen_manual"', false);
+        $response->assertSee('id="hps_setelah_ppn"', false);
+        $response->assertDontSee('pbj-ppn-static');
+    }
+
+    public function test_store_package_supports_zero_and_manual_ppn_rates_and_validates_manual_input(): void
+    {
+        Storage::fake('public');
+        $admin = $this->createAdminPbj();
+        $today = now('Asia/Jakarta')->toDateString();
+
+        $basePayload = [
+            'kategori' => 'Barang',
+            'unit_penyelenggara' => 'Fakultas Psikologi Universitas Indonesia',
+            'tanggal_pengadaan' => $today,
+            'deskripsi' => 'Paket uji perhitungan tarif PPN.',
+            'dokumen' => $this->fakeRequiredDocuments(),
+            'action' => 'draft',
+        ];
+
+        // Tarif PPN 0%
+        $this->actingAs($admin)
+            ->post(route('pbj.packages.store'), array_merge($basePayload, [
+                'nama' => 'Paket PPN Nol Persen',
+                'hps_sebelum_ppn' => '150.000.000',
+                'ppn_mode' => '0',
+            ]))
+            ->assertRedirect(route('pbj.packages.index'));
+
+        $zeroPackage = Package::where('nama', 'Paket PPN Nol Persen')->firstOrFail();
+        $this->assertSame(150000000, $zeroPackage->hps_sebelum_ppn);
+        $this->assertSame(0, $zeroPackage->ppn_persen);
+        $this->assertSame(150000000, $zeroPackage->hps_setelah_ppn);
+
+        // Tarif PPN manual 12%
+        $this->actingAs($admin)
+            ->post(route('pbj.packages.store'), array_merge($basePayload, [
+                'nama' => 'Paket PPN Manual 12 Persen',
+                'hps_sebelum_ppn' => '150.000.000',
+                'ppn_mode' => 'manual',
+                'ppn_persen_manual' => '12',
+            ]))
+            ->assertRedirect(route('pbj.packages.index'));
+
+        $manualPackage = Package::where('nama', 'Paket PPN Manual 12 Persen')->firstOrFail();
+        $this->assertSame(150000000, $manualPackage->hps_sebelum_ppn);
+        $this->assertSame(12, $manualPackage->ppn_persen);
+        $this->assertSame(168000000, $manualPackage->hps_setelah_ppn);
+
+        // Tarif PPN manual 0% tetap diterima
+        $this->actingAs($admin)
+            ->post(route('pbj.packages.store'), array_merge($basePayload, [
+                'nama' => 'Paket PPN Manual Nol',
+                'hps_sebelum_ppn' => '100.000.000',
+                'ppn_mode' => 'manual',
+                'ppn_persen_manual' => '0',
+            ]))
+            ->assertRedirect(route('pbj.packages.index'));
+
+        $manualZeroPackage = Package::where('nama', 'Paket PPN Manual Nol')->firstOrFail();
+        $this->assertSame(0, $manualZeroPackage->ppn_persen);
+        $this->assertSame(100000000, $manualZeroPackage->hps_setelah_ppn);
+
+        // Tarif PPN manual kosong ditolak
+        $this->actingAs($admin)
+            ->post(route('pbj.packages.store'), array_merge($basePayload, [
+                'nama' => 'Paket PPN Manual Kosong',
+                'hps_sebelum_ppn' => '100.000.000',
+                'ppn_mode' => 'manual',
+                'ppn_persen_manual' => '',
+            ]))
+            ->assertSessionHasErrors('ppn_persen_manual');
+
+        // Tarif PPN manual di atas 100% ditolak
+        $this->actingAs($admin)
+            ->post(route('pbj.packages.store'), array_merge($basePayload, [
+                'nama' => 'Paket PPN Manual Lebih 100',
+                'hps_sebelum_ppn' => '100.000.000',
+                'ppn_mode' => 'manual',
+                'ppn_persen_manual' => '105',
+            ]))
+            ->assertSessionHasErrors('ppn_persen_manual');
+
+        // Pilihan mode PPN tidak valid ditolak
+        $this->actingAs($admin)
+            ->post(route('pbj.packages.store'), array_merge($basePayload, [
+                'nama' => 'Paket PPN Mode Tidak Valid',
+                'hps_sebelum_ppn' => '100.000.000',
+                'ppn_mode' => '99',
+            ]))
+            ->assertSessionHasErrors('ppn_mode');
+    }
+
+    public function test_document_actions_use_edit_move_delete_inside_edit_modal_and_have_delete_confirmation_popup(): void
+    {
+        $admin = $this->createAdminPbj();
+
+        $response = $this->actingAs($admin)->get(route('pbj.packages.create'));
+        $response->assertOk();
+
+        // Tombol pada baris dokumen terunggah hanya Pratinjau & Edit (bukan Ganti / Hapus langsung)
+        $response->assertSee('data-edit-doc>Edit</button>', false);
+        $response->assertDontSee('data-edit-doc>Ganti</button>', false);
+
+        // Di dalam modal Edit berkas terdapat tombol Hapus, Batal, dan Edit berkas
+        $response->assertSee('id="delete-edit-doc-btn"', false);
+        $response->assertSee('id="confirm-edit-doc-btn"', false);
+        $response->assertSee('data-close-edit-modal>Batal</button>', false);
+
+        // Pop-up konfirmasi hapus tersedia dengan pesan yang diminta
+        $response->assertSee('id="confirm-delete-doc-modal"', false);
+        $response->assertSee('Apakah Anda yakin ingin menghapus?');
+        $response->assertSee('id="confirm-delete-doc-btn"', false);
+    }
 }

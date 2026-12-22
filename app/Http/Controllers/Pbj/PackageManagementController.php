@@ -17,6 +17,8 @@ class PackageManagementController extends Controller
 {
     public function index(Request $request): View
     {
+        Package::syncPublishedStages();
+
         $search = trim((string) $request->query('q', ''));
         $year = (string) $request->query('tahun', (string) now()->year);
         $status = (string) $request->query('status', '');
@@ -196,6 +198,16 @@ class PackageManagementController extends Controller
             $rawInput['hps_sebelum_ppn'] = null;
         }
 
+        $rawPpnMode = isset($rawInput['ppn_mode']) ? trim((string) $rawInput['ppn_mode']) : null;
+        $rawInput['ppn_mode'] = $rawPpnMode === '' ? null : $rawPpnMode;
+
+        if ($rawInput['ppn_mode'] === 'manual') {
+            $rawManualPpn = trim((string) ($rawInput['ppn_persen_manual'] ?? ''));
+            $rawInput['ppn_persen_manual'] = $rawManualPpn === '' ? null : $rawManualPpn;
+        } else {
+            $rawInput['ppn_persen_manual'] = null;
+        }
+
         $isPublish = ($rawInput['action'] ?? 'draft') === 'publish';
 
         $rules = [
@@ -205,6 +217,15 @@ class PackageManagementController extends Controller
             'tanggal_pengadaan' => ['required', 'date', Rule::in([$today])],
             'deskripsi' => ['required', 'string'],
             'hps_sebelum_ppn' => ['nullable', 'integer', 'min:0'],
+            'ppn_mode' => ['nullable', Rule::in(['11', '0', 'manual'])],
+            'ppn_persen_manual' => [
+                'exclude_unless:ppn_mode,manual',
+                'required',
+                'integer',
+                'min:0',
+                'max:100',
+            ],
+            'ppn_persen' => ['nullable', 'integer', 'min:0', 'max:100'],
             'jadwal' => ['nullable', 'array'],
             'jadwal.*.tahap' => ['required_with:jadwal.*', 'string', 'max:120'],
             'jadwal.*.mulai' => ['nullable', 'date', 'after_or_equal:' . $minScheduleDateTime],
@@ -234,6 +255,14 @@ class PackageManagementController extends Controller
                 'deskripsi.required' => 'field ini wajib diisi',
                 'hps_sebelum_ppn.integer' => 'HPS sebelum PPN harus berupa angka.',
                 'hps_sebelum_ppn.min' => 'HPS sebelum PPN tidak boleh negatif.',
+                'ppn_mode.in' => 'Pilihan tarif PPN tidak valid.',
+                'ppn_persen_manual.required' => 'Tarif PPN manual wajib diisi.',
+                'ppn_persen_manual.integer' => 'Tarif PPN manual harus berupa bilangan bulat.',
+                'ppn_persen_manual.min' => 'Tarif PPN manual minimal 0%.',
+                'ppn_persen_manual.max' => 'Tarif PPN manual maksimal 100%.',
+                'ppn_persen.integer' => 'Tarif PPN harus berupa bilangan bulat.',
+                'ppn_persen.min' => 'Tarif PPN minimal 0%.',
+                'ppn_persen.max' => 'Tarif PPN maksimal 100%.',
                 'jadwal.*.mulai.after_or_equal' => 'Waktu mulai tahapan tidak boleh sebelum hari pembuatan paket.',
                 'jadwal.*.selesai.after_or_equal' => 'Waktu selesai tahapan tidak boleh sebelum hari pembuatan paket.',
                 'kebutuhan.required' => 'Penyusun item DKH wajib diisi sebelum mempublikasikan paket.',
@@ -249,26 +278,61 @@ class PackageManagementController extends Controller
             ]
         );
 
+        $validator->after(function ($validator) use ($rawInput): void {
+            foreach (($rawInput['jadwal'] ?? []) as $index => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $mulai = Package::parseWibDateTime($row['mulai'] ?? null);
+                $selesai = Package::parseWibDateTime($row['selesai'] ?? null);
+
+                if ($mulai && $selesai && $selesai->lessThan($mulai)) {
+                    $validator->errors()->add(
+                        "jadwal.{$index}.selesai",
+                        'Waktu selesai tahapan tidak boleh sebelum waktu mulai.'
+                    );
+                }
+            }
+        });
+
         $validated = $validator->validate();
 
         $hpsSebelumPpn = isset($validated['hps_sebelum_ppn'])
             ? (int) $validated['hps_sebelum_ppn']
             : null;
-        $ppnRate = Package::PPN_RATE;
+        $ppnMode = $validated['ppn_mode'] ?? null;
+        $ppnRate = match ($ppnMode) {
+            '0' => 0,
+            '11' => 11,
+            'manual' => (int) $validated['ppn_persen_manual'],
+            default => isset($validated['ppn_persen'])
+                ? (int) $validated['ppn_persen']
+                : Package::PPN_RATE,
+        };
         $hpsSetelahPpn = $hpsSebelumPpn !== null
-            ? (int) round($hpsSebelumPpn * (1 + ($ppnRate / 100)))
+            ? (int) round(($hpsSebelumPpn * (100 + $ppnRate)) / 100)
             : null;
 
         $batasAdministrasi = null;
+        $fallbackAdminDeadline = null;
         $jadwal = collect($validated['jadwal'] ?? [])
             ->filter(fn (array $item): bool => trim((string) ($item['tahap'] ?? '')) !== '')
-            ->map(function (array $item) use (&$batasAdministrasi): array {
+            ->map(function (array $item) use (&$batasAdministrasi, &$fallbackAdminDeadline): array {
                 $tahap = trim((string) $item['tahap']);
                 $mulai = ! empty($item['mulai']) ? Carbon::parse($item['mulai'], 'Asia/Jakarta') : null;
                 $selesai = ! empty($item['selesai']) ? Carbon::parse($item['selesai'], 'Asia/Jakarta') : null;
 
-                if ($selesai && str_contains(mb_strtolower($tahap), 'administrasi')) {
-                    $batasAdministrasi = $selesai->copy();
+                if ($selesai) {
+                    $lower = mb_strtolower($tahap);
+                    if (
+                        (str_contains($lower, 'administrasi') && ! str_contains($lower, 'pemeriksaan') && ! str_contains($lower, 'evaluasi'))
+                        || str_contains($lower, 'batas unggah')
+                        || str_contains($lower, 'batas dokumen')
+                    ) {
+                        $batasAdministrasi = $selesai->copy();
+                    } elseif ($fallbackAdminDeadline === null && str_contains($lower, 'administrasi')) {
+                        $fallbackAdminDeadline = $selesai->copy();
+                    }
                 }
 
                 return [
@@ -281,6 +345,9 @@ class PackageManagementController extends Controller
             })
             ->values()
             ->all();
+
+        $batasAdministrasi ??= $fallbackAdminDeadline;
+        $resolvedTahap = Package::resolveStageKeyFromSchedule($jadwal);
 
         $coreRequirements = collect(Package::CORE_REQUIRED_DOCUMENTS)
             ->map(fn (string $name): string => "{$name} · Wajib");
@@ -366,7 +433,7 @@ class PackageManagementController extends Controller
             'persyaratan' => $persyaratan,
             'jadwal' => $jadwal,
             'batas_administrasi' => $batasAdministrasi,
-            'tahap' => Package::TAHAP_PENDAFTARAN,
+            'tahap' => $resolvedTahap,
             'published_at' => $isPublish ? now('Asia/Jakarta') : null,
         ]);
 
@@ -381,6 +448,8 @@ class PackageManagementController extends Controller
 
     public function editScheduleRequirements(Package $package): View
     {
+        $package->syncStageFromSchedule();
+
         return view('pbj.packages.schedule-requirements', [
             'package' => $package,
         ]);
@@ -388,21 +457,87 @@ class PackageManagementController extends Controller
 
     public function updateScheduleRequirements(Request $request, Package $package): RedirectResponse
     {
-        $validated = $request->validate([
-            'batas_administrasi' => ['nullable', 'date'],
-            'jadwal' => ['nullable', 'array'],
-            'jadwal.*.tahap' => ['required_with:jadwal.*', 'string', 'max:120'],
-            'jadwal.*.mulai' => ['nullable', 'string', 'max:60'],
-            'jadwal.*.selesai' => ['nullable', 'string', 'max:60'],
-            'jadwal.*.keterangan' => ['nullable', 'string', 'max:255'],
-            'persyaratan' => ['nullable', 'array'],
-            'persyaratan.*' => ['nullable', 'string', 'max:500'],
-        ]);
+        $validator = Validator::make(
+            $request->all(),
+            [
+                'batas_administrasi' => ['nullable', 'date'],
+                'jadwal' => ['nullable', 'array'],
+                'jadwal.*.tahap' => ['required_with:jadwal.*', 'string', 'max:120'],
+                'jadwal.*.mulai' => ['nullable', 'string', 'max:60'],
+                'jadwal.*.selesai' => ['nullable', 'string', 'max:60'],
+                'jadwal.*.keterangan' => ['nullable', 'string', 'max:255'],
+                'persyaratan' => ['nullable', 'array'],
+                'persyaratan.*' => ['nullable', 'string', 'max:500'],
+            ],
+            [
+                'jadwal.*.tahap.required_with' => 'Nama tahapan wajib diisi.',
+            ]
+        );
 
+        $validator->after(function ($validator) use ($request): void {
+            foreach (($request->input('jadwal') ?? []) as $index => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $mulai = Package::parseWibDateTime($row['mulai'] ?? null);
+                $selesai = Package::parseWibDateTime($row['selesai'] ?? null);
+
+                if ($mulai && $selesai && $selesai->lessThan($mulai)) {
+                    $validator->errors()->add(
+                        "jadwal.{$index}.selesai",
+                        'Waktu selesai tahapan tidak boleh sebelum waktu mulai.'
+                    );
+                }
+            }
+        });
+
+        $validated = $validator->validate();
+
+        $derivedAdminDeadline = null;
+        $fallbackAdminDeadline = null;
         $jadwal = collect($validated['jadwal'] ?? [])
             ->filter(fn (array $item): bool => trim((string) ($item['tahap'] ?? '')) !== '')
+            ->map(function (array $item) use (&$derivedAdminDeadline, &$fallbackAdminDeadline): array {
+                $tahap = trim((string) $item['tahap']);
+                $rawMulai = trim((string) ($item['mulai'] ?? ''));
+                $rawSelesai = trim((string) ($item['selesai'] ?? ''));
+                $mulaiDt = Package::parseWibDateTime($rawMulai);
+                $selesaiDt = Package::parseWibDateTime($rawSelesai);
+                $keterangan = trim((string) ($item['keterangan'] ?? ''));
+
+                if ($selesaiDt) {
+                    $lower = mb_strtolower($tahap);
+                    if (
+                        (str_contains($lower, 'administrasi') && ! str_contains($lower, 'pemeriksaan') && ! str_contains($lower, 'evaluasi'))
+                        || str_contains($lower, 'batas unggah')
+                        || str_contains($lower, 'batas dokumen')
+                    ) {
+                        $derivedAdminDeadline = $selesaiDt->copy();
+                    } elseif ($fallbackAdminDeadline === null && str_contains($lower, 'administrasi')) {
+                        $fallbackAdminDeadline = $selesaiDt->copy();
+                    }
+                }
+
+                $fallbackRange = trim(collect([$rawMulai, $rawSelesai])->filter()->implode(' – '));
+                $nilai = ($mulaiDt || $selesaiDt)
+                    ? $this->formatScheduleRange($mulaiDt, $selesaiDt)
+                    : ($fallbackRange !== '' ? $fallbackRange : '-');
+
+                return [
+                    'tahap' => $tahap,
+                    'label' => $tahap,
+                    'mulai' => $mulaiDt ? $mulaiDt->format('Y-m-d\TH:i') : $rawMulai,
+                    'selesai' => $selesaiDt ? $selesaiDt->format('Y-m-d\TH:i') : $rawSelesai,
+                    'nilai' => $nilai,
+                    'keterangan' => $keterangan,
+                ];
+            })
             ->values()
             ->all();
+
+        $batasAdministrasi = ! empty($validated['batas_administrasi'])
+            ? Carbon::parse($validated['batas_administrasi'], 'Asia/Jakarta')
+            : ($derivedAdminDeadline ?? $fallbackAdminDeadline);
 
         $coreRequirements = collect(Package::CORE_REQUIRED_DOCUMENTS)
             ->map(fn (string $name): string => "{$name} · Wajib");
@@ -423,15 +558,20 @@ class PackageManagementController extends Controller
             ->values()
             ->all();
 
+        $resolvedTahap = $package->result_published_at !== null
+            ? Package::TAHAP_SELESAI
+            : Package::resolveStageKeyFromSchedule($jadwal, null, $package->tahap);
+
         $package->update([
-            'batas_administrasi' => $validated['batas_administrasi'] ?? null,
+            'batas_administrasi' => $batasAdministrasi,
             'jadwal' => $jadwal,
             'persyaratan' => $persyaratan,
+            'tahap' => $resolvedTahap,
         ]);
 
         return redirect()
             ->route('pbj.packages.schedule-requirements', $package)
-            ->with('status', "Jadwal dan persyaratan untuk {$package->nama} berhasil disimpan.");
+            ->with('status', "Jadwal dan persyaratan untuk {$package->nama} berhasil disimpan. Status tahap saat ini: {$package->current_stage_label}.");
     }
 
     public function editHps(Package $package): View

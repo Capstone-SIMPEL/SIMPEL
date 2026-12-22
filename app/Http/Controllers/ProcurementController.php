@@ -8,8 +8,12 @@ use App\Models\Participation;
 use App\Models\ProcurementCategory;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorEvaluation;
+use App\Models\VendorEvaluationAspect;
+use App\Models\VendorHistory;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,14 +22,32 @@ class ProcurementController extends Controller
 {
     public function index(Request $request): View
     {
+        Package::syncPublishedStages();
+
         $search = trim($request->string('q')->toString());
         $category = trim($request->string('kategori')->toString());
         $status = trim($request->string('status')->toString());
 
-        $packages = Package::published()
+        $stageOptions = Package::PUBLIC_STAGE_FILTERS;
+        $activeStatus = array_key_exists($status, $stageOptions)
+            ? $status
+            : ($status === Package::TAHAP_EVALUASI ? $status : '');
+
+        $packagesQuery = Package::published()
             ->search($search)
-            ->byCategory($category)
-            ->byStage($status)
+            ->byCategory($category);
+
+        if ($activeStatus !== '') {
+            $matchingIds = (clone $packagesQuery)
+                ->get()
+                ->filter(fn (Package $package): bool => $package->matchesStageFilter($activeStatus))
+                ->pluck('id')
+                ->all();
+
+            $packagesQuery->whereIn('id', $matchingIds);
+        }
+
+        $packages = $packagesQuery
             ->latest('published_at')
             ->paginate(4)
             ->withQueryString();
@@ -46,14 +68,14 @@ class ProcurementController extends Controller
             'totalCount' => (clone $publishedSummary)->count(),
             'updatedAt' => $latestUpdate ? Carbon::parse($latestUpdate) : null,
             'categories' => $categories,
-            'statuses' => Package::TAHAP,
+            'statuses' => $stageOptions,
             'announcement' => Announcement::published()
                 ->latest('published_at')
                 ->first(),
             'filters' => [
                 'q' => $search,
                 'kategori' => $category,
-                'status' => array_key_exists($status, Package::TAHAP) ? $status : '',
+                'status' => array_key_exists($activeStatus, $stageOptions) ? $activeStatus : '',
             ],
         ]);
     }
@@ -61,6 +83,10 @@ class ProcurementController extends Controller
     public function show(Request $request, Package $package): View
     {
         abort_unless($package->published_at !== null, 404);
+
+        $package->syncStageFromSchedule();
+        $registrationAccess = $package->canAcceptRegistration();
+        $scheduleTimeline = $package->getScheduleTimeline();
 
         $vendorParticipation = null;
         $vendorProfileComplete = true;
@@ -114,6 +140,8 @@ class ProcurementController extends Controller
             'canViewHps' => $canViewHps,
             'hpsInfo' => $hpsInfo,
             'visibleDocuments' => $visibleDocuments,
+            'registrationAccess' => $registrationAccess,
+            'scheduleTimeline' => $scheduleTimeline,
         ]);
     }
 
@@ -170,5 +198,79 @@ class ProcurementController extends Controller
     public function guide(): View
     {
         return view('procurement.guide');
+    }
+
+    public function vendorEvaluations(): View
+    {
+        $aspects = Schema::hasTable('vendor_evaluation_aspects')
+            ? VendorEvaluationAspect::query()
+                ->where('status', VendorEvaluationAspect::STATUS_AKTIF)
+                ->orderByDesc('is_required')
+                ->orderBy('created_at')
+                ->get()
+            : collect();
+
+        $rows = collect();
+        $seenKeys = [];
+
+        if (Schema::hasTable('vendor_evaluations')) {
+            $evaluations = VendorEvaluation::query()
+                ->with(['vendor', 'package'])
+                ->latest('evaluated_at')
+                ->latest('created_at')
+                ->get();
+
+            foreach ($evaluations as $eval) {
+                $vendorName = $eval->vendor?->nama_perusahaan ?? '-';
+                $packageName = $eval->package?->nama ?? '-';
+                $dedupeKey = $eval->vendor_id.'|'.mb_strtolower(trim($packageName));
+                $seenKeys[$dedupeKey] = true;
+
+                $rows->push([
+                    'vendor_name' => $vendorName,
+                    'package_name' => $packageName,
+                    'package_code' => $eval->package?->kode,
+                    'score' => (float) $eval->average_score,
+                    'notes' => (string) ($eval->notes ?? ''),
+                    'evaluated_at' => $eval->evaluated_at ?? $eval->created_at,
+                ]);
+            }
+        }
+
+        if (Schema::hasTable('vendor_histories')) {
+            $histories = VendorHistory::query()
+                ->with('vendor')
+                ->whereNotNull('nilai')
+                ->latest('tanggal_selesai')
+                ->latest('created_at')
+                ->get();
+
+            foreach ($histories as $history) {
+                $packageName = (string) ($history->nama_paket ?? '-');
+                $dedupeKey = $history->vendor_id.'|'.mb_strtolower(trim($packageName));
+                if (isset($seenKeys[$dedupeKey])) {
+                    continue;
+                }
+                $seenKeys[$dedupeKey] = true;
+
+                $rows->push([
+                    'vendor_name' => $history->vendor?->nama_perusahaan ?? '-',
+                    'package_name' => $packageName,
+                    'package_code' => null,
+                    'score' => (float) $history->nilai,
+                    'notes' => (string) ($history->catatan ?? ''),
+                    'evaluated_at' => $history->tanggal_selesai ?? $history->created_at,
+                ]);
+            }
+        }
+
+        $evaluations = $rows
+            ->sortByDesc(fn (array $row): int => $row['evaluated_at'] ? $row['evaluated_at']->getTimestamp() : 0)
+            ->values();
+
+        return view('procurement.vendor-evaluations', [
+            'aspects' => $aspects,
+            'evaluations' => $evaluations,
+        ]);
     }
 }

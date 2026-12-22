@@ -20,6 +20,8 @@ class NegotiationController extends Controller
 {
     public function index(Request $request): View
     {
+        Package::syncPublishedStages();
+
         $packages = Package::published()
             ->latest('published_at')
             ->get();
@@ -156,6 +158,14 @@ class NegotiationController extends Controller
         $prevRound = $selectedRound === 2
             ? $participation->negotiations->firstWhere('round', 1)
             : null;
+
+        if ($selectedRound === 2 && ! $prevRound) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'round' => 'Kirim permintaan putaran 1 terlebih dahulu sebelum melanjutkan ke putaran 2.',
+                ]);
+        }
         $hargaAwal = $prevRound
             ? (int) $prevRound->harga_negosiasi_sebelum_ppn
             : (int) $offer->subtotal;

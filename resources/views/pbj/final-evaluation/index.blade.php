@@ -192,142 +192,6 @@
             </div>
         @endif
 
-        {{-- Evaluasi tambahan · Opsional --}}
-        <section class="fe-card" id="fe-additional-card">
-            <div class="fe-card-head">
-                <div>
-                    <h3>Evaluasi tambahan · Opsional</h3>
-                    <p class="fe-card-sub">Contoh: presentasi teknis tiga calon. Hasil tambahan harus didukung alasan dan bukti.</p>
-                </div>
-
-                @if ($candidates->isNotEmpty())
-                    <button
-                        type="button"
-                        id="fe-toggle-eval-edit"
-                        class="fe-edit-toggle"
-                        aria-expanded="false"
-                    >
-                        Ubah evaluasi
-                    </button>
-                @endif
-            </div>
-
-            <form method="POST" action="{{ route('pbj.final-evaluation.save-additional', $selectedPackage) }}">
-                @csrf
-                <div class="fe-grid-2">
-                    <div>
-                        <label for="fe-eval-method" class="fe-label">Metode evaluasi</label>
-                        <div class="fe-select-wrap">
-                            <select id="fe-eval-method" name="additional_eval_method" class="fe-select">
-                                <option value="">— Pilih metode evaluasi —</option>
-                                @foreach ($evalMethods as $method)
-                                    <option value="{{ $method }}" @selected(old('additional_eval_method', $selectedPackage->additional_eval_method) === $method)>
-                                        {{ $method }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <svg class="fe-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="6 9 12 15 18 9"/>
-                            </svg>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="fe-eval-date" class="fe-label">Tanggal evaluasi</label>
-                        <div
-                            class="fe-display-box fe-display-controls {{ $selectedPackage->additional_eval_at ? '' : 'is-muted' }}"
-                            data-eval-display
-                        >
-                            {{ $evalAtFormatted }}
-                        </div>
-                        <input
-                            id="fe-eval-date"
-                            type="datetime-local"
-                            name="additional_eval_at"
-                            value="{{ $evalAtValue }}"
-                            class="fe-input fe-edit-controls"
-                            data-eval-edit
-                            hidden
-                        >
-                    </div>
-                </div>
-
-                <div class="fe-table-wrap">
-                    <table class="fe-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 34%; min-width: 230px;">Vendor</th>
-                                <th style="width: 16%; min-width: 140px;">Hasil</th>
-                                <th style="width: 50%; min-width: 280px;">Catatan / bukti</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($candidates as $cand)
-                                @php
-                                    $pid = $cand['participation']->id;
-                                    $evalStatus = old("evals.{$pid}.status", $cand['additional_eval_status'] ?? '');
-                                    $evalNote = old("evals.{$pid}.note", $cand['additional_eval_note'] ?? '');
-                                @endphp
-                                <tr>
-                                    <td class="fe-vendor-cell">{{ $cand['vendor_name'] }}</td>
-                                    <td>
-                                        <span class="fe-display-controls" data-eval-display>
-                                            @if ($evalStatus === 'lulus')
-                                                <span class="fe-pill is-ok">Lulus</span>
-                                            @elseif ($evalStatus === 'tidak_lulus')
-                                                <span class="fe-pill is-bad">Tidak lulus</span>
-                                            @else
-                                                <span class="fe-pill is-muted">Belum dinilai</span>
-                                            @endif
-                                        </span>
-
-                                        <div class="fe-select-wrap fe-edit-controls" data-eval-edit hidden>
-                                            <select name="evals[{{ $pid }}][status]" class="fe-select fe-inline-select" aria-label="Hasil evaluasi {{ $cand['vendor_name'] }}">
-                                                <option value="" @selected($evalStatus === '')>Belum dinilai</option>
-                                                <option value="lulus" @selected($evalStatus === 'lulus')>Lulus</option>
-                                                <option value="tidak_lulus" @selected($evalStatus === 'tidak_lulus')>Tidak lulus</option>
-                                            </select>
-                                            <svg class="fe-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <polyline points="6 9 12 15 18 9"/>
-                                            </svg>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="fe-note-cell fe-display-controls" data-eval-display>
-                                            {{ $evalNote !== '' ? $evalNote : '—' }}
-                                        </span>
-                                        <input
-                                            type="text"
-                                            name="evals[{{ $pid }}][note]"
-                                            value="{{ $evalNote }}"
-                                            class="fe-input fe-inline-input fe-edit-controls"
-                                            placeholder="Catatan hasil · nama berkas bukti..."
-                                            aria-label="Catatan bukti {{ $cand['vendor_name'] }}"
-                                            data-eval-edit
-                                            hidden
-                                        >
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="3" style="text-align: center; color: var(--muted); padding: 22px;">
-                                        Belum ada calon vendor untuk evaluasi tambahan.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                @if ($candidates->isNotEmpty())
-                    <div class="fe-eval-save-bar fe-edit-controls" data-eval-edit hidden>
-                        <button type="button" id="fe-cancel-eval-edit" class="fe-btn-outline">Batal</button>
-                        <button type="submit" class="fe-btn-yellow">Simpan evaluasi tambahan</button>
-                    </div>
-                @endif
-            </form>
-        </section>
-
         {{-- Peringkat akhir vendor yang lulus --}}
         <section class="fe-card">
             <h3>Peringkat akhir vendor yang lulus</h3>
@@ -482,6 +346,161 @@
             </section>
         </div>
 
+        @if ($isAwarded)
+            @php
+                $additionalEvalCandidates = $candidates
+                    ->filter(fn (array $c): bool => $selectedPackage->awarded_participation_id !== null
+                        && $c['participation']->id === $selectedPackage->awarded_participation_id)
+                    ->values();
+
+                if ($additionalEvalCandidates->isEmpty() && $selectedPackage->awardedParticipation) {
+                    $additionalEvalCandidates = collect([[
+                        'participation' => $selectedPackage->awardedParticipation,
+                        'vendor_id' => $selectedPackage->awarded_vendor_id,
+                        'vendor_name' => $selectedPackage->awardedVendor?->nama_perusahaan ?? '—',
+                        'additional_eval_status' => $selectedPackage->awardedParticipation->additional_eval_status,
+                        'additional_eval_note' => $selectedPackage->awardedParticipation->additional_eval_note,
+                    ]]);
+                }
+            @endphp
+
+            {{-- Evaluasi tambahan · Opsional --}}
+            <section class="fe-card" id="fe-additional-card">
+                <div class="fe-card-head">
+                    <div>
+                        <h3>Evaluasi penilaian vendor · Opsional</h3>
+                        <p class="fe-card-sub">Contoh: presentasi teknis tiga calon. Hasil tambahan harus didukung alasan dan bukti.</p>
+                    </div>
+
+                    @if ($additionalEvalCandidates->isNotEmpty())
+                        <button
+                            type="button"
+                            id="fe-toggle-eval-edit"
+                            class="fe-edit-toggle"
+                            aria-expanded="false"
+                        >
+                            Ubah evaluasi
+                        </button>
+                    @endif
+                </div>
+
+                <form method="POST" action="{{ route('pbj.final-evaluation.save-additional', $selectedPackage) }}">
+                    @csrf
+                    <div class="fe-grid-2">
+                        <div>
+                            <label for="fe-eval-method" class="fe-label">Metode evaluasi</label>
+                            <div class="fe-select-wrap">
+                                <select id="fe-eval-method" name="additional_eval_method" class="fe-select">
+                                    <option value="">— Pilih metode evaluasi —</option>
+                                    @foreach ($evalMethods as $method)
+                                        <option value="{{ $method }}" @selected(old('additional_eval_method', $selectedPackage->additional_eval_method) === $method)>
+                                            {{ $method }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <svg class="fe-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="6 9 12 15 18 9"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="fe-eval-date" class="fe-label">Tanggal evaluasi</label>
+                            <div
+                                class="fe-display-box fe-display-controls {{ $selectedPackage->additional_eval_at ? '' : 'is-muted' }}"
+                                data-eval-display
+                            >
+                                {{ $evalAtFormatted }}
+                            </div>
+                            <input
+                                id="fe-eval-date"
+                                type="datetime-local"
+                                name="additional_eval_at"
+                                value="{{ $evalAtValue }}"
+                                class="fe-input fe-edit-controls"
+                                data-eval-edit
+                                hidden
+                            >
+                        </div>
+                    </div>
+
+                    <div class="fe-table-wrap">
+                        <table class="fe-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 34%; min-width: 230px;">Vendor</th>
+                                    <th style="width: 16%; min-width: 140px;">Hasil</th>
+                                    <th style="width: 50%; min-width: 280px;">Catatan / bukti</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($additionalEvalCandidates as $cand)
+                                    @php
+                                        $pid = $cand['participation']->id;
+                                        $evalStatus = old("evals.{$pid}.status", $cand['additional_eval_status'] ?? '');
+                                        $evalNote = old("evals.{$pid}.note", $cand['additional_eval_note'] ?? '');
+                                    @endphp
+                                    <tr>
+                                        <td class="fe-vendor-cell">{{ $cand['vendor_name'] }}</td>
+                                        <td>
+                                            <span class="fe-display-controls" data-eval-display>
+                                                @if ($evalStatus === 'lulus')
+                                                    <span class="fe-pill is-ok">Lulus</span>
+                                                @elseif ($evalStatus === 'tidak_lulus')
+                                                    <span class="fe-pill is-bad">Tidak lulus</span>
+                                                @else
+                                                    <span class="fe-pill is-muted">Belum dinilai</span>
+                                                @endif
+                                            </span>
+
+                                            <div class="fe-select-wrap fe-edit-controls" data-eval-edit hidden>
+                                                <select name="evals[{{ $pid }}][status]" class="fe-select fe-inline-select" aria-label="Hasil evaluasi {{ $cand['vendor_name'] }}">
+                                                    <option value="" @selected($evalStatus === '')>Belum dinilai</option>
+                                                    <option value="lulus" @selected($evalStatus === 'lulus')>Lulus</option>
+                                                    <option value="tidak_lulus" @selected($evalStatus === 'tidak_lulus')>Tidak lulus</option>
+                                                </select>
+                                                <svg class="fe-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <polyline points="6 9 12 15 18 9"/>
+                                                </svg>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="fe-note-cell fe-display-controls" data-eval-display>
+                                                {{ $evalNote !== '' ? $evalNote : '—' }}
+                                            </span>
+                                            <input
+                                                type="text"
+                                                name="evals[{{ $pid }}][note]"
+                                                value="{{ $evalNote }}"
+                                                class="fe-input fe-inline-input fe-edit-controls"
+                                                placeholder="Catatan hasil · nama berkas bukti..."
+                                                aria-label="Catatan bukti {{ $cand['vendor_name'] }}"
+                                                data-eval-edit
+                                                hidden
+                                            >
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="3" style="text-align: center; color: var(--muted); padding: 22px;">
+                                            Belum ada calon vendor untuk evaluasi tambahan.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if ($additionalEvalCandidates->isNotEmpty())
+                        <div class="fe-eval-save-bar fe-edit-controls" data-eval-edit hidden>
+                            <button type="button" id="fe-cancel-eval-edit" class="fe-btn-outline">Batal</button>
+                            <button type="submit" class="fe-btn-yellow">Simpan evaluasi tambahan</button>
+                        </div>
+                    @endif
+                </form>
+            </section>
+        @endif
+
         {{-- Publikasi hasil · Terpisah dari keputusan internal --}}
         <section class="fe-card">
             <h3>Publikasi hasil · Terpisah dari keputusan internal</h3>
@@ -562,31 +581,33 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    // Toggle inline edit mode for Evaluasi tambahan · Opsional
-    const toggleEvalBtn = document.getElementById('fe-toggle-eval-edit');
-    const cancelEvalBtn = document.getElementById('fe-cancel-eval-edit');
-    const evalMethodSelect = document.getElementById('fe-eval-method');
-    const evalDisplayEls = Array.from(document.querySelectorAll('[data-eval-display]'));
-    const evalEditEls = Array.from(document.querySelectorAll('[data-eval-edit]'));
+    @if ($isAwarded)
+        // Toggle inline edit mode for Evaluasi tambahan · Opsional
+        const toggleEvalBtn = document.getElementById('fe-toggle-eval-edit');
+        const cancelEvalBtn = document.getElementById('fe-cancel-eval-edit');
+        const evalMethodSelect = document.getElementById('fe-eval-method');
+        const evalDisplayEls = Array.from(document.querySelectorAll('[data-eval-display]'));
+        const evalEditEls = Array.from(document.querySelectorAll('[data-eval-edit]'));
 
-    function setEvalEditMode(editing) {
-        evalDisplayEls.forEach((el) => { el.hidden = editing; });
-        evalEditEls.forEach((el) => { el.hidden = !editing; });
-        if (toggleEvalBtn) {
-            toggleEvalBtn.hidden = editing;
-            toggleEvalBtn.setAttribute('aria-expanded', String(editing));
+        function setEvalEditMode(editing) {
+            evalDisplayEls.forEach((el) => { el.hidden = editing; });
+            evalEditEls.forEach((el) => { el.hidden = !editing; });
+            if (toggleEvalBtn) {
+                toggleEvalBtn.hidden = editing;
+                toggleEvalBtn.setAttribute('aria-expanded', String(editing));
+            }
         }
-    }
 
-    if (toggleEvalBtn) {
-        toggleEvalBtn.addEventListener('click', () => setEvalEditMode(true));
-    }
-    if (cancelEvalBtn) {
-        cancelEvalBtn.addEventListener('click', () => setEvalEditMode(false));
-    }
-    if (evalMethodSelect) {
-        evalMethodSelect.addEventListener('change', () => setEvalEditMode(true));
-    }
+        if (toggleEvalBtn) {
+            toggleEvalBtn.addEventListener('click', () => setEvalEditMode(true));
+        }
+        if (cancelEvalBtn) {
+            cancelEvalBtn.addEventListener('click', () => setEvalEditMode(false));
+        }
+        if (evalMethodSelect) {
+            evalMethodSelect.addEventListener('change', () => setEvalEditMode(true));
+        }
+    @endif
 
     // Live sync Ringkasan keputusan & rekomendasi callout when selecting vendor
     const vendorSelect = document.getElementById('fe-award-vendor');

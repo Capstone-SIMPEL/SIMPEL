@@ -38,9 +38,9 @@ class PbjPriceEvaluationTest extends TestCase
         $response->assertSee('Evaluasi harga &amp; hasil seleksi', false);
         $response->assertSee('RAHASIA — HPS dan perbandingan harga internal');
         $response->assertSee('Peringkat harga peserta lulus administrasi');
-        $response->assertSee('Catatan tinjauan harga rendah');
+        $response->assertDontSee('Catatan tinjauan harga rendah');
         $response->assertSee('Tidak masuk peringkat harga');
-        $response->assertSee('Ekspor evaluasi internal');
+        $response->assertDontSee('Ekspor evaluasi internal');
         $response->assertSee('Lanjut ke negosiasi');
     }
 
@@ -201,12 +201,12 @@ class PbjPriceEvaluationTest extends TestCase
             'action' => AuditLog::ACTION_VERIFICATION_DONE,
         ]);
 
-        // Terlihat kembali saat halaman dimuat
+        // Halaman evaluasi harga tetap bisa dimuat tanpa menampilkan kartu catatan tinjauan harga rendah
         $this->actingAs($adminPbj)
             ->get(route('pbj.price-evaluation.index', ['package' => $package->kode]))
             ->assertOk()
-            ->assertSee($noteText)
-            ->assertSee('Alya Prameswari');
+            ->assertDontSee('id="ev-low-price-note"', false)
+            ->assertDontSee('Ekspor evaluasi internal');
 
         // Ekspor CSV menyertakan catatan
         $csvResponse = $this->actingAs($adminPbj)

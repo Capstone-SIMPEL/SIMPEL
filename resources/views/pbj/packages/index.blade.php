@@ -127,6 +127,7 @@
                                     <span class="pbj-badge pbj-badge-done">Selesai</span>
                                 @else
                                     <span class="pbj-badge pbj-badge-published">Dipublikasikan</span>
+                                    <span class="pbj-pkg-code" style="display: block; margin-top: 4px;">Tahap: {{ $package->current_stage_label }}</span>
                                 @endif
                             </td>
                             <td>{{ $package->updated_at?->translatedFormat('d M Y') ?? '-' }}</td>

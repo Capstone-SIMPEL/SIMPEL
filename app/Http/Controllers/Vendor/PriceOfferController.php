@@ -27,6 +27,8 @@ class PriceOfferController extends Controller
 
         abort_unless($vendor !== null, 404, 'Profil perusahaan untuk akun ini belum tersedia.');
 
+        Package::syncPublishedStages();
+
         $participations = Participation::query()
             ->with(['package', 'offer'])
             ->where('vendor_id', $vendor->id)
@@ -52,21 +54,32 @@ class PriceOfferController extends Controller
         }
 
         $settings = SystemSetting::allAsMap();
-        $ppnRate = max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
+        $defaultPpn = max(0, min(100, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
         $uploadPolicy = $this->resolveUploadPolicy($settings);
 
         $dkhRows = [];
         $offer = $selectedParticipation?->offer;
         $canSubmitOffer = false;
         $isDeadlinePassed = true;
+        $isOfferNotStarted = false;
         $isEditable = false;
+        $offerStart = null;
         $deadline = null;
+        $ppnRate = $defaultPpn;
 
         if ($selectedParticipation && $selectedParticipation->package) {
             $package = $selectedParticipation->package;
+            $packagePpn = $package->ppn_persen !== null
+                ? max(0, min(100, (int) $package->ppn_persen))
+                : $defaultPpn;
+            $ppnRate = ($offer && $offer->isSubmitted() && $offer->ppn_persen !== null)
+                ? (int) $offer->ppn_persen
+                : $packagePpn;
             $canSubmitOffer = $selectedParticipation->canSubmitOffer();
             $isDeadlinePassed = $selectedParticipation->isOfferDeadlinePassed();
-            $isEditable = $canSubmitOffer && ! $isDeadlinePassed;
+            $isOfferNotStarted = $selectedParticipation->isOfferWindowNotStarted();
+            $isEditable = $canSubmitOffer && ! $isDeadlinePassed && ! $isOfferNotStarted;
+            $offerStart = $package->offer_start;
             $deadline = $package->offer_deadline;
 
             $savedItemsByName = collect($offer?->items ?? [])->keyBy(
@@ -96,10 +109,12 @@ class PriceOfferController extends Controller
             'selectedParticipation' => $selectedParticipation,
             'offer' => $offer,
             'dkhRows' => $dkhRows,
-            'ppnRate' => $offer?->ppn_persen ?? $ppnRate,
+            'ppnRate' => $ppnRate,
             'canSubmitOffer' => $canSubmitOffer,
             'isDeadlinePassed' => $isDeadlinePassed,
+            'isOfferNotStarted' => $isOfferNotStarted,
             'isEditable' => $isEditable,
+            'offerStart' => $offerStart,
             'deadline' => $deadline,
             'allowedFormatsLabel' => $uploadPolicy['label'],
             'allowedAcceptAttr' => $uploadPolicy['accept'],
@@ -121,11 +136,27 @@ class PriceOfferController extends Controller
         $package = $participation->package;
         abort_unless($package !== null, 404);
 
+        $package->syncStageFromSchedule();
+
         // Aturan tetap SIMPEL: Administrasi harus lulus sebelum harga
         if (! $participation->canSubmitOffer()) {
             return redirect()
                 ->route('vendor.offers.index', ['paket' => $package->kode])
                 ->with('error', 'Penawaran harga belum dapat dikirim karena status administrasi Anda belum lulus.');
+        }
+
+        // Cek apakah jadwal penawaran harga sudah dibuka (waktu server WIB)
+        if ($participation->isOfferWindowNotStarted()) {
+            $openAt = $package->offer_start?->copy()->locale('id')->translatedFormat('j F Y, H.i');
+
+            return redirect()
+                ->route('vendor.offers.index', ['paket' => $package->kode])
+                ->with(
+                    'error',
+                    $openAt
+                        ? "Tahap penawaran harga belum dibuka. Pemasukan harga dimulai pada {$openAt} WIB."
+                        : 'Tahap penawaran harga belum dibuka sesuai jadwal paket.'
+                );
         }
 
         // Aturan tetap SIMPEL: Dokumen dan harga terkunci setelah tenggat server WIB
@@ -157,7 +188,10 @@ class PriceOfferController extends Controller
         $request->merge(['harga_satuan' => $cleanPrices]);
 
         $settings = SystemSetting::allAsMap();
-        $ppnRate = max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
+        $defaultPpn = max(0, min(100, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
+        $ppnRate = $package->ppn_persen !== null
+            ? max(0, min(100, (int) $package->ppn_persen))
+            : $defaultPpn;
         $uploadPolicy = $this->resolveUploadPolicy($settings);
 
         $rules = [

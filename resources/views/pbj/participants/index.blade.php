@@ -132,7 +132,7 @@
 
             <span class="pr-hero-status">
 
-                {{ $selectedPackage->tahap_label }}
+                {{ $selectedPackage->current_stage_label }}
 
             </span>
 
