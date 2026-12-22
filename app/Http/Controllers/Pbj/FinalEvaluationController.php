@@ -117,7 +117,10 @@ class FinalEvaluationController extends Controller
                         'additional_eval_note' => $p->additional_eval_note,
                     ];
                 })
-                ->sortBy('sebelum_ppn')
+                ->sortBy(fn (array $row): array => [
+                    $row['additional_eval_status'] === 'tidak_lulus' ? 1 : 0,
+                    $row['sebelum_ppn'],
+                ])
                 ->values();
 
             $openNegotiationCount = $candidates

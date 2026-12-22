@@ -30,6 +30,11 @@ class PackageSeeder extends Seeder
                 'kategori' => 'Teknologi informasi',
                 'metode' => 'Pengadaan langsung',
                 'deskripsi' => 'Pengadaan perangkat jaringan untuk mendukung konektivitas ruang belajar dan laboratorium Fakultas Psikologi Universitas Indonesia.',
+                'hps_sebelum_ppn' => 150000000,
+                'ppn_persen' => 11,
+                'hps_setelah_ppn' => 166500000,
+                'additional_eval_method' => 'Presentasi teknis 3 calon',
+                'additional_eval_at' => $nowWib->copy()->addDays(2)->setTime(8, 0),
                 'kebutuhan' => [
                     [
                         'nama' => 'Switch jaringan terkelola',

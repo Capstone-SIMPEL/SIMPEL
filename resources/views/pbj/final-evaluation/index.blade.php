@@ -50,7 +50,11 @@
 @endphp
 
 <div class="fe-page">
-    <div class="fe-breadcrumb">Admin PBJ / Evaluasi akhir &amp; penetapan</div>
+    <nav class="fe-breadcrumb" aria-label="Breadcrumb">
+        <span>Admin PBJ</span>
+        <span class="fe-breadcrumb-sep" aria-hidden="true">/</span>
+        <span>Evaluasi akhir &amp; penetapan</span>
+    </nav>
 
     <div class="fe-heading">
         <div>
@@ -93,7 +97,7 @@
         <section class="fe-hero">
             <div class="fe-hero-content">
                 <div class="fe-hero-meta">
-                    {{ $selectedPackage->kode }} / {{ $selectedPackage->jenis ?: 'Barang' }} · {{ $selectedPackage->kategori }}
+                    {{ $selectedPackage->kode }} <span class="fe-hero-sep" aria-hidden="true">/</span> {{ $selectedPackage->jenis ?: 'Barang' }} · {{ $selectedPackage->kategori }}
                 </div>
                 <h2>{{ $selectedPackage->nama }}</h2>
                 <p>
@@ -107,15 +111,21 @@
         {{-- Stepper 5 Tahap --}}
         <div class="fe-stepper" aria-label="Tahapan pengadaan">
             <div class="fe-step is-done">
-                <span class="fe-step-circle">&#10003;</span>
+                <span class="fe-step-circle" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                </span>
                 <span>Administrasi</span>
             </div>
             <div class="fe-step is-done">
-                <span class="fe-step-circle">&#10003;</span>
+                <span class="fe-step-circle" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                </span>
                 <span>Penawaran harga</span>
             </div>
             <div class="fe-step is-done">
-                <span class="fe-step-circle">&#10003;</span>
+                <span class="fe-step-circle" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                </span>
                 <span>Negosiasi</span>
             </div>
             <div class="fe-step is-active">
@@ -123,7 +133,13 @@
                 <span>Penetapan</span>
             </div>
             <div class="fe-step {{ $isPublished ? 'is-done' : '' }}">
-                <span class="fe-step-circle">{!! $isPublished ? '&#10003;' : '5' !!}</span>
+                <span class="fe-step-circle" @if($isPublished) aria-hidden="true" @endif>
+                    @if ($isPublished)
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                    @else
+                        5
+                    @endif
+                </span>
                 <span>Hasil</span>
             </div>
         </div>
@@ -240,9 +256,9 @@
                     <table class="fe-table">
                         <thead>
                             <tr>
-                                <th style="min-width: 230px;">Vendor</th>
-                                <th style="min-width: 140px;">Hasil</th>
-                                <th style="min-width: 280px;">Catatan / bukti</th>
+                                <th style="width: 34%; min-width: 230px;">Vendor</th>
+                                <th style="width: 16%; min-width: 140px;">Hasil</th>
+                                <th style="width: 50%; min-width: 280px;">Catatan / bukti</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -323,10 +339,10 @@
                 <table class="fe-table">
                     <thead>
                         <tr>
-                            <th style="min-width: 240px;">Peringkat / perusahaan</th>
-                            <th style="min-width: 150px;">Sebelum PPN</th>
-                            <th style="min-width: 150px;">Setelah PPN</th>
-                            <th style="min-width: 160px;">Rekomendasi</th>
+                            <th style="width: 40%; min-width: 240px;">Peringkat / perusahaan</th>
+                            <th style="width: 20%; min-width: 150px;">Sebelum PPN</th>
+                            <th style="width: 20%; min-width: 150px;">Setelah PPN</th>
+                            <th style="width: 20%; min-width: 160px;">Rekomendasi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -485,7 +501,7 @@
                         >{{ old('result_summary', $selectedPackage->result_summary ?: $defaultAnnouncementSummary) }}</textarea>
                     </div>
 
-                    <div>
+                    <div class="fe-pub-side">
                         <label class="fe-check">
                             <input type="checkbox" name="notify_vendors" value="1" checked>
                             <span>Kirim hasil individu ke peserta (aplikasi + email)</span>
@@ -506,7 +522,7 @@
                             @elseif ($isAwarded)
                                 <button type="submit" class="fe-btn-yellow">Publikasikan hasil</button>
                             @else
-                                <span class="fe-pill is-muted">Publikasi menunggu penetapan</span>
+                                <button type="button" class="fe-btn-disabled" disabled>Publikasi menunggu penetapan</button>
                             @endif
                         </div>
                     </div>
@@ -579,8 +595,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const callout = document.getElementById('fe-rec-callout');
     const recTitle = document.getElementById('fe-rec-title');
     const recDesc = document.getElementById('fe-rec-desc');
+    const reasonInput = document.getElementById('fe-award-reason');
+    const defaultRecReason = 'Memenuhi persyaratan administrasi dan teknis serta menawarkan harga akhir terendah di antara vendor yang lulus seluruh evaluasi.';
 
-    function syncAwardSummary() {
+    function syncAwardSummary(isUserChange = false) {
         if (!vendorSelect) return;
         const opt = vendorSelect.selectedOptions[0];
         if (!opt || !opt.value) return;
@@ -594,17 +612,31 @@ document.addEventListener('DOMContentLoaded', () => {
             callout.classList.toggle('is-deviation', isDeviation);
             if (isDeviation) {
                 recTitle.textContent = 'Pilihan berbeda dari rekomendasi';
-                recDesc.textContent = 'Anda memilih vendor di luar peringkat terendah. Pastikan alasan penyimpangan dijelaskan secara lengkap sebelum penetapan.';
+                recDesc.textContent = 'Anda memilih vendor di luar peringkat terendah. Sistem mewajibkan alasan penyimpangan yang jelas sebelum penetapan.';
             } else {
                 recTitle.textContent = 'Pilihan sesuai rekomendasi';
                 recDesc.textContent = 'Jika vendor yang dipilih berbeda dari rekomendasi, sistem mewajibkan alasan penyimpangan sebelum penetapan.';
             }
         }
+
+        if (reasonInput && isUserChange) {
+            if (isDeviation) {
+                if (reasonInput.value.trim() === defaultRecReason) {
+                    reasonInput.value = '';
+                }
+                reasonInput.placeholder = 'Jelaskan alasan penyimpangan dari vendor yang direkomendasikan...';
+            } else {
+                if (reasonInput.value.trim() === '') {
+                    reasonInput.value = defaultRecReason;
+                }
+                reasonInput.placeholder = '';
+            }
+        }
     }
 
     if (vendorSelect) {
-        vendorSelect.addEventListener('change', syncAwardSummary);
-        syncAwardSummary();
+        vendorSelect.addEventListener('change', () => syncAwardSummary(true));
+        syncAwardSummary(false);
     }
 
     // Pratinjau pengumuman modal
