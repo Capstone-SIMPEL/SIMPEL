@@ -8,7 +8,6 @@ use App\Models\Package;
 use App\Models\Participation;
 use App\Models\ParticipationOffer;
 use App\Models\PriceNegotiation;
-use App\Models\SystemSetting;
 use App\Models\VendorNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -340,9 +339,7 @@ class NegotiationController extends Controller
      */
     private function resolvePackageHps(Package $package): array
     {
-        $settings = SystemSetting::allAsMap();
-        $defaultPpn = max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
-        $ppnRate = $package->ppn_persen ?? $defaultPpn;
+        $ppnRate = $package->ppn_persen ?? Package::PPN_RATE;
 
         $legacyHps = is_array($package->kebutuhan) && isset($package->kebutuhan['hps'])
             ? (int) $package->kebutuhan['hps']

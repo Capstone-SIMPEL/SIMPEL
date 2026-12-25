@@ -11,9 +11,22 @@ use Illuminate\Database\Seeder;
 class AuditLogSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Isi data contoh log audit aktivitas sistem SIMPEL.
      */
     public function run(): void
+    {
+        foreach ($this->eventDataset() as $event) {
+            AuditLog::updateOrCreate(
+                ['event_code' => $event['event_code']],
+                $event
+            );
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function eventDataset(): array
     {
         $wib = static fn (string $dt): Carbon => Carbon::parse($dt, 'Asia/Jakarta');
 
@@ -25,7 +38,7 @@ class AuditLogSeeder extends Seeder
         $pkt14 = Package::where('kode', 'PKT-2026-014')->first();
         $pkt15 = Package::where('kode', 'PKT-2026-015')->first();
 
-        $events = [
+        return [
             [
                 'event_code' => 'AUD-2026-014-087',
                 'actor_id' => $alya?->id,
@@ -201,12 +214,5 @@ class AuditLogSeeder extends Seeder
                 'occurred_at' => $wib('2026-06-10 08:30:00'),
             ],
         ];
-
-        foreach ($events as $event) {
-            AuditLog::updateOrCreate(
-                ['event_code' => $event['event_code']],
-                $event
-            );
-        }
     }
 }

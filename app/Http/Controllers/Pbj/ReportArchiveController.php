@@ -9,7 +9,6 @@ use App\Models\Participation;
 use App\Models\ParticipationOffer;
 use App\Models\PriceNegotiation;
 use App\Models\ProcurementCategory;
-use App\Models\SystemSetting;
 use App\Models\Vendor;
 use App\Models\VendorEvaluation;
 use App\Models\VendorEvaluationAspect;
@@ -355,19 +354,6 @@ class ReportArchiveController extends Controller
                         'notes' => $notes,
                         'evaluated_by' => $user->id,
                         'evaluated_at' => $now,
-                    ]
-                );
-            } else {
-                SystemSetting::updateOrCreate(
-                    ['key' => "vendor_eval_{$package->id}_{$vendor->id}"],
-                    [
-                        'value' => json_encode([
-                            'aspect_scores' => $cleanScores,
-                            'average_score' => $avg,
-                            'notes' => $notes,
-                            'author_name' => $user->name,
-                            'evaluated_at' => $now->toIso8601String(),
-                        ], JSON_UNESCAPED_UNICODE),
                     ]
                 );
             }
@@ -862,23 +848,6 @@ class ReportArchiveController extends Controller
                     $eval->evaluator?->name,
                     $eval->evaluated_at,
                 ];
-            }
-        } else {
-            $raw = SystemSetting::query()
-                ->where('key', "vendor_eval_{$package->id}_{$vendor->id}")
-                ->value('value');
-
-            if (is_string($raw) && $raw !== '') {
-                $decoded = json_decode($raw, true);
-                if (is_array($decoded)) {
-                    return [
-                        is_array($decoded['aspect_scores'] ?? null) ? $decoded['aspect_scores'] : [],
-                        (string) ($decoded['notes'] ?? ''),
-                        isset($decoded['average_score']) ? (float) $decoded['average_score'] : null,
-                        isset($decoded['author_name']) ? (string) $decoded['author_name'] : null,
-                        ! empty($decoded['evaluated_at']) ? Carbon::parse($decoded['evaluated_at'], 'Asia/Jakarta') : null,
-                    ];
-                }
             }
         }
 

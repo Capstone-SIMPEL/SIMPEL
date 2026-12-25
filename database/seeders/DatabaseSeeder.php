@@ -8,9 +8,27 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Jalankan seluruh seeder aplikasi SIMPEL secara berurutan.
      */
     public function run(): void
+    {
+        // 1. Akun staf internal (Super Admin & Admin PBJ)
+        $this->seedStaffAccounts();
+
+        // 2. Data master, vendor, paket pengadaan, keikutsertaan, notifikasi, dan log audit
+        $this->call([
+            MasterDataSeeder::class,
+            VendorSeeder::class,
+            VendorLegalDocumentSeeder::class,
+            PackageSeeder::class,
+            AnnouncementSeeder::class,
+            ParticipationSeeder::class,
+            VendorNotificationSeeder::class,
+            AuditLogSeeder::class,
+        ]);
+    }
+
+    private function seedStaffAccounts(): void
     {
         $staffAccounts = [
             [
@@ -51,16 +69,5 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
-
-        $this->call([
-            MasterDataSeeder::class,
-            VendorSeeder::class,
-            VendorLegalDocumentSeeder::class,
-            PackageSeeder::class,
-            AnnouncementSeeder::class,
-            ParticipationSeeder::class,
-            VendorNotificationSeeder::class,
-            AuditLogSeeder::class,
-        ]);
     }
 }

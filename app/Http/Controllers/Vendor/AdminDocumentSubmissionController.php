@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Models\Package;
 use App\Models\Participation;
 use App\Models\ParticipationDocument;
-use App\Models\SystemSetting;
 use App\Models\VendorLegalDocument;
 use App\Models\VendorNotification;
 use Illuminate\Http\RedirectResponse;
@@ -58,15 +57,17 @@ class AdminDocumentSubmissionController extends Controller
             ->get();
 
         $profileLegalByType = $profileLegalDocs->keyBy(
-            static fn (VendorLegalDocument $doc): string => mb_strtolower(trim($doc->document_type))
+            fn (VendorLegalDocument $doc): string => $this->normalizeDocumentKey($doc->document_type)
         );
 
         $checklistRows = [];
         $requiredTotal = 0;
         $requiredDone = 0;
+        $autoAttachableCount = 0;
         $isLocked = true;
         $isAdminNotStarted = false;
         $isResultFinalized = false;
+        $canModifyDocs = false;
         $adminStart = null;
         $deadline = null;
 
@@ -77,17 +78,34 @@ class AdminDocumentSubmissionController extends Controller
             $isAdminNotStarted = $selectedParticipation->isAdminWindowNotStarted();
             $isResultFinalized = $selectedParticipation->isAdministrationResultFinalized();
             $isLocked = $selectedParticipation->isAdminDeadlinePassed() || $isAdminNotStarted;
+            $canModifyDocs = ! $isLocked && ! $isResultFinalized;
 
             $uploadedByName = $selectedParticipation->documents->keyBy(
-                static fn (ParticipationDocument $doc): string => mb_strtolower(trim($doc->document_name))
+                fn (ParticipationDocument $doc): string => $this->normalizeDocumentKey($doc->document_name)
             );
 
             foreach ($package->resolved_document_requirements as $req) {
-                $key = mb_strtolower(trim($req['name']));
+                $key = $this->normalizeDocumentKey($req['name']);
                 /** @var ParticipationDocument|null $uploaded */
                 $uploaded = $uploadedByName->get($key);
                 /** @var VendorLegalDocument|null $profileMatch */
                 $profileMatch = $profileLegalByType->get($key);
+
+                $isUsingCurrentProfile = $uploaded !== null
+                    && $profileMatch !== null
+                    && $uploaded->source_type === ParticipationDocument::SOURCE_PROFILE
+                    && $uploaded->vendor_legal_document_id === $profileMatch->id
+                    && (string) $uploaded->file_path === (string) $profileMatch->file_path
+                    && (string) $uploaded->file_name === (string) $profileMatch->file_name;
+
+                $isProfileOutdated = $uploaded !== null
+                    && $profileMatch !== null
+                    && $uploaded->source_type === ParticipationDocument::SOURCE_PROFILE
+                    && ! $isUsingCurrentProfile;
+
+                if ($canModifyDocs && $profileMatch !== null && ($uploaded === null || $isProfileOutdated)) {
+                    $autoAttachableCount++;
+                }
 
                 if ($req['is_required']) {
                     $requiredTotal++;
@@ -101,6 +119,8 @@ class AdminDocumentSubmissionController extends Controller
                     'is_required' => $req['is_required'],
                     'uploaded' => $uploaded,
                     'profile_match' => $profileMatch,
+                    'is_using_current_profile' => $isUsingCurrentProfile,
+                    'is_profile_outdated' => $isProfileOutdated,
                 ];
             }
         }
@@ -113,12 +133,14 @@ class AdminDocumentSubmissionController extends Controller
             'selectedParticipation' => $selectedParticipation,
             'checklistRows' => $checklistRows,
             'profileLegalDocs' => $profileLegalDocs,
+            'autoAttachableCount' => $autoAttachableCount,
             'requiredTotal' => $requiredTotal,
             'requiredDone' => $requiredDone,
             'allRequiredReady' => $requiredTotal > 0 && $requiredDone >= $requiredTotal,
             'isLocked' => $isLocked,
             'isAdminNotStarted' => $isAdminNotStarted,
             'isResultFinalized' => $isResultFinalized,
+            'canModifyDocs' => $canModifyDocs,
             'adminStart' => $adminStart,
             'deadline' => $deadline,
             'allowedFormatsLabel' => $uploadPolicy['label'],
@@ -188,15 +210,16 @@ class AdminDocumentSubmissionController extends Controller
 
         $validated = $request->validate($rules, [
             'document_name.required' => 'Nama dokumen persyaratan tidak valid.',
-            'vendor_legal_document_id.required' => 'Pilih berkas legalitas dari profil perusahaan.',
+            'vendor_legal_document_id.required' => 'Pilih berkas dari Dokumen perusahaan terlebih dahulu.',
             'file.required' => 'Berkas dokumen wajib dipilih.',
             'file.mimes' => "Format berkas harus berupa {$uploadPolicy['label']}.",
             'file.max' => "Ukuran berkas maksimal {$uploadPolicy['max_mb']} MB.",
         ]);
 
         $docName = trim($validated['document_name']);
+        $normalizedDocName = $this->normalizeDocumentKey($docName);
         $matchedReq = $requirements->first(
-            static fn (array $r): bool => mb_strtolower($r['name']) === mb_strtolower($docName)
+            fn (array $r): bool => $this->normalizeDocumentKey($r['name']) === $normalizedDocName
         );
 
         if (! $matchedReq && ! empty($allowedNames)) {
@@ -206,6 +229,11 @@ class AdminDocumentSubmissionController extends Controller
         $canonicalName = $matchedReq['name'] ?? $docName;
         $isRequired = (bool) ($matchedReq['is_required'] ?? true);
 
+        $existingDoc = ParticipationDocument::query()
+            ->where('participation_id', $participation->id)
+            ->get()
+            ->first(fn (ParticipationDocument $doc): bool => $this->normalizeDocumentKey($doc->document_name) === $this->normalizeDocumentKey($canonicalName));
+
         if ($sourceType === 'profile') {
             $legalDoc = VendorLegalDocument::query()
                 ->forVendor($vendor->id)
@@ -213,27 +241,38 @@ class AdminDocumentSubmissionController extends Controller
 
             abort_unless($legalDoc !== null, 403);
 
-            ParticipationDocument::updateOrCreate(
-                [
+            $oldUploadedPath = $existingDoc && $existingDoc->source_type === ParticipationDocument::SOURCE_UPLOAD
+                ? $existingDoc->file_path
+                : null;
+
+            $payload = [
+                'document_name' => $canonicalName,
+                'vendor_legal_document_id' => $legalDoc->id,
+                'is_required' => $isRequired,
+                'source_type' => ParticipationDocument::SOURCE_PROFILE,
+                'file_name' => $legalDoc->file_name ?: $legalDoc->document_type,
+                'file_path' => $legalDoc->file_path,
+                'mime_type' => $legalDoc->mime_type,
+                'file_size' => $legalDoc->file_size,
+                'status' => ParticipationDocument::STATUS_DIUNGGAH,
+                'uploaded_at' => now(),
+            ];
+
+            if ($existingDoc) {
+                $existingDoc->update($payload);
+            } else {
+                ParticipationDocument::create(array_merge($payload, [
                     'participation_id' => $participation->id,
-                    'document_name' => $canonicalName,
-                ],
-                [
-                    'vendor_legal_document_id' => $legalDoc->id,
-                    'is_required' => $isRequired,
-                    'source_type' => ParticipationDocument::SOURCE_PROFILE,
-                    'file_name' => $legalDoc->file_name ?: $legalDoc->document_type,
-                    'file_path' => $legalDoc->file_path,
-                    'mime_type' => $legalDoc->mime_type,
-                    'file_size' => $legalDoc->file_size,
-                    'status' => ParticipationDocument::STATUS_DIUNGGAH,
-                    'uploaded_at' => now(),
-                ]
-            );
+                ]));
+            }
+
+            $this->deleteReplacedUploadFile($oldUploadedPath, $legalDoc->file_path);
+
+            $attachedFileName = $legalDoc->file_name ?: $legalDoc->document_type;
 
             return redirect()
                 ->route('vendor.admin-docs.index', ['paket' => $participation->package?->kode])
-                ->with('status', "Berkas profil untuk \"{$canonicalName}\" berhasil dilampirkan. Klik Kirim dokumen administrasi jika seluruh berkas wajib sudah lengkap.");
+                ->with('status', "Berkas \"{$attachedFileName}\" dari Dokumen perusahaan berhasil dilampirkan untuk \"{$canonicalName}\".");
         }
 
         /** @var UploadedFile $file */
@@ -244,27 +283,153 @@ class AdminDocumentSubmissionController extends Controller
         $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
         $storedPath = $file->storeAs("participation-documents/{$participation->id}", Str::uuid7().'.'.$ext, 'local');
 
-        ParticipationDocument::updateOrCreate(
-            [
+        $oldUploadedPath = $existingDoc && $existingDoc->source_type === ParticipationDocument::SOURCE_UPLOAD
+            ? $existingDoc->file_path
+            : null;
+
+        $payload = [
+            'document_name' => $canonicalName,
+            'vendor_legal_document_id' => null,
+            'is_required' => $isRequired,
+            'source_type' => ParticipationDocument::SOURCE_UPLOAD,
+            'file_name' => $originalName,
+            'file_path' => $storedPath,
+            'mime_type' => $mimeType,
+            'file_size' => $fileSize,
+            'status' => ParticipationDocument::STATUS_DIUNGGAH,
+            'uploaded_at' => now(),
+        ];
+
+        if ($existingDoc) {
+            $existingDoc->update($payload);
+        } else {
+            ParticipationDocument::create(array_merge($payload, [
                 'participation_id' => $participation->id,
-                'document_name' => $canonicalName,
-            ],
-            [
-                'vendor_legal_document_id' => null,
-                'is_required' => $isRequired,
-                'source_type' => ParticipationDocument::SOURCE_UPLOAD,
-                'file_name' => $originalName,
-                'file_path' => $storedPath,
-                'mime_type' => $mimeType,
-                'file_size' => $fileSize,
-                'status' => ParticipationDocument::STATUS_DIUNGGAH,
-                'uploaded_at' => now(),
-            ]
-        );
+            ]));
+        }
+
+        $this->deleteReplacedUploadFile($oldUploadedPath, $storedPath);
 
         return redirect()
             ->route('vendor.admin-docs.index', ['paket' => $participation->package?->kode])
             ->with('status', "Berkas \"{$originalName}\" untuk {$canonicalName} berhasil diunggah.");
+    }
+
+    /**
+     * Lampirkan sekaligus seluruh berkas dari Dokumen perusahaan yang cocok dengan checklist paket.
+     */
+    public function attachProfileMatches(Request $request, Participation $participation): RedirectResponse
+    {
+        $vendor = $request->user()->vendor;
+        $participation->load(['package', 'documents']);
+
+        abort_unless($vendor !== null && $participation->vendor_id === $vendor->id, 403);
+
+        $package = $participation->package;
+        abort_unless($package !== null, 404);
+
+        $package->syncStageFromSchedule();
+
+        if ($participation->isAdminWindowNotStarted()) {
+            $openAt = $package->admin_start?->copy()->locale('id')->translatedFormat('j F Y, H.i');
+
+            return redirect()
+                ->route('vendor.admin-docs.index', ['paket' => $package->kode])
+                ->with(
+                    'error',
+                    $openAt
+                        ? "Tahap unggah dokumen administrasi belum dibuka. Jadwal dimulai pada {$openAt} WIB."
+                        : 'Tahap unggah dokumen administrasi belum dibuka sesuai jadwal.'
+                );
+        }
+
+        if ($participation->isAdministrationResultFinalized()) {
+            return redirect()
+                ->route('vendor.admin-docs.index', ['paket' => $package->kode])
+                ->with('error', 'Dokumen administrasi tidak dapat diubah karena hasil pemeriksaan administrasi sudah keluar.');
+        }
+
+        if ($participation->isAdminDeadlinePassed()) {
+            return redirect()
+                ->route('vendor.admin-docs.index', ['paket' => $package->kode])
+                ->with('error', 'Tenggat waktu pengiriman dokumen administrasi telah berakhir (waktu server WIB). Unggah dokumen terkunci.');
+        }
+
+        $profileLegalByType = VendorLegalDocument::query()
+            ->forVendor($vendor->id)
+            ->get()
+            ->keyBy(fn (VendorLegalDocument $doc): string => $this->normalizeDocumentKey($doc->document_type));
+
+        $uploadedByName = $participation->documents->keyBy(
+            fn (ParticipationDocument $doc): string => $this->normalizeDocumentKey($doc->document_name)
+        );
+
+        $attachedNames = [];
+
+        DB::transaction(function () use ($package, $participation, $profileLegalByType, $uploadedByName, &$attachedNames): void {
+            foreach ($package->resolved_document_requirements as $req) {
+                $key = $this->normalizeDocumentKey($req['name']);
+                /** @var VendorLegalDocument|null $profileMatch */
+                $profileMatch = $profileLegalByType->get($key);
+
+                if (! $profileMatch) {
+                    continue;
+                }
+
+                /** @var ParticipationDocument|null $existing */
+                $existing = $uploadedByName->get($key);
+
+                // Jangan timpa berkas unggahan khusus paket; hanya isi yang kosong atau perbarui yang berasal dari profil
+                if ($existing !== null) {
+                    if ($existing->source_type !== ParticipationDocument::SOURCE_PROFILE) {
+                        continue;
+                    }
+
+                    $alreadyLatest = $existing->vendor_legal_document_id === $profileMatch->id
+                        && (string) $existing->file_path === (string) $profileMatch->file_path
+                        && (string) $existing->file_name === (string) $profileMatch->file_name;
+
+                    if ($alreadyLatest) {
+                        continue;
+                    }
+                }
+
+                $payload = [
+                    'document_name' => $req['name'],
+                    'vendor_legal_document_id' => $profileMatch->id,
+                    'is_required' => (bool) $req['is_required'],
+                    'source_type' => ParticipationDocument::SOURCE_PROFILE,
+                    'file_name' => $profileMatch->file_name ?: $profileMatch->document_type,
+                    'file_path' => $profileMatch->file_path,
+                    'mime_type' => $profileMatch->mime_type,
+                    'file_size' => $profileMatch->file_size,
+                    'status' => ParticipationDocument::STATUS_DIUNGGAH,
+                    'uploaded_at' => now(),
+                ];
+
+                if ($existing) {
+                    $existing->update($payload);
+                } else {
+                    ParticipationDocument::create(array_merge($payload, [
+                        'participation_id' => $participation->id,
+                    ]));
+                }
+
+                $attachedNames[] = $req['name'];
+            }
+        });
+
+        if (empty($attachedNames)) {
+            return redirect()
+                ->route('vendor.admin-docs.index', ['paket' => $package->kode])
+                ->with('info', 'Tidak ada berkas baru dari Dokumen perusahaan yang perlu dilampirkan.');
+        }
+
+        $count = count($attachedNames);
+
+        return redirect()
+            ->route('vendor.admin-docs.index', ['paket' => $package->kode])
+            ->with('status', "{$count} berkas dari Dokumen perusahaan berhasil dilampirkan (".implode(', ', $attachedNames).').');
     }
 
     /**
@@ -309,12 +474,12 @@ class AdminDocumentSubmissionController extends Controller
         }
 
         $uploadedKeys = $participation->documents
-            ->map(static fn (ParticipationDocument $doc): string => mb_strtolower(trim($doc->document_name)))
+            ->map(fn (ParticipationDocument $doc): string => $this->normalizeDocumentKey($doc->document_name))
             ->all();
 
         $missingRequired = [];
         foreach ($package->resolved_document_requirements as $req) {
-            if ($req['is_required'] && ! in_array(mb_strtolower(trim($req['name'])), $uploadedKeys, true)) {
+            if ($req['is_required'] && ! in_array($this->normalizeDocumentKey($req['name']), $uploadedKeys, true)) {
                 $missingRequired[] = $req['name'];
             }
         }
@@ -434,38 +599,40 @@ class AdminDocumentSubmissionController extends Controller
         ]);
     }
 
+    protected function normalizeDocumentKey(?string $value): string
+    {
+        return preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $value))) ?? '';
+    }
+
+    protected function deleteReplacedUploadFile(?string $oldPath, ?string $newPath): void
+    {
+        if (! filled($oldPath) || $oldPath === $newPath) {
+            return;
+        }
+
+        if (! str_starts_with($oldPath, 'participation-documents/')) {
+            return;
+        }
+
+        $stillReferenced = ParticipationDocument::query()
+            ->where('file_path', $oldPath)
+            ->exists();
+
+        if (! $stillReferenced && Storage::disk('local')->exists($oldPath)) {
+            Storage::disk('local')->delete($oldPath);
+        }
+    }
+
     /**
      * @return array{mimes: list<string>, label: string, accept: string, max_mb: int}
      */
     protected function resolveUploadPolicy(): array
     {
-        $settings = SystemSetting::allAsMap();
-        $rawFormats = array_values(array_filter(array_map(
-            static fn (string $ext): string => strtoupper(trim($ext)),
-            explode(',', (string) ($settings['format_unggah'] ?? 'PDF,JPG,PNG'))
-        )));
-
-        if (empty($rawFormats)) {
-            $rawFormats = ['PDF', 'JPG', 'PNG'];
-        }
-
-        $mimes = [];
-        $accept = [];
-        foreach ($rawFormats as $format) {
-            $lower = strtolower($format);
-            $mimes[] = $lower;
-            $accept[] = ".{$lower}";
-            if ($lower === 'jpg') {
-                $mimes[] = 'jpeg';
-                $accept[] = '.jpeg';
-            }
-        }
-
         return [
-            'mimes' => array_values(array_unique($mimes)),
-            'label' => implode(', ', $rawFormats),
-            'accept' => implode(',', array_unique($accept)),
-            'max_mb' => max(1, min(50, (int) ($settings['ukuran_maks_berkas_mb'] ?? 10))),
+            'mimes' => ['pdf', 'jpg', 'jpeg', 'png'],
+            'label' => 'PDF, JPG, PNG',
+            'accept' => '.pdf,.jpg,.jpeg,.png',
+            'max_mb' => 10,
         ];
     }
 }

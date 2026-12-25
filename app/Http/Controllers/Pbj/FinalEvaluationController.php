@@ -8,7 +8,6 @@ use App\Models\AuditLog;
 use App\Models\Package;
 use App\Models\Participation;
 use App\Models\ParticipationOffer;
-use App\Models\SystemSetting;
 use App\Models\VendorNotification;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -53,8 +52,7 @@ class FinalEvaluationController extends Controller
                 : $packages->first();
         }
 
-        $settings = SystemSetting::allAsMap();
-        $ppnRate = max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
+        $ppnRate = Package::PPN_RATE;
 
         $hpsSebelumPpn = null;
         $hpsSetelahPpn = null;

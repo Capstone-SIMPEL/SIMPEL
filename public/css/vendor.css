@@ -73,11 +73,11 @@
 }
 
 .vendor-body .admin-sidebar-brand {
-    padding: 22px 20px;
+    padding: 20px 20px 16px;
 }
 
 .vendor-body .admin-sidebar-logo {
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 800;
     font-style: italic;
     color: #ffffff;
@@ -85,12 +85,12 @@
 
 .vendor-body .admin-sidebar-sub {
     color: #b9cce6;
-    font-size: 11px;
+    font-size: 11.5px;
 }
 
 .vendor-body .admin-sidebar-section {
-    padding: 8px 20px;
-    font-size: 10px;
+    padding: 8px 20px 10px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     color: #9eb6d7;
@@ -99,8 +99,8 @@
 .vendor-body .admin-nav {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 0 12px;
+    gap: 6px;
+    padding: 0 12px 12px;
 }
 
 .vendor-body .admin-nav-item {
@@ -108,17 +108,17 @@
     align-items: center;
     gap: 12px;
     min-height: 43px;
-    padding: 10px 12px;
-    border-radius: 7px;
+    padding: 10px 13px;
+    border-radius: 8px;
     color: #dce6f7;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
 }
 
 .vendor-body .admin-nav-item > svg {
-    width: 17px;
-    height: 17px;
-    flex: 0 0 17px;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
 }
 
 .vendor-body .admin-nav-item > span {
@@ -147,26 +147,57 @@
 }
 
 .vendor-body .admin-sidebar-footer {
-    padding: 18px 20px;
+    padding: 16px 20px 18px;
+    gap: 9px;
     border-top: 1px solid rgba(255,255,255,.12);
 }
 
 .vendor-body .admin-sidebar-link {
-    display: block;
-    margin-bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 0;
     padding: 0;
     background: transparent;
     border: none;
     color: #d5dfef;
-    font-size: 12px;
+    font-size: 12.5px;
     text-align: left;
 }
 
 .vendor-body .admin-sidebar-meta {
-    margin-top: 14px;
-    font-size: 10px;
+    margin-top: 6px;
+    font-size: 10.5px;
     color: #9eb6d7;
-    line-height: 1.6;
+    line-height: 1.5;
+}
+
+@media (max-height: 670px) {
+    .vendor-body .admin-sidebar-brand {
+        padding: 14px 20px 10px;
+    }
+
+    .vendor-body .admin-sidebar-logo {
+        font-size: 23px;
+    }
+
+    .vendor-body .admin-sidebar-section {
+        padding: 4px 20px 6px;
+    }
+
+    .vendor-body .admin-nav {
+        gap: 3px;
+    }
+
+    .vendor-body .admin-nav-item {
+        min-height: 37px;
+        padding: 8px 12px;
+        font-size: 12.5px;
+    }
+
+    .vendor-body .admin-sidebar-footer {
+        padding: 12px 20px 14px;
+        gap: 7px;
+    }
 }
 
 
@@ -2922,4 +2953,222 @@
 
 .btn-danger-solid:hover {
     filter: brightness(0.92);
+}
+
+/* ==========================================
+   INTEGRASI DOKUMEN PERUSAHAAN DI DOKUMEN ADMINISTRASI
+========================================== */
+
+.vendor-body .admin-docs-table th:nth-child(1) {
+    width: 26%;
+}
+
+.vendor-body .admin-docs-table th:nth-child(2) {
+    width: 34%;
+}
+
+.vendor-body .admin-docs-table th:nth-child(3) {
+    width: 15%;
+}
+
+.vendor-body .admin-docs-table th:nth-child(4),
+.vendor-body .admin-docs-table td:nth-child(4) {
+    width: 25%;
+    text-align: right;
+}
+
+.admin-doc-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.vendor-body .vendor-small-link.is-profile-bulk {
+    background: var(--info-soft);
+    border-color: var(--info-border);
+    color: var(--info);
+}
+
+.vendor-body .vendor-small-link.is-profile-bulk:hover {
+    background: var(--info-border);
+    border-color: var(--info);
+    color: var(--navy);
+}
+
+.legal-file-meta small.admin-doc-profile-ready {
+    color: var(--info);
+    font-weight: 600;
+}
+
+.legal-file-meta small.admin-doc-review-note {
+    font-weight: 600;
+}
+
+.legal-file-meta small.admin-doc-review-note.is-valid {
+    color: var(--success);
+}
+
+.legal-file-meta small.admin-doc-review-note.is-invalid {
+    color: var(--danger);
+}
+
+.legal-action-btn.is-profile-use {
+    color: var(--navy);
+    font-weight: 700;
+}
+
+.admin-doc-upload-dialog {
+    max-width: 560px;
+}
+
+.admin-source-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--v-line);
+}
+
+.admin-source-tab {
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--v-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    transition: background .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.admin-source-tab:hover {
+    color: var(--v-navy);
+}
+
+.admin-source-tab.is-active {
+    background: var(--surface);
+    border-color: var(--v-line);
+    color: var(--v-navy);
+    box-shadow: var(--shadow-sm);
+}
+
+.admin-profile-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.admin-profile-picker-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 13px;
+    border: 1px solid var(--v-line);
+    border-radius: 9px;
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease;
+}
+
+.admin-profile-picker-item:hover {
+    border-color: var(--info-border);
+    background: var(--surface-muted);
+}
+
+.admin-profile-picker-item.is-selected {
+    border-color: var(--info);
+    background: var(--info-soft);
+}
+
+.admin-profile-radio {
+    margin-top: 3px;
+    accent-color: var(--navy);
+    flex-shrink: 0;
+}
+
+.admin-profile-picker-content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+}
+
+.admin-profile-picker-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.admin-profile-picker-title strong {
+    color: var(--v-navy);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.admin-profile-picker-content small {
+    color: var(--v-muted);
+    font-size: 11.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.admin-profile-match-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--success-bg);
+    color: var(--success);
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.admin-profile-match-badge[hidden] {
+    display: none;
+}
+
+.admin-profile-picker-empty {
+    padding: 18px 16px;
+    border: 1px dashed var(--v-line);
+    border-radius: 10px;
+    background: var(--surface-muted);
+    text-align: center;
+}
+
+.admin-profile-picker-empty strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--v-navy);
+    font-size: 13px;
+}
+
+.admin-profile-picker-empty p {
+    margin: 0 0 10px;
+    color: var(--v-muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+@media (max-width: 640px) {
+    .admin-source-tabs {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vendor-body .admin-docs-table td:nth-child(4) {
+        text-align: left;
+    }
+
+    .legal-row-actions {
+        flex-wrap: wrap;
+    }
 }

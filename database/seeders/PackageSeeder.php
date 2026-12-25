@@ -9,20 +9,34 @@ use Illuminate\Database\Seeder;
 class PackageSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Isi data awal katalog paket pengadaan (aktif dan selesai).
      */
     public function run(): void
+    {
+        foreach ($this->packageDataset() as $data) {
+            Package::updateOrCreate(
+                ['kode' => $data['kode']],
+                $data
+            );
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function packageDataset(): array
     {
         $wib = static fn (string $datetime): Carbon => Carbon::parse($datetime, 'Asia/Jakarta');
         $nowWib = now('Asia/Jakarta');
 
-        $pkt14AdminDeadline = $nowWib->copy()->addDays(3)->setTime(15, 0);
-        $pkt14OfferDeadline = $nowWib->copy()->addDays(7)->setTime(15, 0);
-        $pkt15AdminDeadline = $nowWib->copy()->addDays(5)->setTime(15, 0);
-        $pkt15OfferDeadline = $nowWib->copy()->addDays(9)->setTime(15, 0);
-        $pkt12AdminDeadline = $nowWib->copy()->subDays(2)->setTime(12, 0);
+        $pkt14Admin = $nowWib->copy()->addDays(3)->setTime(15, 0);
+        $pkt14Offer = $nowWib->copy()->addDays(7)->setTime(15, 0);
+        $pkt15Admin = $nowWib->copy()->addDays(5)->setTime(15, 0);
+        $pkt15Offer = $nowWib->copy()->addDays(9)->setTime(15, 0);
+        $pkt12Admin = $nowWib->copy()->subDays(2)->setTime(12, 0);
 
-        $packages = [
+        return [
+            // 1. Paket aktif tahap administrasi
             [
                 'kode' => 'PKT-2026-014',
                 'nama' => 'Pengadaan Switch Jaringan',
@@ -59,17 +73,19 @@ class PackageSeeder extends Seeder
                     'Bersedia mengikuti tahapan dan batas waktu yang ditetapkan.',
                 ],
                 'jadwal' => [
-                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $nowWib->copy()->subDays(2)->locale('id')->translatedFormat('j M').'–'.$pkt14AdminDeadline->copy()->locale('id')->translatedFormat('j M Y')],
-                    ['label' => 'Batas dokumen administrasi', 'nilai' => $pkt14AdminDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 15.00 WIB', 'selesai' => $pkt14AdminDeadline->format('Y-m-d\TH:i')],
-                    ['label' => 'Pemeriksaan administrasi', 'nilai' => $pkt14AdminDeadline->copy()->addDay()->locale('id')->translatedFormat('j').'–'.$pkt14AdminDeadline->copy()->addDays(2)->locale('id')->translatedFormat('j F Y')],
-                    ['label' => 'Penawaran harga', 'nilai' => $pkt14OfferDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 15.00 WIB', 'selesai' => $pkt14OfferDeadline->format('Y-m-d\TH:i')],
-                    ['label' => 'Negosiasi', 'nilai' => $pkt14OfferDeadline->copy()->addDay()->locale('id')->translatedFormat('j').'–'.$pkt14OfferDeadline->copy()->addDays(2)->locale('id')->translatedFormat('j F Y')],
-                    ['label' => 'Penetapan & pengumuman', 'nilai' => $pkt14OfferDeadline->copy()->addDays(3)->locale('id')->translatedFormat('j F Y')],
+                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $this->formatShortRange($nowWib->copy()->subDays(2), $pkt14Admin)],
+                    ['label' => 'Batas dokumen administrasi', 'nilai' => $this->formatDeadlineLabel($pkt14Admin, '15.00 WIB'), 'selesai' => $pkt14Admin->format('Y-m-d\TH:i')],
+                    ['label' => 'Pemeriksaan administrasi', 'nilai' => $this->formatDayRange($pkt14Admin->copy()->addDay(), $pkt14Admin->copy()->addDays(2))],
+                    ['label' => 'Penawaran harga', 'nilai' => $this->formatDeadlineLabel($pkt14Offer, '15.00 WIB'), 'selesai' => $pkt14Offer->format('Y-m-d\TH:i')],
+                    ['label' => 'Negosiasi', 'nilai' => $this->formatDayRange($pkt14Offer->copy()->addDay(), $pkt14Offer->copy()->addDays(2))],
+                    ['label' => 'Penetapan & pengumuman', 'nilai' => $this->formatFullDate($pkt14Offer->copy()->addDays(3))],
                 ],
-                'batas_administrasi' => $pkt14AdminDeadline,
+                'batas_administrasi' => $pkt14Admin,
                 'tahap' => Package::TAHAP_ADMINISTRASI,
                 'published_at' => $nowWib->copy()->subDays(2)->setTime(9, 0),
             ],
+
+            // 2. Paket aktif tahap pendaftaran
             [
                 'kode' => 'PKT-2026-015',
                 'nama' => 'Perangkat Komputer Laboratorium',
@@ -101,16 +117,18 @@ class PackageSeeder extends Seeder
                     'Bersedia mengikuti tahapan dan batas waktu yang ditetapkan.',
                 ],
                 'jadwal' => [
-                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $nowWib->copy()->subDay()->locale('id')->translatedFormat('j M').'–'.$pkt15AdminDeadline->copy()->locale('id')->translatedFormat('j M Y')],
-                    ['label' => 'Batas dokumen administrasi', 'nilai' => $pkt15AdminDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 15.00 WIB', 'selesai' => $pkt15AdminDeadline->format('Y-m-d\TH:i')],
-                    ['label' => 'Pemeriksaan administrasi', 'nilai' => $pkt15AdminDeadline->copy()->addDay()->locale('id')->translatedFormat('j').'–'.$pkt15AdminDeadline->copy()->addDays(2)->locale('id')->translatedFormat('j F Y')],
-                    ['label' => 'Penawaran harga & negosiasi', 'nilai' => $pkt15OfferDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 15.00 WIB', 'selesai' => $pkt15OfferDeadline->format('Y-m-d\TH:i')],
-                    ['label' => 'Penetapan & pengumuman', 'nilai' => $pkt15OfferDeadline->copy()->addDays(2)->locale('id')->translatedFormat('j F Y')],
+                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $this->formatShortRange($nowWib->copy()->subDay(), $pkt15Admin)],
+                    ['label' => 'Batas dokumen administrasi', 'nilai' => $this->formatDeadlineLabel($pkt15Admin, '15.00 WIB'), 'selesai' => $pkt15Admin->format('Y-m-d\TH:i')],
+                    ['label' => 'Pemeriksaan administrasi', 'nilai' => $this->formatDayRange($pkt15Admin->copy()->addDay(), $pkt15Admin->copy()->addDays(2))],
+                    ['label' => 'Penawaran harga & negosiasi', 'nilai' => $this->formatDeadlineLabel($pkt15Offer, '15.00 WIB'), 'selesai' => $pkt15Offer->format('Y-m-d\TH:i')],
+                    ['label' => 'Penetapan & pengumuman', 'nilai' => $this->formatFullDate($pkt15Offer->copy()->addDays(2))],
                 ],
-                'batas_administrasi' => $pkt15AdminDeadline,
+                'batas_administrasi' => $pkt15Admin,
                 'tahap' => Package::TAHAP_PENDAFTARAN,
                 'published_at' => $nowWib->copy()->subDay()->setTime(9, 0),
             ],
+
+            // 3. Paket aktif tahap evaluasi
             [
                 'kode' => 'PKT-2026-012',
                 'nama' => 'Pemeliharaan Ruang Kelas',
@@ -137,15 +155,17 @@ class PackageSeeder extends Seeder
                     'Bersedia melaksanakan pekerjaan tanpa mengganggu jadwal perkuliahan.',
                 ],
                 'jadwal' => [
-                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $pkt12AdminDeadline->copy()->subDays(3)->locale('id')->translatedFormat('j M').'–'.$pkt12AdminDeadline->copy()->locale('id')->translatedFormat('j M Y')],
-                    ['label' => 'Batas dokumen administrasi', 'nilai' => $pkt12AdminDeadline->copy()->locale('id')->translatedFormat('j F Y').' · 12.00 WIB', 'selesai' => $pkt12AdminDeadline->format('Y-m-d\TH:i')],
-                    ['label' => 'Evaluasi administrasi & teknis', 'nilai' => $pkt12AdminDeadline->copy()->addDay()->locale('id')->translatedFormat('j').'–'.$pkt12AdminDeadline->copy()->addDays(3)->locale('id')->translatedFormat('j F Y')],
-                    ['label' => 'Negosiasi & penetapan', 'nilai' => $pkt12AdminDeadline->copy()->addDays(5)->locale('id')->translatedFormat('j F Y')],
+                    ['label' => 'Publikasi & pendaftaran', 'nilai' => $this->formatShortRange($pkt12Admin->copy()->subDays(3), $pkt12Admin)],
+                    ['label' => 'Batas dokumen administrasi', 'nilai' => $this->formatDeadlineLabel($pkt12Admin, '12.00 WIB'), 'selesai' => $pkt12Admin->format('Y-m-d\TH:i')],
+                    ['label' => 'Evaluasi administrasi & teknis', 'nilai' => $this->formatDayRange($pkt12Admin->copy()->addDay(), $pkt12Admin->copy()->addDays(3))],
+                    ['label' => 'Negosiasi & penetapan', 'nilai' => $this->formatFullDate($pkt12Admin->copy()->addDays(5))],
                 ],
-                'batas_administrasi' => $pkt12AdminDeadline,
+                'batas_administrasi' => $pkt12Admin,
                 'tahap' => Package::TAHAP_EVALUASI,
-                'published_at' => $pkt12AdminDeadline->copy()->subDays(3)->setTime(9, 0),
+                'published_at' => $pkt12Admin->copy()->subDays(3)->setTime(9, 0),
             ],
+
+            // 4. Paket selesai (arsip)
             [
                 'kode' => 'PKT-2026-010',
                 'nama' => 'Pengadaan Kursi Ruang Seminar',
@@ -175,6 +195,8 @@ class PackageSeeder extends Seeder
                 'tahap' => Package::TAHAP_SELESAI,
                 'published_at' => $wib('2026-06-02 09:00'),
             ],
+
+            // 5. Paket selesai (arsip)
             [
                 'kode' => 'PKT-2026-011',
                 'nama' => 'Pengadaan Proyektor Ruang Kuliah',
@@ -209,6 +231,8 @@ class PackageSeeder extends Seeder
                 'tahap' => Package::TAHAP_SELESAI,
                 'published_at' => $wib('2026-06-01 09:00'),
             ],
+
+            // 6. Paket selesai (arsip)
             [
                 'kode' => 'PKT-2026-009',
                 'nama' => 'Pengadaan Meja Laboratorium',
@@ -239,12 +263,29 @@ class PackageSeeder extends Seeder
                 'published_at' => $wib('2026-05-30 09:00'),
             ],
         ];
+    }
 
-        foreach ($packages as $data) {
-            Package::updateOrCreate(
-                ['kode' => $data['kode']],
-                $data
-            );
-        }
+    private function formatShortRange(Carbon $start, Carbon $end): string
+    {
+        return $start->copy()->locale('id')->translatedFormat('j M')
+            .'–'
+            .$end->copy()->locale('id')->translatedFormat('j M Y');
+    }
+
+    private function formatDayRange(Carbon $start, Carbon $end): string
+    {
+        return $start->copy()->locale('id')->translatedFormat('j')
+            .'–'
+            .$end->copy()->locale('id')->translatedFormat('j F Y');
+    }
+
+    private function formatDeadlineLabel(Carbon $date, string $timeLabel): string
+    {
+        return $this->formatFullDate($date).' · '.$timeLabel;
+    }
+
+    private function formatFullDate(Carbon $date): string
+    {
+        return $date->copy()->locale('id')->translatedFormat('j F Y');
     }
 }

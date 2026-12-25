@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Models\Package;
 use App\Models\Participation;
 use App\Models\PriceNegotiation;
-use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -41,11 +40,8 @@ class VendorNegotiationController extends Controller
             $selectedParticipation = $participations->first();
         }
 
-        $settings = SystemSetting::allAsMap();
-        $defaultPpn = max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
-
         $package = $selectedParticipation?->package;
-        $ppnRate = $package?->ppn_persen ?? $defaultPpn;
+        $ppnRate = $package?->ppn_persen ?? Package::PPN_RATE;
         $negotiations = $selectedParticipation?->negotiations->sortBy('round')->values() ?? collect();
         $activeRound = $negotiations->last();
         $previousRound = $negotiations->count() > 1 ? $negotiations->slice(-2, 1)->first() : null;

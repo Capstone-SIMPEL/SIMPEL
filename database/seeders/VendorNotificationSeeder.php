@@ -10,11 +10,44 @@ use Illuminate\Database\Seeder;
 class VendorNotificationSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Isi data awal notifikasi pada dashboard vendor.
      */
     public function run(): void
     {
-        $seedSets = [
+        foreach ($this->notificationDataset() as $companyName => $items) {
+            $vendor = Vendor::where('nama_perusahaan', $companyName)->first();
+
+            if (! $vendor) {
+                continue;
+            }
+
+            foreach ($items as $item) {
+                $package = isset($item['kode'])
+                    ? Package::where('kode', $item['kode'])->first()
+                    : null;
+
+                VendorNotification::firstOrCreate(
+                    [
+                        'vendor_id' => $vendor->id,
+                        'package_id' => $package?->id,
+                        'title' => $item['title'],
+                    ],
+                    [
+                        'message' => $item['message'],
+                        'type' => $item['type'],
+                        'read_at' => $item['read_at'],
+                    ]
+                );
+            }
+        }
+    }
+
+    /**
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function notificationDataset(): array
+    {
+        return [
             'PT Aruna Sistem Digital' => [
                 [
                     'kode' => 'PKT-2026-014',
@@ -55,32 +88,5 @@ class VendorNotificationSeeder extends Seeder
                 ],
             ],
         ];
-
-        foreach ($seedSets as $companyName => $items) {
-            $vendor = Vendor::where('nama_perusahaan', $companyName)->first();
-
-            if (! $vendor) {
-                continue;
-            }
-
-            foreach ($items as $item) {
-                $package = isset($item['kode'])
-                    ? Package::where('kode', $item['kode'])->first()
-                    : null;
-
-                VendorNotification::firstOrCreate(
-                    [
-                        'vendor_id' => $vendor->id,
-                        'package_id' => $package?->id,
-                        'title' => $item['title'],
-                    ],
-                    [
-                        'message' => $item['message'],
-                        'type' => $item['type'],
-                        'read_at' => $item['read_at'],
-                    ]
-                );
-            }
-        }
     }
 }

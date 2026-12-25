@@ -86,14 +86,6 @@
                     </svg>
                     <span>Dokumen perusahaan</span>
                 </a>
-                <a href="{{ route('procurement.index') }}" class="admin-nav-item">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 7h18l-2 13H5L3 7Z"/>
-                        <path d="M8 7a4 4 0 0 1 8 0"/>
-                        <path d="M8 12h.01M16 12h.01"/>
-                    </svg>
-                    <span>Katalog pengadaan</span>
-                </a>
                 <a
                     href="{{ route('vendor.admin-docs.index') }}"
                     @class(['admin-nav-item', 'active' => request()->routeIs('vendor.admin-docs.*')])

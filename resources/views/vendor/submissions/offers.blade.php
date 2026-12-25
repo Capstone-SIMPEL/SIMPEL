@@ -441,9 +441,15 @@
         </div>
 
         @if ($selectedParticipation && $package)
-            <a href="{{ route('vendor.admin-docs.index', ['paket' => $package->kode]) }}" class="btn btn-outline vendor-secondary-action">
-                Lihat Dokumen administrasi
-            </a>
+            @if (! empty($canProceedToNegotiation))
+                <a href="{{ route('vendor.negotiations.index', ['paket' => $package->kode]) }}" class="btn btn-yellow vendor-primary-action">
+                    Lanjut ke Negosiasi &rarr;
+                </a>
+            @else
+                <a href="{{ route('vendor.admin-docs.index', ['paket' => $package->kode]) }}" class="btn btn-outline vendor-secondary-action">
+                    Lihat Dokumen administrasi
+                </a>
+            @endif
         @endif
     </div>
 

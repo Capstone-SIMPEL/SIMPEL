@@ -9,13 +9,26 @@ use Illuminate\Database\Seeder;
 class AnnouncementSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Isi data awal pengumuman publik portal SIMPEL.
      */
     public function run(): void
     {
+        foreach ($this->announcementDataset() as $data) {
+            Announcement::updateOrCreate(
+                ['judul' => $data['judul']],
+                $data
+            );
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function announcementDataset(): array
+    {
         $wib = static fn (string $datetime): Carbon => Carbon::parse($datetime, 'Asia/Jakarta');
 
-        $announcements = [
+        return [
             [
                 'judul' => 'Perubahan jadwal Pemeliharaan Ruang Kelas',
                 'isi' => 'Batas administrasi diperpanjang hingga 11 Juni 2026, 12.00 WIB. Baca perubahan jadwal pada detail paket PKT-2026-012.',
@@ -32,12 +45,5 @@ class AnnouncementSeeder extends Seeder
                 'published_at' => $wib('2026-06-01 10:00'),
             ],
         ];
-
-        foreach ($announcements as $data) {
-            Announcement::updateOrCreate(
-                ['judul' => $data['judul']],
-                $data
-            );
-        }
     }
 }

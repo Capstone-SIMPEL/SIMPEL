@@ -254,7 +254,8 @@ class Participation extends Model
 
         $deadline = $package->admin_deadline;
 
-        return $deadline !== null && now('Asia/Jakarta')->greaterThan($deadline);
+        return $deadline !== null
+            && Package::normalizeWibMinute()->greaterThan(Package::normalizeWibMinute($deadline));
     }
 
     /**
@@ -284,7 +285,8 @@ class Participation extends Model
 
         $deadline = $package->offer_deadline;
 
-        return $deadline !== null && now('Asia/Jakarta')->greaterThan($deadline);
+        return $deadline !== null
+            && Package::normalizeWibMinute()->greaterThan(Package::normalizeWibMinute($deadline));
     }
 
     /**

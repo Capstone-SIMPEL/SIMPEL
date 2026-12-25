@@ -41,7 +41,12 @@ class ProcurementTest extends TestCase
         $response->assertSee('PKT-2026-014');
         $response->assertSee('Semua kategori');
         $response->assertSee('<th>HPS</th>', false);
+        $response->assertSee('<th class="text-center">Tahap</th>', false);
+        $response->assertSee('<th>Batas waktu WIB</th>', false);
+        $response->assertDontSee('<th>Batas administrasi</th>', false);
         $response->assertDontSee('<th>Kategori</th>', false);
+        $html = $response->getContent();
+        $this->assertLessThan(strpos($html, '<th>Batas waktu WIB</th>'), strpos($html, '<th class="text-center">Tahap</th>'));
         $response->assertSee('Rp 166.500.000');
         $response->assertSee('PPN 11%');
         $response->assertDontSee('Paket Draft Rahasia');

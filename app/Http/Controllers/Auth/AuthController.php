@@ -29,6 +29,8 @@ class AuthController extends Controller
      */
     public const REDIRECT_AFTER_AUTH = 'procurement.index';
 
+    public const REDIRECT_AFTER_PBJ_AUTH = 'pbj.monitoring.index';
+
     public const REDIRECT_AFTER_VENDOR_AUTH = 'vendor.dashboard';
 
     public const PENDING_SESSION_KEY = 'pending_vendor_registration';
@@ -79,7 +81,7 @@ class AuthController extends Controller
 
         $targetRoute = match (true) {
             $user->isSuperadmin() => 'superadmin.users.index',
-            $user->isAdminPbj() => 'pbj.packages.index',
+            $user->isAdminPbj() => self::REDIRECT_AFTER_PBJ_AUTH,
             $user->isVendor() => self::REDIRECT_AFTER_VENDOR_AUTH,
             default => self::REDIRECT_AFTER_AUTH,
         };
@@ -533,7 +535,7 @@ class AuthController extends Controller
 
         $targetRoute = match (true) {
             $user->isSuperadmin() => 'superadmin.users.index',
-            $user->isAdminPbj() => 'pbj.packages.index',
+            $user->isAdminPbj() => self::REDIRECT_AFTER_PBJ_AUTH,
             $user->isVendor() => self::REDIRECT_AFTER_VENDOR_AUTH,
             default => self::REDIRECT_AFTER_AUTH,
         };

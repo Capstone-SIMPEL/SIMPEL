@@ -54,25 +54,50 @@ class VendorSubmissionTest extends TestCase
             ->where('package_id', $pkg15->id)
             ->firstOrFail();
 
+        // Halaman dokumen administrasi tidak menampilkan tombol Jelajahi katalog pengadaan dan terhubung ke Dokumen perusahaan
+        $this->actingAs($dimas)
+            ->get(route('vendor.admin-docs.index', ['paket' => $pkg15->kode]))
+            ->assertOk()
+            ->assertDontSee('Jelajahi katalog pengadaan')
+            ->assertSee('Dokumen perusahaan')
+            ->assertSee('Pakai dokumen')
+            ->assertSee('NIB_CTN_2026.pdf');
+
+        // Lampirkan otomatis dokumen perusahaan yang cocok
+        $this->actingAs($dimas)
+            ->post(route('vendor.admin-docs.attach-profile', $participation))
+            ->assertRedirect(route('vendor.admin-docs.index', ['paket' => $pkg15->kode]))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseHas('participation_documents', [
+            'participation_id' => $participation->id,
+            'document_name' => 'NIB perusahaan',
+            'source_type' => ParticipationDocument::SOURCE_PROFILE,
+        ]);
+
         // Incomplete submission rejected
         $this->actingAs($dimas)
             ->post(route('vendor.admin-docs.submit', $participation))
             ->assertRedirect()
             ->assertSessionHas('error');
 
-        $profileDocs = VendorLegalDocument::forVendor($dimas->vendor->id)->current()->get()->keyBy('document_type');
+        $profileDocs = VendorLegalDocument::forVendor($dimas->vendor->id)
+            ->get()
+            ->keyBy(static fn (VendorLegalDocument $doc): string => mb_strtolower(trim($doc->document_type)));
 
         foreach ($pkg15->resolved_document_requirements as $req) {
             if (! $req['is_required']) {
                 continue;
             }
 
-            if ($profileDocs->has($req['name'])) {
+            $key = mb_strtolower(trim($req['name']));
+
+            if ($profileDocs->has($key)) {
                 $this->actingAs($dimas)
                     ->post(route('vendor.admin-docs.upload', $participation), [
                         'document_name' => $req['name'],
                         'source_type' => 'profile',
-                        'vendor_legal_document_id' => $profileDocs->get($req['name'])->id,
+                        'vendor_legal_document_id' => $profileDocs->get($key)->id,
                     ])
                     ->assertRedirect()
                     ->assertSessionHas('status');

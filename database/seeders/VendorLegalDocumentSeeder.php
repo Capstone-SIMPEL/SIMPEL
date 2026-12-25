@@ -10,13 +10,48 @@ use Illuminate\Database\Seeder;
 class VendorLegalDocumentSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Isi data awal dokumen perusahaan pada profil masing-masing vendor.
      */
     public function run(): void
     {
+        foreach ($this->documentDataset() as $companyName => $docs) {
+            $vendor = Vendor::where('nama_perusahaan', $companyName)->first();
+
+            if (! $vendor) {
+                continue;
+            }
+
+            foreach ($docs as $doc) {
+                VendorLegalDocument::firstOrCreate(
+                    [
+                        'vendor_id' => $vendor->id,
+                        'document_type' => $doc['document_type'],
+                    ],
+                    [
+                        'document_number' => $doc['document_number'],
+                        'document_date' => $doc['document_date'],
+                        'file_name' => $doc['file_name'],
+                        'mime_type' => $doc['mime_type'],
+                        'file_size' => $doc['file_size'],
+                        'status' => $doc['status'],
+                        'notes' => $doc['notes'],
+                        'uploaded_at' => $doc['uploaded_at'],
+                    ]
+                );
+            }
+
+            VendorLegalDocument::syncVendorSummary($vendor);
+        }
+    }
+
+    /**
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function documentDataset(): array
+    {
         $wib = static fn (string $dt): Carbon => Carbon::parse($dt, 'Asia/Jakarta');
 
-        $seedSets = [
+        return [
             'PT Cakra Teknologi Nusantara' => [
                 [
                     'document_type' => 'NPWP perusahaan',
@@ -24,7 +59,7 @@ class VendorLegalDocumentSeeder extends Seeder
                     'document_date' => '2028-06-08',
                     'file_name' => 'NPWP_CTN_2026.pdf',
                     'mime_type' => 'application/pdf',
-                    'file_size' => 1258291, // ~1,2 MB
+                    'file_size' => 1258291,
                     'status' => VendorLegalDocument::STATUS_TERSIMPAN,
                     'notes' => 'NPWP badan usaha aktif sesuai nama PT Cakra Teknologi Nusantara.',
                     'uploaded_at' => $wib('2026-06-10 09:30:00'),
@@ -35,7 +70,7 @@ class VendorLegalDocumentSeeder extends Seeder
                     'document_date' => '2029-06-08',
                     'file_name' => 'NIB_CTN_2026.pdf',
                     'mime_type' => 'application/pdf',
-                    'file_size' => 1468006, // ~1,4 MB
+                    'file_size' => 1468006,
                     'status' => VendorLegalDocument::STATUS_TERSIMPAN,
                     'notes' => 'Nomor Induk Berusaha berbasis risiko OSS aktif (KBLI perangkat TI).',
                     'uploaded_at' => $wib('2026-06-10 09:30:00'),
@@ -46,7 +81,7 @@ class VendorLegalDocumentSeeder extends Seeder
                     'document_date' => '2030-04-12',
                     'file_name' => 'SP_CTN_2026.pdf',
                     'mime_type' => 'application/pdf',
-                    'file_size' => 1153433, // ~1,1 MB
+                    'file_size' => 1153433,
                     'status' => VendorLegalDocument::STATUS_TERSIMPAN,
                     'notes' => 'Surat pernyataan kebenaran dokumen dan integritas penyedia.',
                     'uploaded_at' => $wib('2026-06-10 09:30:00'),
@@ -57,7 +92,7 @@ class VendorLegalDocumentSeeder extends Seeder
                     'document_date' => '2028-02-18',
                     'file_name' => 'PENGALAMAN_CTN_2026.pdf',
                     'mime_type' => 'application/pdf',
-                    'file_size' => 2202009, // ~2,1 MB
+                    'file_size' => 2202009,
                     'status' => VendorLegalDocument::STATUS_TERSIMPAN,
                     'notes' => 'Daftar pengalaman pekerjaan pengadaan perangkat jaringan sejenis.',
                     'uploaded_at' => $wib('2026-06-10 09:30:00'),
@@ -136,34 +171,5 @@ class VendorLegalDocumentSeeder extends Seeder
                 ],
             ],
         ];
-
-        foreach ($seedSets as $companyName => $docs) {
-            $vendor = Vendor::where('nama_perusahaan', $companyName)->first();
-
-            if (! $vendor) {
-                continue;
-            }
-
-            foreach ($docs as $doc) {
-                VendorLegalDocument::firstOrCreate(
-                    [
-                        'vendor_id' => $vendor->id,
-                        'document_type' => $doc['document_type'],
-                    ],
-                    [
-                        'document_number' => $doc['document_number'],
-                        'document_date' => $doc['document_date'],
-                        'file_name' => $doc['file_name'],
-                        'mime_type' => $doc['mime_type'],
-                        'file_size' => $doc['file_size'],
-                        'status' => $doc['status'],
-                        'notes' => $doc['notes'],
-                        'uploaded_at' => $doc['uploaded_at'],
-                    ]
-                );
-            }
-
-            VendorLegalDocument::syncVendorSummary($vendor);
-        }
     }
 }

@@ -18,6 +18,10 @@
                     <a href="{{ route('superadmin.users.index') }}" class="btn btn-yellow">
                         Ke Ruang Super Admin
                     </a>
+                @elseif (auth()->user()->isAdminPbj())
+                    <a href="{{ route('pbj.monitoring.index') }}" class="btn btn-yellow">
+                        Ke Ruang Admin PBJ
+                    </a>
                 @elseif (auth()->user()->isVendor())
                     <a href="{{ route('vendor.dashboard') }}" class="btn btn-yellow">
                         Ke Dashboard Vendor

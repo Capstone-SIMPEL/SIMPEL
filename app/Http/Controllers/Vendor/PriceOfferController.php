@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Models\Package;
 use App\Models\Participation;
 use App\Models\ParticipationOffer;
-use App\Models\SystemSetting;
 use App\Models\VendorNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +29,7 @@ class PriceOfferController extends Controller
         Package::syncPublishedStages();
 
         $participations = Participation::query()
-            ->with(['package', 'offer'])
+            ->with(['package', 'offer', 'negotiations'])
             ->where('vendor_id', $vendor->id)
             ->whereHas('package')
             ->latest('registered_at')
@@ -53,13 +52,13 @@ class PriceOfferController extends Controller
             ) ?? $participations->first();
         }
 
-        $settings = SystemSetting::allAsMap();
-        $defaultPpn = max(0, min(100, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
-        $uploadPolicy = $this->resolveUploadPolicy($settings);
+        $defaultPpn = Package::PPN_RATE;
+        $uploadPolicy = $this->resolveUploadPolicy();
 
         $dkhRows = [];
         $offer = $selectedParticipation?->offer;
         $canSubmitOffer = false;
+        $canProceedToNegotiation = false;
         $isDeadlinePassed = true;
         $isOfferNotStarted = false;
         $isEditable = false;
@@ -76,6 +75,11 @@ class PriceOfferController extends Controller
                 ? (int) $offer->ppn_persen
                 : $packagePpn;
             $canSubmitOffer = $selectedParticipation->canSubmitOffer();
+            $hasSubmittedOffer = $selectedParticipation->is_offer_submitted || ($offer?->isSubmitted() ?? false);
+            $isInNegotiationStage = $selectedParticipation->status === 'negosiasi'
+                || $selectedParticipation->negotiations->isNotEmpty()
+                || $package->current_stage_filter_key === Package::STAGE_FILTER_NEGOSIASI;
+            $canProceedToNegotiation = $hasSubmittedOffer && $isInNegotiationStage;
             $isDeadlinePassed = $selectedParticipation->isOfferDeadlinePassed();
             $isOfferNotStarted = $selectedParticipation->isOfferWindowNotStarted();
             $isEditable = $canSubmitOffer && ! $isDeadlinePassed && ! $isOfferNotStarted;
@@ -111,6 +115,7 @@ class PriceOfferController extends Controller
             'dkhRows' => $dkhRows,
             'ppnRate' => $ppnRate,
             'canSubmitOffer' => $canSubmitOffer,
+            'canProceedToNegotiation' => $canProceedToNegotiation,
             'isDeadlinePassed' => $isDeadlinePassed,
             'isOfferNotStarted' => $isOfferNotStarted,
             'isEditable' => $isEditable,
@@ -187,12 +192,10 @@ class PriceOfferController extends Controller
         }
         $request->merge(['harga_satuan' => $cleanPrices]);
 
-        $settings = SystemSetting::allAsMap();
-        $defaultPpn = max(0, min(100, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
         $ppnRate = $package->ppn_persen !== null
             ? max(0, min(100, (int) $package->ppn_persen))
-            : $defaultPpn;
-        $uploadPolicy = $this->resolveUploadPolicy($settings);
+            : Package::PPN_RATE;
+        $uploadPolicy = $this->resolveUploadPolicy();
 
         $rules = [
             'harga_satuan' => ['required', 'array'],
@@ -413,37 +416,15 @@ class PriceOfferController extends Controller
     }
 
     /**
-     * @param  array<string, string>  $settings
      * @return array{mimes: list<string>, label: string, accept: string, max_mb: int}
      */
-    protected function resolveUploadPolicy(array $settings): array
+    protected function resolveUploadPolicy(): array
     {
-        $rawFormats = array_values(array_filter(array_map(
-            static fn (string $ext): string => strtoupper(trim($ext)),
-            explode(',', (string) ($settings['format_unggah'] ?? 'PDF,JPG,PNG'))
-        )));
-
-        if (empty($rawFormats)) {
-            $rawFormats = ['PDF', 'JPG', 'PNG'];
-        }
-
-        $mimes = [];
-        $accept = [];
-        foreach ($rawFormats as $format) {
-            $lower = strtolower($format);
-            $mimes[] = $lower;
-            $accept[] = ".{$lower}";
-            if ($lower === 'jpg') {
-                $mimes[] = 'jpeg';
-                $accept[] = '.jpeg';
-            }
-        }
-
         return [
-            'mimes' => array_values(array_unique($mimes)),
-            'label' => implode(', ', $rawFormats),
-            'accept' => implode(',', array_unique($accept)),
-            'max_mb' => max(1, min(50, (int) ($settings['ukuran_maks_berkas_mb'] ?? 10))),
+            'mimes' => ['pdf', 'jpg', 'jpeg', 'png'],
+            'label' => 'PDF, JPG, PNG',
+            'accept' => '.pdf,.jpg,.jpeg,.png',
+            'max_mb' => 10,
         ];
     }
 }

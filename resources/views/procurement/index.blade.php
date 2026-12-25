@@ -90,8 +90,8 @@
                 <colgroup>
                     <col class="col-package">
                     <col class="col-hps">
-                    <col class="col-deadline">
                     <col class="col-stage">
+                    <col class="col-deadline">
                     <col class="col-action">
                 </colgroup>
 
@@ -99,14 +99,17 @@
                     <tr>
                         <th>Paket pengadaan</th>
                         <th>HPS</th>
-                        <th>Batas administrasi</th>
                         <th class="text-center">Tahap</th>
+                        <th>Batas waktu WIB</th>
                         <th class="text-center">Aksi</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     @forelse ($packages as $package)
+                        @php
+                            $stageDeadline = $package->current_stage_deadline;
+                        @endphp
                         <tr>
                             <td class="package-name">
                                 <strong>{{ $package->nama }}</strong>
@@ -129,19 +132,19 @@
                                 @endif
                             </td>
 
-                            <td class="package-deadline" data-label="Batas administrasi">
-                                @if ($package->batas_administrasi)
-                                    <strong>{{ $package->batas_administrasi->translatedFormat('j F Y') }}</strong>
-                                    <span>{{ $package->batas_administrasi->format('H.i') }} WIB</span>
-                                @else
-                                    <span>Belum ditentukan</span>
-                                @endif
-                            </td>
-
                             <td class="package-stage">
                                 <span class="package-badge badge-{{ $package->tahap }}">
                                     {{ $package->current_stage_label }}
                                 </span>
+                            </td>
+
+                            <td class="package-deadline" data-label="Batas waktu WIB">
+                                @if ($stageDeadline)
+                                    <strong>{{ $stageDeadline->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y') }}</strong>
+                                    <span>{{ $stageDeadline->copy()->timezone('Asia/Jakarta')->format('H.i') }} WIB</span>
+                                @else
+                                    <span>Belum ditentukan</span>
+                                @endif
                             </td>
 
                             <td class="package-action">
@@ -248,6 +251,19 @@
                     <div class="card-footer-action">
                         <a href="{{ route('superadmin.users.index') }}" class="btn btn-yellow btn-sm">
                             Buka Ruang Super Admin
+                        </a>
+                    </div>
+                @elseif (auth()->user()->isAdminPbj())
+                    <p class="card-body-text">
+                        Halaman ini menampilkan katalog pengadaan publik Fakultas Psikologi Universitas Indonesia.
+                    </p>
+                    <p class="muted-sm">
+                        Pantau proses pengadaan, kelola paket, verifikasi peserta, dan evaluasi penawaran melalui Ruang Admin PBJ.
+                    </p>
+
+                    <div class="card-footer-action">
+                        <a href="{{ route('pbj.monitoring.index') }}" class="btn btn-yellow btn-sm">
+                            Buka Ruang Admin PBJ
                         </a>
                     </div>
                 @else

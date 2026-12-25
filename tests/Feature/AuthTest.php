@@ -232,7 +232,7 @@ class AuthTest extends TestCase
 
         foreach ([
             ['email' => 'superadmin@gmail.com', 'display' => 'Ruang Super Admin', 'redirect' => 'superadmin.users.index'],
-            ['email' => 'adminpbj@gmail.com', 'display' => 'Admin PBJ', 'redirect' => AuthController::REDIRECT_AFTER_AUTH],
+            ['email' => 'adminpbj@gmail.com', 'display' => 'Admin PBJ', 'redirect' => AuthController::REDIRECT_AFTER_PBJ_AUTH],
             ['email' => 'vendor@gmail.com', 'display' => 'PT Cakra Teknologi Nusantara', 'redirect' => AuthController::REDIRECT_AFTER_AUTH],
         ] as $account) {
             $this->post(route('login.attempt'), [

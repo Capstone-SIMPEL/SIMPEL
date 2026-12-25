@@ -232,6 +232,9 @@ Route::middleware(['auth', 'role:vendor'])
                 Route::post('/dokumen-administrasi/{participation}/unggah', 'upload')
                     ->name('admin-docs.upload');
 
+                Route::post('/dokumen-administrasi/{participation}/lampirkan-profil', 'attachProfileMatches')
+                    ->name('admin-docs.attach-profile');
+
                 Route::post('/dokumen-administrasi/{participation}/kirim', 'submit')
                     ->name('admin-docs.submit');
 
@@ -650,6 +653,9 @@ Route::middleware(['auth', 'role:superadmin'])
                 Route::put('/pengaturan/kategori/{category}', 'updateCategory')
                     ->name('settings.categories.update');
 
+                Route::delete('/pengaturan/kategori/{category}', 'destroyCategory')
+                    ->name('settings.categories.destroy');
+
                 Route::post('/pengaturan/badan-usaha', 'storeBusinessEntity')
                     ->name('settings.business-entities.store');
 
@@ -676,15 +682,6 @@ Route::middleware(['auth', 'role:superadmin'])
 
                 Route::delete('/pengaturan/dokumen/{document}', 'destroyDocument')
                     ->name('settings.documents.destroy');
-
-                Route::post('/pengaturan/aspek', 'storeAspect')
-                    ->name('settings.aspects.store');
-
-                Route::put('/pengaturan/aspek/{aspect}', 'updateAspect')
-                    ->name('settings.aspects.update');
-
-                Route::put('/pengaturan/parameter', 'updateParameters')
-                    ->name('settings.parameters.update');
 
             });
 
