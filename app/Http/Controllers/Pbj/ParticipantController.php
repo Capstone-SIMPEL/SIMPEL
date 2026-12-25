@@ -1144,24 +1144,318 @@ class ParticipantController extends Controller
                 : $disk->download($filePath, $fileName);
         }
 
-        $vendorName = $document->participation?->vendor?->nama_perusahaan ?? '-';
+        $vendor = $document->participation?->vendor;
         $package = $document->participation?->package;
-        $summary = implode("\n", [
-            'SIMPEL — DOKUMEN ADMINISTRASI PESERTA (INTERNAL ADMIN PBJ)',
-            str_repeat('=', 56),
-            "Perusahaan   : {$vendorName}",
-            'Paket        : '.($package ? "{$package->kode} — {$package->nama}" : '-'),
-            "Dokumen      : {$document->document_name}",
-            'Berkas       : '.($document->file_name ?: '-'),
-            "Status       : {$document->status_label}",
-            'Waktu Kirim  : '.($document->submitted_at?->translatedFormat('j F Y, H:i').' WIB' ?? '-'),
-        ])."\n";
+        $pdfBinary = $this->buildDocumentPdfBinary($document, $vendor, $package);
+        $rawBase = $document->file_name
+            ? pathinfo($document->file_name, PATHINFO_FILENAME)
+            : Str::slug($document->document_name ?: 'dokumen');
+        $pdfName = (preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $rawBase) ?: 'dokumen').'.pdf';
+        $disposition = $inlinePreview ? 'inline' : 'attachment';
 
-        return response()->streamDownload(static function () use ($summary): void {
-            echo $summary;
-        }, Str::slug($document->document_name).'.txt', [
-            'Content-Type' => 'text/plain; charset=UTF-8',
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "{$disposition}; filename=\"{$pdfName}\"",
+            'Content-Length' => (string) strlen($pdfBinary),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    public function downloadAllDocuments(Participation $participation): Response
+    {
+        $participation->load([
+            'vendor',
+            'package',
+            'documents.legalDocument',
+        ]);
+
+        abort_if(
+            ! $participation->vendor || ! $participation->package,
+            404,
+            'Data peserta tidak ditemukan.'
+        );
+
+        $package = $participation->package;
+        $vendor = $participation->vendor;
+
+        $uploadedByName = $participation->documents->keyBy(
+            static fn (ParticipationDocument $doc): string => mb_strtolower(trim($doc->document_name))
+        );
+
+        $orderedDocs = collect();
+        $seenIds = [];
+
+        foreach ($package->resolved_document_requirements as $req) {
+            $key = mb_strtolower(trim($req['name']));
+            /** @var ParticipationDocument|null $doc */
+            $doc = $uploadedByName->get($key);
+            if ($doc && ! isset($seenIds[$doc->id])) {
+                $seenIds[$doc->id] = true;
+                $orderedDocs->push($doc);
+            }
+        }
+
+        foreach ($participation->documents as $doc) {
+            if (! isset($seenIds[$doc->id])) {
+                $seenIds[$doc->id] = true;
+                $orderedDocs->push($doc);
+            }
+        }
+
+        abort_if(
+            $orderedDocs->isEmpty(),
+            404,
+            'Belum ada dokumen peserta yang diunggah.'
+        );
+
+        $files = [];
+        $disk = Storage::disk('local');
+
+        foreach ($orderedDocs as $doc) {
+            $content = null;
+            $entryName = null;
+
+            if ($doc->hasRealFile()) {
+                $filePath = (string) $doc->file_path;
+                $content = $disk->get($filePath);
+                $entryName = $doc->file_name ?: basename($filePath);
+            } elseif ($doc->legalDocument && $doc->legalDocument->hasRealFile()) {
+                $filePath = (string) $doc->legalDocument->file_path;
+                $content = $disk->get($filePath);
+                $entryName = $doc->legalDocument->file_name ?: basename($filePath);
+            }
+
+            if ($content === null) {
+                $content = $this->buildDocumentPdfBinary($doc, $vendor, $package);
+                $rawBase = $doc->file_name
+                    ? pathinfo($doc->file_name, PATHINFO_FILENAME)
+                    : Str::slug($doc->document_name ?: 'dokumen');
+                $entryName = (preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $rawBase) ?: 'dokumen').'.pdf';
+            }
+
+            $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename((string) $entryName)) ?: 'dokumen.pdf';
+            $baseName = pathinfo($safeName, PATHINFO_FILENAME) ?: 'dokumen';
+            $ext = pathinfo($safeName, PATHINFO_EXTENSION);
+
+            $uniqueName = $safeName;
+            $counter = 2;
+            while (isset($files[$uniqueName])) {
+                $uniqueName = $ext !== '' ? "{$baseName}_{$counter}.{$ext}" : "{$baseName}_{$counter}";
+                $counter++;
+            }
+
+            $files[$uniqueName] = $content;
+        }
+
+        $zipBinary = $this->buildZipBinary($files);
+        $filename = Str::slug("dokumen-{$package->kode}-{$vendor->nama_perusahaan}").'.zip';
+
+        return response($zipBinary, 200, [
+            'Content-Type' => 'application/zip',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Content-Length' => (string) strlen($zipBinary),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * Bangun berkas PDF 1.4 valid untuk dokumen peserta yang belum memiliki berkas fisik di storage.
+     */
+    private function buildDocumentPdfBinary(
+        ParticipationDocument $document,
+        ?\App\Models\Vendor $vendor,
+        ?Package $package
+    ): string {
+        $escape = static function (string $text): string {
+            $normalized = str_replace(
+                ["\u{2014}", "\u{2013}", "\u{00B7}", "\u{201C}", "\u{201D}", "\u{2018}", "\u{2019}"],
+                ['-', '-', '|', '"', '"', "'", "'"],
+                $text
+            );
+            $ascii = preg_replace('/[^\x20-\x7E]/', ' ', $normalized) ?? '';
+
+            return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $ascii);
+        };
+
+        $kicker = 'DOKUMEN PESERTA'.($package ? " - {$package->kode}" : '');
+        $title = mb_strtoupper($document->document_name ?: 'DOKUMEN ADMINISTRASI');
+        $company = $vendor?->nama_perusahaan ?? '-';
+
+        $bodyText = ($vendor && $package)
+            ? $this->buildDocumentSheetBody($document->document_name ?: 'Dokumen', $vendor, $package, $document)
+            : "Dokumen {$document->document_name} disampaikan oleh {$company}.";
+
+        $docDate = $document->submitted_at ?? $document->uploaded_at;
+        $submittedLabel = $docDate
+            ? $docDate->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i').' WIB'
+            : '-';
+
+        $city = $this->resolveVendorCity($vendor?->kota_kabupaten, $vendor?->alamat);
+        $dateLine = $city.', '.($docDate
+            ? $docDate->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y')
+            : now('Asia/Jakarta')->locale('id')->translatedFormat('j F Y'));
+
+        $detailLines = [];
+        foreach (explode("\n", wordwrap($bodyText, 78, "\n", true)) as $line) {
+            $detailLines[] = $line;
+        }
+        $detailLines[] = '';
+        $detailLines[] = $dateLine;
+        $detailLines[] = '';
+        $detailLines[] = str_repeat('-', 78);
+        $detailLines[] = 'Paket       : '.($package ? "{$package->kode} - {$package->nama}" : '-');
+        $detailLines[] = 'Dokumen     : '.($document->document_name ?: '-');
+        $detailLines[] = 'Nama Berkas : '.($document->file_name ?: '-');
+        $detailLines[] = 'Status      : '.$document->status_label;
+        $detailLines[] = 'Waktu Kirim : '.$submittedLabel;
+        if (filled($document->review_note)) {
+            $detailLines[] = '';
+            foreach (explode("\n", wordwrap('Catatan     : '.trim((string) $document->review_note), 78, "\n", true)) as $noteLine) {
+                $detailLines[] = $noteLine;
+            }
+        }
+
+        $streamParts = [
+            'BT',
+            '/F1 9 Tf',
+            '48 792 Td',
+            '('.$escape($kicker).') Tj',
+            'ET',
+            'BT',
+            '/F2 16 Tf',
+            '48 766 Td',
+            '('.$escape($title).') Tj',
+            'ET',
+            '0.043 0.165 0.357 RG',
+            '1.5 w',
+            '48 750 m',
+            '547 750 l',
+            'S',
+            'BT',
+            '/F2 11.5 Tf',
+            '48 726 Td',
+            '('.$escape($company).') Tj',
+            'ET',
+            'BT',
+            '/F1 10.5 Tf',
+            '48 702 Td',
+            '16 TL',
+        ];
+
+        foreach ($detailLines as $idx => $line) {
+            $escapedLine = $escape($line);
+            $streamParts[] = $idx === 0 ? "({$escapedLine}) Tj" : "T* ({$escapedLine}) Tj";
+        }
+        $streamParts[] = 'ET';
+
+        $stream = implode("\n", $streamParts)."\n";
+        $objects = [
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>',
+            4 => '<< /Length '.strlen($stream)." >>\nstream\n{$stream}endstream",
+            5 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+            6 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objects as $num => $body) {
+            $offsets[$num] = strlen($pdf);
+            $pdf .= "{$num} 0 obj\n{$body}\nendobj\n";
+        }
+
+        $xrefPos = strlen($pdf);
+        $pdf .= 'xref'."\n".'0 '.(count($objects) + 1)."\n";
+        $pdf .= "0000000000 65535 f \n";
+        for ($i = 1; $i <= count($objects); $i++) {
+            $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+        }
+
+        $pdf .= "trailer\n<< /Size ".(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n{$xrefPos}\n%%EOF\n";
+
+        return $pdf;
+    }
+
+    /**
+     * Bangun berkas ZIP standar (PKZIP store-mode) tanpa ketergantungan ekstensi ZipArchive.
+     *
+     * @param  array<string, string>  $files
+     */
+    private function buildZipBinary(array $files): string
+    {
+        $data = '';
+        $centralDir = '';
+        $offset = 0;
+        $count = 0;
+
+        $now = now('Asia/Jakarta');
+        $dosTime = (($now->hour << 11) | ($now->minute << 5) | intdiv($now->second, 2)) & 0xFFFF;
+        $dosDate = ((max(0, $now->year - 1980) << 9) | ($now->month << 5) | $now->day) & 0xFFFF;
+
+        foreach ($files as $name => $content) {
+            $name = ltrim(str_replace('\\', '/', $name), '/');
+            $crc = crc32($content);
+            $len = strlen($content);
+            $nameLen = strlen($name);
+
+            $localHeader = pack(
+                'VvvvvvVVVvv',
+                0x04034B50,
+                20,
+                0,
+                0,
+                $dosTime,
+                $dosDate,
+                $crc,
+                $len,
+                $len,
+                $nameLen,
+                0
+            ).$name.$content;
+
+            $data .= $localHeader;
+
+            $centralDir .= pack(
+                'VvvvvvvVVVvvvvvVV',
+                0x02014B50,
+                20,
+                20,
+                0,
+                0,
+                $dosTime,
+                $dosDate,
+                $crc,
+                $len,
+                $len,
+                $nameLen,
+                0,
+                0,
+                0,
+                0,
+                0,
+                $offset
+            ).$name;
+
+            $offset += strlen($localHeader);
+            $count++;
+        }
+
+        $endRecord = pack(
+            'VvvvvVVv',
+            0x06054B50,
+            0,
+            0,
+            $count,
+            $count,
+            strlen($centralDir),
+            $offset,
+            0
+        );
+
+        return $data.$centralDir.$endRecord;
     }
 
     public function downloadOffer(Participation $participation): Response

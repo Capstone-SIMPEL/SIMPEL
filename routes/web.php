@@ -433,6 +433,12 @@ Route::middleware(['auth', 'role:admin_pbj'])
                     'downloadDocument'
                 )->name('participants.documents.download');
 
+                // Unduh seluruh dokumen administrasi peserta sebagai ZIP (Admin PBJ)
+                Route::get(
+                    '/peserta-respons/{participation}/dokumen/unduh-zip',
+                    'downloadAllDocuments'
+                )->name('participants.documents.download-all');
+
                 // Simpan butir pemeriksaan checklist utama (Sesuai / Tidak sesuai)
                 Route::post(
                     '/peserta-respons/{participation}/dokumen-utama/simpan',
