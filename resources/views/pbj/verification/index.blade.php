@@ -27,9 +27,12 @@
     $activeUploaded = (bool) ($activeItem['uploaded'] ?? false);
     $activeFileName = $activeItem['file_name'] ?? 'Belum ada berkas';
     $activeFileSize = $activeItem['file_size'] ?? '';
-    $activeDownloadUrl = $activeItem['download_url'] ?? '';
     $activePreviewUrl = $activeItem['preview_url'] ?? '';
     $activePreviewKind = $activeItem['preview_kind'] ?? 'sheet';
+    $hasUploadedDocuments = $checklistItems->contains(fn (array $item): bool => (bool) ($item['uploaded'] ?? false));
+    $downloadAllUrl = $participation
+        ? route('pbj.participants.documents.download-all', $participation)
+        : '#';
     $activeSheetTitle = $activeItem['sheet_title'] ?? mb_strtoupper($activeName ?: 'DOKUMEN');
     $activeSheetBody = $activeItem['sheet_body'] ?? '';
     $activeSheetDate = $activeItem['sheet_date_line'] ?? '';
@@ -81,6 +84,48 @@
                 Pemeriksaan peserta · {{ $formatDateLong($headerTimestamp) }}.
             </p>
         </div>
+
+        @if ($participation && $package && $vendor)
+            <div class="va-select-wrap va-participant-switcher">
+                <select
+                    id="va-participant-select"
+                    class="va-select-control"
+                    aria-label="Peserta diperiksa"
+                    onchange="if (this.value) window.location.href = this.value;"
+                >
+                    @if ($participantGroups->count() > 1)
+                        @foreach ($participantGroups as $group)
+                            <optgroup label="{{ $group['package']->kode }} — {{ $group['package']->nama }}">
+                                @foreach ($group['participants'] as $participantOpt)
+                                    <option
+                                        value="{{ $isStandaloneVerification
+                                            ? route('pbj.verification.index', ['participation' => $participantOpt->id])
+                                            : route('pbj.participants.documents', $participantOpt) }}"
+                                        @selected($participantOpt->id === $participation->id)
+                                    >
+                                        {{ $participantOpt->vendor?->nama_perusahaan ?? 'Vendor' }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    @else
+                        @foreach ($packageParticipants as $participantOpt)
+                            <option
+                                value="{{ $isStandaloneVerification
+                                    ? route('pbj.verification.index', ['participation' => $participantOpt->id])
+                                    : route('pbj.participants.documents', $participantOpt) }}"
+                                @selected($participantOpt->id === $participation->id)
+                            >
+                                {{ $participantOpt->vendor?->nama_perusahaan ?? 'Vendor' }}
+                            </option>
+                        @endforeach
+                    @endif
+                </select>
+                <svg class="va-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+        @endif
     </div>
 
     @if (! $participation || ! $package || ! $vendor)
@@ -133,50 +178,8 @@
             </div>
         </div>
 
-        {{-- Peserta diperiksa & Bukti pengiriman --}}
+        {{-- Bukti pengiriman --}}
         <div class="va-meta-grid">
-            <div>
-                <label for="va-participant-select" class="va-meta-label">Peserta diperiksa</label>
-                <div class="va-select-wrap">
-                    <select
-                        id="va-participant-select"
-                        class="va-select-control"
-                        onchange="if (this.value) window.location.href = this.value;"
-                    >
-                        @if ($participantGroups->count() > 1)
-                            @foreach ($participantGroups as $group)
-                                <optgroup label="{{ $group['package']->kode }} — {{ $group['package']->nama }}">
-                                    @foreach ($group['participants'] as $participantOpt)
-                                        <option
-                                            value="{{ $isStandaloneVerification
-                                                ? route('pbj.verification.index', ['participation' => $participantOpt->id])
-                                                : route('pbj.participants.documents', $participantOpt) }}"
-                                            @selected($participantOpt->id === $participation->id)
-                                        >
-                                            {{ $participantOpt->vendor?->nama_perusahaan ?? 'Vendor' }}
-                                        </option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        @else
-                            @foreach ($packageParticipants as $participantOpt)
-                                <option
-                                    value="{{ $isStandaloneVerification
-                                        ? route('pbj.verification.index', ['participation' => $participantOpt->id])
-                                        : route('pbj.participants.documents', $participantOpt) }}"
-                                    @selected($participantOpt->id === $participation->id)
-                                >
-                                    {{ $participantOpt->vendor?->nama_perusahaan ?? 'Vendor' }}
-                                </option>
-                            @endforeach
-                        @endif
-                    </select>
-                    <svg class="va-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="6 9 12 15 18 9"/>
-                    </svg>
-                </div>
-            </div>
-
             <div>
                 <span class="va-meta-label">Bukti pengiriman</span>
                 <div @class(['va-proof-box', 'is-empty' => ! $documentSubmitted])>
@@ -217,9 +220,10 @@
                     </div>
                     <a
                         id="va-download-btn"
-                        href="{{ $activeUploaded && $activeDownloadUrl ? $activeDownloadUrl : '#' }}"
-                        @class(['va-btn-outline', 'is-disabled' => ! $activeUploaded])
-                        @if (! $activeUploaded) aria-disabled="true" tabindex="-1" @endif
+                        href="{{ $hasUploadedDocuments ? $downloadAllUrl : '#' }}"
+                        @class(['va-btn-outline', 'is-disabled' => ! $hasUploadedDocuments])
+                        @if (! $hasUploadedDocuments) aria-disabled="true" tabindex="-1" @endif
+                        title="Unduh semua dokumen peserta (.zip)"
                     >
                         Unduh
                     </a>
@@ -567,7 +571,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const rows = Array.from(document.querySelectorAll('[data-doc-row]'));
     const previewSubtitle = document.getElementById('va-preview-subtitle');
-    const downloadBtn = document.getElementById('va-download-btn');
     const activeChip = document.getElementById('va-active-chip');
     const activePage = document.getElementById('va-active-page');
     const previewStage = document.getElementById('va-preview-stage');
@@ -640,7 +643,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const fileSize = row.dataset.docFileSize || '';
         const kind = row.dataset.docPreviewKind || 'sheet';
         const previewUrl = row.dataset.docPreviewUrl || '';
-        const downloadUrl = row.dataset.docDownloadUrl || '';
 
         if (activeChip) activeChip.textContent = name;
         if (activePage) activePage.textContent = uploaded ? 'Halaman 1 / 1' : 'Belum tersedia';
@@ -648,19 +650,6 @@ document.addEventListener('DOMContentLoaded', () => {
             previewSubtitle.textContent = uploaded
                 ? [fileName, fileSize].filter(Boolean).join(' · ')
                 : 'Belum ada berkas diunggah';
-        }
-        if (downloadBtn) {
-            if (uploaded && downloadUrl) {
-                downloadBtn.href = downloadUrl;
-                downloadBtn.classList.remove('is-disabled');
-                downloadBtn.removeAttribute('aria-disabled');
-                downloadBtn.removeAttribute('tabindex');
-            } else {
-                downloadBtn.href = '#';
-                downloadBtn.classList.add('is-disabled');
-                downloadBtn.setAttribute('aria-disabled', 'true');
-                downloadBtn.setAttribute('tabindex', '-1');
-            }
         }
         if (previewStage) {
             previewStage.replaceChildren();

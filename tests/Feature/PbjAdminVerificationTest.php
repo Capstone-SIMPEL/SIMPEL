@@ -241,5 +241,41 @@ class PbjAdminVerificationTest extends TestCase
         $response->assertSee('Checklist wajib per dokumen');
         $response->assertSee('Selesaikan &amp; publikasikan hasil', false);
         $response->assertSee('href="'.route('pbj.verification.index').'"', false);
+        $response->assertSee('href="'.route('pbj.participants.documents.download-all', $participation).'"', false);
+    }
+
+    public function test_admin_pbj_can_download_all_participant_documents_as_zip(): void
+    {
+        $adminPbj = User::where('email', 'alya.prameswari@gmail.com')->firstOrFail();
+        $vendorUser = User::where('role', User::ROLE_VENDOR)->where('status', User::STATUS_AKTIF)->firstOrFail();
+        $participation = Participation::query()
+            ->whereHas('documents')
+            ->with(['documents', 'package', 'vendor'])
+            ->firstOrFail();
+
+        $url = route('pbj.participants.documents.download-all', $participation);
+
+        $this->actingAs($vendorUser)->get($url)->assertForbidden();
+
+        $response = $this->actingAs($adminPbj)->get($url);
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/zip');
+        $this->assertStringContainsString('.zip', (string) $response->headers->get('Content-Disposition'));
+
+        $binary = (string) $response->getContent();
+        $this->assertStringStartsWith("PK\x03\x04", $binary);
+        $this->assertSame($participation->documents->count(), substr_count($binary, "PK\x01\x02"));
+        $this->assertStringContainsString('%PDF-1.4', $binary);
+        foreach ($participation->documents as $doc) {
+            if ($doc->hasRealFile()) {
+                $expectedName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename((string) ($doc->file_name ?: $doc->file_path)));
+            } else {
+                $rawBase = $doc->file_name
+                    ? pathinfo($doc->file_name, PATHINFO_FILENAME)
+                    : \Illuminate\Support\Str::slug($doc->document_name ?: 'dokumen');
+                $expectedName = (preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $rawBase) ?: 'dokumen').'.pdf';
+            }
+            $this->assertStringContainsString((string) $expectedName, $binary);
+        }
     }
 }
