@@ -60,7 +60,7 @@
 
             <div class="admin-sidebar-brand">
 
-                <a href="{{ route('pbj.packages.index') }}"
+                <a href="{{ route('pbj.monitoring.index') }}"
                    class="admin-sidebar-logo">
                     SIMPEL
                 </a>
@@ -249,32 +249,16 @@
             {{-- SIDEBAR FOOTER --}}
 
             <div class="admin-sidebar-footer">
-
-                <a href="{{ route('guide') }}"
-                   class="admin-sidebar-link">
-
-                    Panduan penggunaan &#8599;
-
-                </a>
-
+                <a href="{{ route('guide') }}" class="admin-sidebar-link">Panduan penggunaan &#8599;</a>
+                <a href="{{ route('procurement.index') }}" class="admin-sidebar-link">Jelajahi pengadaan &#8599;</a>
                 <form method="POST" action="{{ route('logout') }}">
-
                     @csrf
-
-                    <button type="submit" class="admin-sidebar-link">
-
-                        Keluar dari akun &rarr;
-
-                    </button>
-
+                    <button type="submit" class="admin-sidebar-link">Keluar dari akun &rarr;</button>
                 </form>
 
                 <p class="admin-sidebar-meta">
-
                     Fakultas Psikologi UI · Sistem independen · SIMPEL {{ now()->year }}
-
                 </p>
-
             </div>
 
         </aside>

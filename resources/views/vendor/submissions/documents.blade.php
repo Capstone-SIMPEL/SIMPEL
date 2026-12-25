@@ -8,6 +8,8 @@
         $isSubmitted = $selectedParticipation?->is_document_submitted ?? false;
         $canProceedToOffer = $selectedParticipation?->canSubmitOffer() ?? false;
         $isResultFinalized = $isResultFinalized ?? ($selectedParticipation?->isAdministrationResultFinalized() ?? false);
+        $canModifyDocs = $canModifyDocs ?? (! $isLocked && ! $isResultFinalized);
+        $autoAttachableCount = $autoAttachableCount ?? 0;
     @endphp
 
     <div class="admin-breadcrumb">Vendor / Dokumen administrasi</div>
@@ -21,10 +23,6 @@
         @if ($selectedParticipation && $canProceedToOffer)
             <a href="{{ route('vendor.offers.index', ['paket' => $package?->kode]) }}" class="btn btn-yellow vendor-primary-action">
                 Lanjut ke Harga penawaran &rarr;
-            </a>
-        @else
-            <a href="{{ route('procurement.index') }}" class="btn btn-outline vendor-secondary-action">
-                Jelajahi katalog pengadaan
             </a>
         @endif
     </div>
@@ -153,11 +151,11 @@
             <div class="vendor-legal-notice" role="status">
                 <span class="legal-notice-icon" aria-hidden="true">i</span>
                 <div>
-                    <strong>Gunakan dokumen legalitas profil atau unggah berkas khusus paket</strong>
+                    <strong>Gunakan berkas dari Dokumen perusahaan atau unggah berkas khusus paket</strong>
                     <p>
-                        Berkas legalitas yang sudah tersimpan di halaman
-                        <a href="{{ route('vendor.legalities.index') }}" class="vendor-inline-link">Dokumen legalitas</a>
-                        dapat langsung dilampirkan dengan satu klik. Pastikan mengirim sebelum tenggat waktu server WIB.
+                        Berkas yang sudah tersimpan di halaman
+                        <a href="{{ route('vendor.legalities.index') }}" class="vendor-inline-link">Dokumen perusahaan</a>
+                        dapat langsung dipakai pada persyaratan yang sesuai atau dipilih saat melampirkan berkas. Pastikan mengirim sebelum tenggat waktu server WIB.
                     </p>
                 </div>
             </div>
@@ -207,11 +205,26 @@
                     <p>{{ $allowedFormatsLabel }} · Maksimum {{ $maxFileSizeMb }} MB per berkas sesuai pengaturan saat ini.</p>
                 </div>
 
-                @if ($package)
-                    <a href="{{ route('procurement.show', $package) }}" class="vendor-small-link">
-                        Lihat detail paket
-                    </a>
-                @endif
+                <div class="admin-doc-head-actions">
+                    @if ($canModifyDocs && $autoAttachableCount >= 2)
+                        <form
+                            method="POST"
+                            action="{{ route('vendor.admin-docs.attach-profile', $selectedParticipation) }}"
+                            class="inline-action-form"
+                        >
+                            @csrf
+                            <button type="submit" class="vendor-small-link is-profile-bulk">
+                                Pakai semua cocok ({{ $autoAttachableCount }})
+                            </button>
+                        </form>
+                    @endif
+
+                    @if ($package)
+                        <a href="{{ route('procurement.show', $package) }}" class="vendor-small-link">
+                            Lihat detail paket
+                        </a>
+                    @endif
+                </div>
             </div>
 
             @if ($errors->any())
@@ -237,6 +250,9 @@
                                 $uploaded = $row['uploaded'];
                                 /** @var \App\Models\VendorLegalDocument|null $profileMatch */
                                 $profileMatch = $row['profile_match'];
+                                $isUsingCurrentProfile = (bool) ($row['is_using_current_profile'] ?? false);
+                                $isProfileOutdated = (bool) ($row['is_profile_outdated'] ?? false);
+                                $showQuickProfileBtn = $canModifyDocs && $profileMatch !== null && ! $isUsingCurrentProfile;
                             @endphp
                             <tr>
                                 <td data-label="Dokumen persyaratan">
@@ -262,16 +278,21 @@
                                                 @endif
                                             </span>
                                             <small>
-                                                {{ $uploaded->source_type === \App\Models\ParticipationDocument::SOURCE_PROFILE ? 'Dari profil legalitas' : 'Unggahan paket' }}
+                                                {{ $uploaded->source_type === \App\Models\ParticipationDocument::SOURCE_PROFILE ? 'Dari Dokumen perusahaan' : 'Unggahan khusus paket' }}
                                                 @if ($uploaded->uploaded_at)
                                                     &middot; {{ $uploaded->uploaded_at->translatedFormat('j M Y, H:i') }} WIB
                                                 @endif
                                             </small>
+                                            @if ($isProfileOutdated && $profileMatch)
+                                                <small class="admin-doc-profile-ready">
+                                                    Versi terbaru di Dokumen perusahaan: {{ $profileMatch->file_name ?: $profileMatch->document_type }}
+                                                </small>
+                                            @endif
                                             @if ($uploaded->published_at)
                                                 @if ($uploaded->status === \App\Models\ParticipationDocument::STATUS_VALID)
-                                                    <small style="color: #166534; font-weight: 600;">Hasil pemeriksaan: Sesuai</small>
+                                                    <small class="admin-doc-review-note is-valid">Hasil pemeriksaan: Sesuai</small>
                                                 @elseif ($uploaded->status === \App\Models\ParticipationDocument::STATUS_TIDAK_VALID)
-                                                    <small style="color: #991b1b; font-weight: 600;">
+                                                    <small class="admin-doc-review-note is-invalid">
                                                         Hasil pemeriksaan: Tidak sesuai{{ $uploaded->review_note ? " — {$uploaded->review_note}" : '' }}
                                                     </small>
                                                 @endif
@@ -279,7 +300,11 @@
                                         @else
                                             <span class="is-muted">Belum ada berkas terlampir</span>
                                             @if ($profileMatch)
-                                                <small>Tersedia di profil: {{ $profileMatch->file_name }}</small>
+                                                <small class="admin-doc-profile-ready">
+                                                    Tersedia di Dokumen perusahaan: {{ $profileMatch->file_name ?: $profileMatch->document_type }}
+                                                </small>
+                                            @elseif ($profileLegalDocs->isNotEmpty())
+                                                <small>Pilih dari Dokumen perusahaan atau unggah berkas paket</small>
                                             @else
                                                 <small>Unggah berkas sesuai persyaratan paket</small>
                                             @endif
@@ -325,8 +350,32 @@
                                             </button>
                                         @endif
 
-                                        @if (! $isLocked)
-                                            @if ($uploaded)
+                                        @if ($canModifyDocs)
+                                            @if ($showQuickProfileBtn)
+                                                @if ($uploaded)
+                                                    <span class="legal-action-sep" aria-hidden="true">&middot;</span>
+                                                @endif
+
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('vendor.admin-docs.upload', $selectedParticipation) }}"
+                                                    class="inline-action-form"
+                                                >
+                                                    @csrf
+                                                    <input type="hidden" name="document_name" value="{{ $row['name'] }}">
+                                                    <input type="hidden" name="source_type" value="profile">
+                                                    <input type="hidden" name="vendor_legal_document_id" value="{{ $profileMatch->id }}">
+                                                    <button
+                                                        type="submit"
+                                                        class="legal-action-btn is-profile-use"
+                                                        title="Lampirkan langsung dari Dokumen perusahaan ({{ $profileMatch->file_name ?: $profileMatch->document_type }})"
+                                                    >
+                                                        {{ $isProfileOutdated ? 'Pakai versi terbaru' : 'Pakai dokumen' }}
+                                                    </button>
+                                                </form>
+                                            @endif
+
+                                            @if ($uploaded || $showQuickProfileBtn)
                                                 <span class="legal-action-sep" aria-hidden="true">&middot;</span>
                                             @endif
 
@@ -335,6 +384,10 @@
                                                 class="legal-action-btn"
                                                 data-modal-open="upload-admin-doc-modal"
                                                 data-doc-name="{{ $row['name'] }}"
+                                                data-doc-mode="{{ $uploaded ? 'edit' : 'upload' }}"
+                                                data-profile-match-id="{{ $profileMatch?->id ?? '' }}"
+                                                data-current-source="{{ $uploaded?->source_type ?? '' }}"
+                                                data-current-profile-id="{{ $uploaded?->vendor_legal_document_id ?? '' }}"
                                             >
                                                 {{ $uploaded ? 'Edit' : 'Upload' }}
                                             </button>
@@ -399,7 +452,10 @@
                         <h3 id="preview-admin-doc-title">Pratinjau dokumen</h3>
                         <p id="preview-admin-doc-meta" class="legal-preview-modal-meta"></p>
                     </div>
-                    <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup pratinjau">&times;</button>
+                    <div class="legal-preview-modal-actions">
+                        <a id="preview-admin-doc-download" href="#" class="btn btn-outline">Unduh berkas</a>
+                        <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup pratinjau">&times;</button>
+                    </div>
                 </div>
                 <div class="admin-modal-body legal-preview-modal-body">
                     <div id="preview-admin-doc-stage" class="legal-preview-modal-stage"></div>
@@ -407,8 +463,8 @@
             </div>
         </div>
 
-        {{-- Modal Unggah Berkas Administrasi Paket --}}
-        @if (! $isLocked)
+        {{-- Modal Lampirkan / Unggah Berkas Administrasi Paket --}}
+        @if ($canModifyDocs)
             <div
                 id="upload-admin-doc-modal"
                 class="admin-modal"
@@ -417,13 +473,14 @@
                 aria-modal="true"
                 aria-labelledby="upload-admin-doc-title"
             >
-                <div class="admin-modal-dialog">
+                <div class="admin-modal-dialog admin-doc-upload-dialog">
                     <div class="admin-modal-head">
-                        <h3 id="upload-admin-doc-title">Unggah berkas administrasi</h3>
+                        <h3 id="upload-admin-doc-title">Lampirkan berkas administrasi</h3>
                         <button type="button" class="admin-modal-close" data-modal-close aria-label="Tutup modal">&times;</button>
                     </div>
 
                     <form
+                        id="upload-admin-doc-form"
                         method="POST"
                         action="{{ route('vendor.admin-docs.upload', $selectedParticipation) }}"
                         enctype="multipart/form-data"
@@ -431,7 +488,7 @@
                         novalidate
                     >
                         @csrf
-                        <input type="hidden" name="source_type" value="upload">
+                        <input type="hidden" name="source_type" id="modal-admin-doc-source" value="upload">
                         <input type="hidden" name="document_name" id="modal-admin-doc-name" value="">
 
                         <div class="admin-form-field">
@@ -445,6 +502,88 @@
                         </div>
 
                         <div class="admin-form-field">
+                            <span class="admin-form-label">Sumber berkas</span>
+                            <div class="admin-source-tabs" role="tablist" aria-label="Sumber berkas dokumen administrasi">
+                                <button
+                                    type="button"
+                                    class="admin-source-tab"
+                                    role="tab"
+                                    aria-selected="false"
+                                    data-source-tab="profile"
+                                >
+                                    Dokumen perusahaan ({{ $profileLegalDocs->count() }})
+                                </button>
+                                <button
+                                    type="button"
+                                    class="admin-source-tab is-active"
+                                    role="tab"
+                                    aria-selected="true"
+                                    data-source-tab="upload"
+                                >
+                                    Unggah berkas baru
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="modal-admin-doc-error" class="vendor-inline-error" role="alert" hidden></div>
+
+                        {{-- Panel 1: Pilih dari Dokumen perusahaan --}}
+                        <div class="admin-form-field" data-source-panel="profile" hidden>
+                            @if ($profileLegalDocs->isNotEmpty())
+                                <span class="admin-form-label">
+                                    Pilih dari Dokumen perusahaan <span class="req">*</span>
+                                </span>
+                                <div class="admin-profile-picker-list" id="modal-profile-picker-list">
+                                    @foreach ($profileLegalDocs as $legalDoc)
+                                        <label
+                                            class="admin-profile-picker-item"
+                                            data-profile-item
+                                            data-profile-id="{{ $legalDoc->id }}"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="vendor_legal_document_id"
+                                                value="{{ $legalDoc->id }}"
+                                                class="admin-profile-radio"
+                                                data-profile-radio
+                                            >
+                                            <span class="admin-profile-picker-content">
+                                                <span class="admin-profile-picker-title">
+                                                    <strong>{{ $legalDoc->document_type }}</strong>
+                                                    <span class="admin-profile-match-badge" data-match-badge hidden>Cocok</span>
+                                                </span>
+                                                <small>
+                                                    {{ $legalDoc->file_name ?: $legalDoc->document_type }}
+                                                    @if ($legalDoc->file_size)
+                                                        &middot; {{ $legalDoc->formatted_size }}
+                                                    @endif
+                                                    @if ($legalDoc->document_date)
+                                                        &middot; Berlaku s.d. {{ $legalDoc->document_date->translatedFormat('j M Y') }}
+                                                    @endif
+                                                </small>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <p class="vendor-field-hint">
+                                    Ingin menambah atau memperbarui berkas perusahaan?
+                                    <a href="{{ route('vendor.legalities.index') }}" class="vendor-inline-link">Kelola di Dokumen perusahaan</a>
+                                </p>
+                            @else
+                                <div class="admin-profile-picker-empty">
+                                    <strong>Belum ada berkas di Dokumen perusahaan</strong>
+                                    <p>
+                                        Unggah dokumen perusahaan terlebih dahulu agar dapat langsung digunakan pada setiap pengadaan, atau gunakan tab <strong>Unggah berkas baru</strong>.
+                                    </p>
+                                    <a href="{{ route('vendor.legalities.index') }}" class="vendor-inline-link">
+                                        Buka Dokumen perusahaan &rarr;
+                                    </a>
+                                </div>
+                            @endif
+                        </div>
+
+                        {{-- Panel 2: Unggah berkas baru --}}
+                        <div class="admin-form-field" data-source-panel="upload">
                             <span class="admin-form-label">
                                 Berkas dokumen ({{ $allowedFormatsLabel }}, maks. {{ $maxFileSizeMb }} MB) <span class="req">*</span>
                             </span>
@@ -482,7 +621,7 @@
 
                         <div class="admin-modal-foot">
                             <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
-                            <button type="submit" class="btn btn-yellow">Simpan berkas</button>
+                            <button type="submit" id="modal-admin-doc-submit" class="btn btn-yellow">Simpan berkas</button>
                         </div>
                     </form>
                 </div>
@@ -501,32 +640,167 @@
             };
 
             const modal = document.getElementById('upload-admin-doc-modal');
+            const modalForm = document.getElementById('upload-admin-doc-form');
+            const modalTitle = document.getElementById('upload-admin-doc-title');
+            const sourceInput = document.getElementById('modal-admin-doc-source');
             const nameInput = document.getElementById('modal-admin-doc-name');
             const labelInput = document.getElementById('modal-admin-doc-label');
             const fileInput = document.getElementById('modal-admin-doc-file');
+            const submitBtn = document.getElementById('modal-admin-doc-submit');
+            const modalError = document.getElementById('modal-admin-doc-error');
             const fileText = modal?.querySelector('[data-dropzone-filename]');
             const statusPill = modal?.querySelector('[data-dropzone-status]');
+            const sourceTabs = modal ? Array.from(modal.querySelectorAll('[data-source-tab]')) : [];
+            const sourcePanels = modal ? Array.from(modal.querySelectorAll('[data-source-panel]')) : [];
+            const pickerList = document.getElementById('modal-profile-picker-list');
+            const profileItems = pickerList ? Array.from(pickerList.querySelectorAll('[data-profile-item]')) : [];
+            const profileRadios = pickerList ? Array.from(pickerList.querySelectorAll('[data-profile-radio]')) : [];
+            const hasProfileDocs = profileRadios.length > 0;
 
-            const resetModalFile = () => {
+            const setModalError = (msg) => {
+                if (!modalError) return;
+                if (msg) {
+                    modalError.textContent = msg;
+                    modalError.hidden = false;
+                } else {
+                    modalError.textContent = '';
+                    modalError.hidden = true;
+                }
+            };
+
+            const syncProfileSelectionStyles = () => {
+                profileItems.forEach((item) => {
+                    const radio = item.querySelector('[data-profile-radio]');
+                    item.classList.toggle('is-selected', Boolean(radio && radio.checked));
+                });
+            };
+
+            const selectProfileDoc = (docId) => {
+                profileRadios.forEach((radio) => {
+                    radio.checked = Boolean(docId && radio.value === docId);
+                });
+                syncProfileSelectionStyles();
+            };
+
+            const highlightMatchedProfileDoc = (matchId) => {
+                if (!pickerList) return;
+                let matchedItem = null;
+                profileItems.forEach((item) => {
+                    const isMatch = Boolean(matchId && item.dataset.profileId === matchId);
+                    item.classList.toggle('is-match', isMatch);
+                    const badge = item.querySelector('[data-match-badge]');
+                    if (badge) badge.hidden = !isMatch;
+                    if (isMatch) matchedItem = item;
+                });
+                if (matchedItem) {
+                    pickerList.prepend(matchedItem);
+                }
+            };
+
+            const setSourceTab = (mode) => {
+                const activeMode = mode === 'profile' ? 'profile' : 'upload';
+                if (sourceInput) sourceInput.value = activeMode;
+
+                sourceTabs.forEach((tab) => {
+                    const isActive = tab.dataset.sourceTab === activeMode;
+                    tab.classList.toggle('is-active', isActive);
+                    tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                });
+
+                sourcePanels.forEach((panel) => {
+                    panel.hidden = panel.dataset.sourcePanel !== activeMode;
+                });
+
+                if (fileInput) {
+                    fileInput.disabled = activeMode !== 'upload';
+                    fileInput.required = activeMode === 'upload';
+                }
+
+                profileRadios.forEach((radio) => {
+                    radio.disabled = activeMode !== 'profile';
+                });
+
+                if (submitBtn) {
+                    submitBtn.disabled = activeMode === 'profile' && !hasProfileDocs;
+                    submitBtn.textContent = activeMode === 'profile' ? 'Pakai berkas terpilih' : 'Simpan berkas';
+                }
+
+                setModalError('');
+            };
+
+            const resetModalState = () => {
                 if (fileInput) fileInput.value = '';
                 if (fileText && fileText.dataset.defaultText) {
                     fileText.textContent = fileText.dataset.defaultText;
                 }
                 if (statusPill) statusPill.hidden = true;
+                selectProfileDoc('');
+                setModalError('');
             };
+
+            sourceTabs.forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    setSourceTab(tab.dataset.sourceTab || 'upload');
+                });
+            });
+
+            profileRadios.forEach((radio) => {
+                radio.addEventListener('change', () => {
+                    syncProfileSelectionStyles();
+                    setModalError('');
+                });
+            });
 
             document.querySelectorAll('[data-doc-name]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const docName = btn.getAttribute('data-doc-name') || '';
+                    const docMode = btn.getAttribute('data-doc-mode') || 'upload';
+                    const matchId = btn.getAttribute('data-profile-match-id') || '';
+                    const currentSource = btn.getAttribute('data-current-source') || '';
+                    const currentProfileId = btn.getAttribute('data-current-profile-id') || '';
+
+                    if (modalTitle) {
+                        modalTitle.textContent = docMode === 'edit'
+                            ? 'Edit berkas administrasi'
+                            : 'Lampirkan berkas administrasi';
+                    }
                     if (nameInput) nameInput.value = docName;
                     if (labelInput) labelInput.value = docName;
-                    resetModalFile();
+
+                    resetModalState();
+                    highlightMatchedProfileDoc(matchId);
+
+                    const preferredProfileId = currentProfileId || matchId;
+                    if (preferredProfileId) {
+                        selectProfileDoc(preferredProfileId);
+                    }
+
+                    const shouldDefaultProfile = hasProfileDocs
+                        && (currentSource === 'profile' || (!currentSource && matchId !== ''));
+
+                    setSourceTab(shouldDefaultProfile ? 'profile' : 'upload');
                 });
             });
 
+            if (modalForm) {
+                modalForm.addEventListener('submit', (e) => {
+                    const activeMode = sourceInput ? sourceInput.value : 'upload';
+                    if (activeMode === 'profile') {
+                        const chosen = profileRadios.find((r) => r.checked);
+                        if (!chosen) {
+                            e.preventDefault();
+                            setModalError('Pilih salah satu berkas dari Dokumen perusahaan terlebih dahulu.');
+                        }
+                    } else if (!fileInput || !fileInput.files || !fileInput.files.length) {
+                        e.preventDefault();
+                        setModalError('Pilih berkas yang ingin diunggah terlebih dahulu.');
+                    }
+                });
+            }
+
             if (modal) {
                 modal.querySelectorAll('[data-modal-close]').forEach((btn) => {
-                    btn.addEventListener('click', resetModalFile);
+                    btn.addEventListener('click', resetModalState);
                 });
             }
 
@@ -536,6 +810,7 @@
                 const titleEl = document.getElementById('preview-admin-doc-title');
                 const metaEl = document.getElementById('preview-admin-doc-meta');
                 const stageEl = document.getElementById('preview-admin-doc-stage');
+                const downloadEl = document.getElementById('preview-admin-doc-download');
 
                 const clearStage = () => {
                     if (stageEl) stageEl.innerHTML = '';
@@ -558,6 +833,7 @@
                         const downloadUrl = btn.dataset.previewDownloadUrl || '#';
 
                         if (titleEl) titleEl.textContent = title;
+                        if (downloadEl) downloadEl.setAttribute('href', downloadUrl);
                         if (metaEl) {
                             const parts = [fileName];
                             if (fileSize) parts.push(fileSize);
@@ -626,6 +902,7 @@
                         pill.hidden = false;
                         pill.textContent = 'Berkas siap disimpan';
                     }
+                    setModalError('');
                 };
 
                 zone.addEventListener('click', () => input.click());

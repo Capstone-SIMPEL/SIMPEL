@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Vendor;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ParticipationDocument;
-use App\Models\SystemSetting;
 use App\Models\VendorLegalDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -491,41 +490,17 @@ class LegalDocumentController extends Controller
     }
 
     /**
-     * Ambil kebijakan unggah aktif dari Master Data & Pengaturan.
+     * Kebijakan unggah berkas dokumen perusahaan.
      *
      * @return array{mimes: list<string>, label: string, accept: string, max_mb: int}
      */
     protected function resolveUploadPolicy(): array
     {
-        $settings = SystemSetting::allAsMap();
-        $rawFormats = array_values(array_filter(array_map(
-            static fn (string $ext): string => strtoupper(trim($ext)),
-            explode(',', (string) ($settings['format_unggah'] ?? 'PDF,JPG,PNG'))
-        )));
-
-        if (empty($rawFormats)) {
-            $rawFormats = ['PDF', 'JPG', 'PNG'];
-        }
-
-        $mimes = [];
-        $accept = [];
-        foreach ($rawFormats as $format) {
-            $lower = strtolower($format);
-            $mimes[] = $lower;
-            $accept[] = ".{$lower}";
-            if ($lower === 'jpg') {
-                $mimes[] = 'jpeg';
-                $accept[] = '.jpeg';
-            }
-        }
-
-        $maxMb = max(1, min(50, (int) ($settings['ukuran_maks_berkas_mb'] ?? 10)));
-
         return [
-            'mimes' => array_values(array_unique($mimes)),
-            'label' => implode(', ', $rawFormats),
-            'accept' => implode(',', array_unique($accept)),
-            'max_mb' => $maxMb,
+            'mimes' => ['pdf', 'jpg', 'jpeg', 'png'],
+            'label' => 'PDF, JPG, PNG',
+            'accept' => '.pdf,.jpg,.jpeg,.png',
+            'max_mb' => 10,
         ];
     }
 

@@ -99,65 +99,49 @@ class PackageManagementController extends Controller
         $defaultStages = [
             [
                 'tahap' => 'Publikasi & pendaftaran',
-                'mulai' => $nowWib->copy()->setTime(8, 0)->format('Y-m-d\TH:i'),
-                'selesai' => $nowWib->copy()->addDays(2)->setTime(15, 0)->format('Y-m-d\TH:i'),
+                'mulai' => '',
+                'selesai' => '',
             ],
             [
                 'tahap' => 'Administrasi & batas unggah',
-                'mulai' => $nowWib->copy()->setTime(8, 0)->format('Y-m-d\TH:i'),
-                'selesai' => $nowWib->copy()->addDays(2)->setTime(15, 0)->format('Y-m-d\TH:i'),
+                'mulai' => '',
+                'selesai' => '',
             ],
             [
                 'tahap' => 'Pemeriksaan administrasi',
-                'mulai' => $nowWib->copy()->addDays(2)->setTime(15, 1)->format('Y-m-d\TH:i'),
-                'selesai' => $nowWib->copy()->addDays(3)->setTime(9, 0)->format('Y-m-d\TH:i'),
+                'mulai' => '',
+                'selesai' => '',
             ],
             [
                 'tahap' => 'Penawaran harga',
-                'mulai' => $nowWib->copy()->addDays(3)->setTime(9, 1)->format('Y-m-d\TH:i'),
-                'selesai' => $nowWib->copy()->addDays(4)->setTime(15, 0)->format('Y-m-d\TH:i'),
+                'mulai' => '',
+                'selesai' => '',
             ],
             [
                 'tahap' => 'Negosiasi (maks. 2 putaran)',
-                'mulai' => $nowWib->copy()->addDays(5)->setTime(8, 0)->format('Y-m-d\TH:i'),
-                'selesai' => $nowWib->copy()->addDays(6)->setTime(15, 0)->format('Y-m-d\TH:i'),
+                'mulai' => '',
+                'selesai' => '',
             ],
             [
                 'tahap' => 'Penetapan & pengumuman',
-                'mulai' => $nowWib->copy()->addDays(7)->setTime(8, 0)->format('Y-m-d\TH:i'),
-                'selesai' => $nowWib->copy()->addDays(7)->setTime(17, 0)->format('Y-m-d\TH:i'),
+                'mulai' => '',
+                'selesai' => '',
             ],
         ];
 
-        $baseRequirements = collect(Package::CORE_REQUIRED_DOCUMENTS)
-            ->map(fn (string $name): array => [
-                'nama' => $name,
-                'is_required' => true,
-                'is_core' => true,
-            ]);
-
-        $masterDocuments = RequirementDocumentType::query()
+        $requirementOptions = RequirementDocumentType::query()
             ->where('status', RequirementDocumentType::STATUS_AKTIF)
+            ->orderByDesc('is_required')
             ->orderBy('nama')
             ->get()
-            ->filter(fn (RequirementDocumentType $doc): bool => ! in_array(mb_strtolower(trim($doc->nama)), Package::EXCLUDED_MASTER_REQUIREMENTS, true))
-            ->map(fn (RequirementDocumentType $doc): array => [
-                'nama' => $doc->nama,
-                'is_required' => $doc->is_required,
-                'is_core' => false,
-            ]);
-
-        $requirementOptions = $baseRequirements
-            ->merge($masterDocuments)
-            ->unique(fn (array $item): string => mb_strtolower(trim($item['nama'])))
-            ->map(function (array $item): array {
-                $suffix = $item['is_required'] ? 'Wajib' : 'Opsional';
+            ->unique(fn (RequirementDocumentType $doc): string => mb_strtolower(trim($doc->nama)))
+            ->map(function (RequirementDocumentType $doc): array {
+                $suffix = $doc->is_required ? 'Wajib' : 'Opsional';
 
                 return [
-                    'nama' => $item['nama'],
-                    'is_required' => $item['is_required'],
-                    'is_core' => (bool) ($item['is_core'] ?? false),
-                    'label' => "{$item['nama']} · {$suffix}",
+                    'nama' => $doc->nama,
+                    'is_required' => (bool) $doc->is_required,
+                    'label' => "{$doc->nama} · {$suffix}",
                 ];
             })
             ->values();
@@ -230,7 +214,7 @@ class PackageManagementController extends Controller
             'jadwal.*.tahap' => ['required_with:jadwal.*', 'string', 'max:120'],
             'jadwal.*.mulai' => ['nullable', 'date', 'after_or_equal:' . $minScheduleDateTime],
             'jadwal.*.selesai' => ['nullable', 'date', 'after_or_equal:' . $minScheduleDateTime],
-            'persyaratan' => ['nullable', 'array'],
+            'persyaratan' => $isPublish ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
             'persyaratan.*' => ['nullable', 'string', 'max:255'],
             'kebutuhan' => $isPublish ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
             'kebutuhan.*.nama' => $isPublish ? ['required', 'string', 'max:255'] : ['nullable', 'string', 'max:255'],
@@ -265,6 +249,8 @@ class PackageManagementController extends Controller
                 'ppn_persen.max' => 'Tarif PPN maksimal 100%.',
                 'jadwal.*.mulai.after_or_equal' => 'Waktu mulai tahapan tidak boleh sebelum hari pembuatan paket.',
                 'jadwal.*.selesai.after_or_equal' => 'Waktu selesai tahapan tidak boleh sebelum hari pembuatan paket.',
+                'persyaratan.required' => 'Pilih minimal 1 dokumen persyaratan administrasi sebelum mempublikasikan paket.',
+                'persyaratan.min' => 'Pilih minimal 1 dokumen persyaratan administrasi sebelum mempublikasikan paket.',
                 'kebutuhan.required' => 'Penyusun item DKH wajib diisi sebelum mempublikasikan paket.',
                 'kebutuhan.*.nama.required' => 'field ini wajib diisi',
                 'kebutuhan.*.jumlah.required' => 'field ini wajib diisi',
@@ -349,15 +335,9 @@ class PackageManagementController extends Controller
         $batasAdministrasi ??= $fallbackAdminDeadline;
         $resolvedTahap = Package::resolveStageKeyFromSchedule($jadwal);
 
-        $coreRequirements = collect(Package::CORE_REQUIRED_DOCUMENTS)
-            ->map(fn (string $name): string => "{$name} · Wajib");
-
-        $submittedRequirements = collect($validated['persyaratan'] ?? [])
+        $persyaratan = collect($validated['persyaratan'] ?? [])
             ->map(fn ($item): string => trim((string) $item))
-            ->filter(fn (string $item): bool => $item !== '');
-
-        $persyaratan = $coreRequirements
-            ->merge($submittedRequirements)
+            ->filter(fn (string $item): bool => $item !== '')
             ->unique(function (string $item): string {
                 if (preg_match('/^(.+?)\s*[·•-]\s*(Wajib|Opsional)$/iu', $item, $matches)) {
                     return mb_strtolower(trim($matches[1]));
@@ -539,15 +519,9 @@ class PackageManagementController extends Controller
             ? Carbon::parse($validated['batas_administrasi'], 'Asia/Jakarta')
             : ($derivedAdminDeadline ?? $fallbackAdminDeadline);
 
-        $coreRequirements = collect(Package::CORE_REQUIRED_DOCUMENTS)
-            ->map(fn (string $name): string => "{$name} · Wajib");
-
-        $submittedRequirements = collect($validated['persyaratan'] ?? [])
+        $persyaratan = collect($validated['persyaratan'] ?? [])
             ->map(fn ($item): string => trim((string) $item))
-            ->filter(fn (string $item): bool => $item !== '');
-
-        $persyaratan = $coreRequirements
-            ->merge($submittedRequirements)
+            ->filter(fn (string $item): bool => $item !== '')
             ->unique(function (string $item): string {
                 if (preg_match('/^(.+?)\s*[·•-]\s*(Wajib|Opsional)$/iu', $item, $matches)) {
                     return mb_strtolower(trim($matches[1]));

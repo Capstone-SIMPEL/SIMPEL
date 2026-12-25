@@ -6,7 +6,6 @@ use App\Models\BusinessCategory;
 use App\Models\BusinessEntityType;
 use App\Models\ProcurementCategory;
 use App\Models\RequirementDocumentType;
-use App\Models\SystemSetting;
 use App\Models\Vendor;
 use App\Models\VendorEvaluationAspect;
 use Illuminate\Database\Seeder;
@@ -14,70 +13,92 @@ use Illuminate\Database\Seeder;
 class MasterDataSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Isi seluruh tabel Master Data awal sistem.
      */
     public function run(): void
     {
+        $this->seedProcurementCategories();
+        $this->seedBusinessEntityTypes();
+        $this->seedBusinessCategories();
+        $this->seedRequirementDocuments();
+        $this->seedEvaluationAspects();
+    }
+
+    private function seedProcurementCategories(): void
+    {
         $categories = [
-            ['nama' => 'Teknologi informasi', 'status' => ProcurementCategory::STATUS_AKTIF],
-            ['nama' => 'Perabot', 'status' => ProcurementCategory::STATUS_AKTIF],
-            ['nama' => 'Pemeliharaan', 'status' => ProcurementCategory::STATUS_AKTIF],
-            ['nama' => 'Elektronik', 'status' => ProcurementCategory::STATUS_AKTIF],
+            'Teknologi informasi',
+            'Perabot',
+            'Pemeliharaan',
+            'Elektronik',
         ];
 
-        foreach ($categories as $category) {
+        foreach ($categories as $nama) {
             ProcurementCategory::updateOrCreate(
-                ['nama' => $category['nama']],
-                $category
+                ['nama' => $nama],
+                ['status' => ProcurementCategory::STATUS_AKTIF]
             );
         }
+    }
 
-        foreach (Vendor::BENTUK_BADAN_USAHA as $entityName) {
+    private function seedBusinessEntityTypes(): void
+    {
+        foreach (Vendor::BENTUK_BADAN_USAHA as $nama) {
             BusinessEntityType::updateOrCreate(
-                ['nama' => $entityName],
+                ['nama' => $nama],
                 ['status' => BusinessEntityType::STATUS_AKTIF]
             );
         }
+    }
 
-        foreach (Vendor::KATEGORI_USAHA as $businessCategoryName) {
+    private function seedBusinessCategories(): void
+    {
+        foreach (Vendor::KATEGORI_USAHA as $nama) {
             BusinessCategory::updateOrCreate(
-                ['nama' => $businessCategoryName],
+                ['nama' => $nama],
                 ['status' => BusinessCategory::STATUS_AKTIF]
             );
         }
+    }
 
+    private function seedRequirementDocuments(): void
+    {
         $documents = [
-            ['nama' => 'NPWP perusahaan', 'is_required' => true, 'status' => RequirementDocumentType::STATUS_AKTIF],
-            ['nama' => 'NIB perusahaan', 'is_required' => true, 'status' => RequirementDocumentType::STATUS_AKTIF],
-            ['nama' => 'Surat pernyataan', 'is_required' => true, 'status' => RequirementDocumentType::STATUS_AKTIF],
-            ['nama' => 'Pengalaman sejenis', 'is_required' => false, 'status' => RequirementDocumentType::STATUS_AKTIF],
+            ['nama' => 'NPWP perusahaan', 'is_required' => true],
+            ['nama' => 'NIB perusahaan', 'is_required' => true],
+            ['nama' => 'Surat pernyataan', 'is_required' => true],
+            ['nama' => 'Pengalaman sejenis', 'is_required' => false],
         ];
 
-        foreach ($documents as $document) {
+        foreach ($documents as $doc) {
             RequirementDocumentType::updateOrCreate(
-                ['nama' => $document['nama']],
-                $document
+                ['nama' => $doc['nama']],
+                [
+                    'is_required' => $doc['is_required'],
+                    'status' => RequirementDocumentType::STATUS_AKTIF,
+                ]
             );
         }
+    }
 
+    private function seedEvaluationAspects(): void
+    {
         $aspects = [
-            ['nama' => 'Kesesuaian kualitas / spesifikasi', 'skala_min' => 1, 'skala_max' => 5, 'is_required' => true, 'status' => VendorEvaluationAspect::STATUS_AKTIF],
-            ['nama' => 'Ketepatan waktu', 'skala_min' => 1, 'skala_max' => 5, 'is_required' => true, 'status' => VendorEvaluationAspect::STATUS_AKTIF],
-            ['nama' => 'Komunikasi & respons', 'skala_min' => 1, 'skala_max' => 5, 'is_required' => true, 'status' => VendorEvaluationAspect::STATUS_AKTIF],
-            ['nama' => 'Kelengkapan dokumen', 'skala_min' => 1, 'skala_max' => 5, 'is_required' => true, 'status' => VendorEvaluationAspect::STATUS_AKTIF],
+            'Kesesuaian kualitas / spesifikasi',
+            'Ketepatan waktu',
+            'Komunikasi & respons',
+            'Kelengkapan dokumen',
         ];
 
-        foreach ($aspects as $aspect) {
+        foreach ($aspects as $nama) {
             VendorEvaluationAspect::updateOrCreate(
-                ['nama' => $aspect['nama']],
-                $aspect
-            );
-        }
-
-        foreach (SystemSetting::DEFAULTS as $key => $value) {
-            SystemSetting::firstOrCreate(
-                ['key' => $key],
-                ['value' => $value]
+                ['nama' => $nama],
+                [
+                    'skala_min' => 1,
+                    'skala_max' => 5,
+                    'is_required' => true,
+                    'status' => VendorEvaluationAspect::STATUS_AKTIF,
+                ]
             );
         }
     }

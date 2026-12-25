@@ -76,9 +76,13 @@
                             <a href="{{ route('superadmin.users.index') }}" class="btn btn-yellow">
                                 Ruang Super Admin
                             </a>
+                        @elseif (auth()->user()->isAdminPbj())
+                            <a href="{{ route('pbj.monitoring.index') }}" class="btn btn-yellow">
+                                Ruang Admin PBJ
+                            </a>
                         @elseif (auth()->user()->isVendor())
                             <a href="{{ route('vendor.dashboard') }}" class="btn btn-yellow">
-                                Dashboard Vendor
+                                Ruang Vendor
                             </a>
                         @else
                             <span class="topnav-user" title="{{ auth()->user()->email }}">

@@ -15,7 +15,7 @@ class VendorNotificationFactory extends Factory
     protected $model = VendorNotification::class;
 
     /**
-     * Define the model's default state.
+     * Definisi atribut bawaan model VendorNotification.
      *
      * @return array<string, mixed>
      */
@@ -24,6 +24,7 @@ class VendorNotificationFactory extends Factory
         return [
             'vendor_id' => Vendor::factory(),
             'package_id' => Package::factory(),
+
             'title' => fake()->sentence(5),
             'message' => fake()->sentence(14),
             'type' => fake()->randomElement([
@@ -35,9 +36,12 @@ class VendorNotificationFactory extends Factory
         ];
     }
 
+    /**
+     * Tandai notifikasi sebagai sudah dibaca.
+     */
     public function read(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (): array => [
             'read_at' => now(),
         ]);
     }

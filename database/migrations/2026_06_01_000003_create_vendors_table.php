@@ -14,6 +14,8 @@ return new class extends Migration
         Schema::create('vendors', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('user_id')->unique()->constrained('users')->cascadeOnDelete();
+
+            // Identitas dan legalitas perusahaan
             $table->string('nama_perusahaan');
             $table->string('bentuk_badan_usaha', 120);
             $table->unsignedSmallInteger('tahun_berdiri')->nullable();
@@ -21,6 +23,8 @@ return new class extends Migration
             $table->json('kategori_usaha_tags')->nullable();
             $table->string('nib', 40)->nullable();
             $table->string('npwp', 40)->nullable();
+
+            // Alamat dan kontak resmi
             $table->text('alamat')->nullable();
             $table->string('kota_kabupaten', 100)->nullable();
             $table->string('provinsi', 100)->nullable();
@@ -28,6 +32,8 @@ return new class extends Migration
             $table->string('nama_penanggung_jawab');
             $table->string('nomor_telepon', 30);
             $table->string('email_perusahaan')->nullable();
+
+            // Ringkasan legalitas dan status verifikasi
             $table->json('legalitas')->nullable();
             $table->enum('status_verifikasi', [
                 'belum_lengkap',

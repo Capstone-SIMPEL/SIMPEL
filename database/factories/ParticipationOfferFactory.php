@@ -14,17 +14,20 @@ class ParticipationOfferFactory extends Factory
     protected $model = ParticipationOffer::class;
 
     /**
-     * Define the model's default state.
+     * Definisi atribut bawaan model ParticipationOffer.
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         $subtotal = 100000000;
-        $ppn = (int) round($subtotal * 0.11);
+        $ppnPersen = 11;
+        $ppnNominal = (int) round($subtotal * ($ppnPersen / 100));
 
         return [
             'participation_id' => Participation::factory(),
+
+            // Rincian DKH dan total penawaran
             'items' => [
                 [
                     'nama' => 'Perangkat utama',
@@ -36,16 +39,34 @@ class ParticipationOfferFactory extends Factory
                 ],
             ],
             'subtotal' => $subtotal,
-            'ppn_persen' => 11,
-            'ppn_nominal' => $ppn,
-            'total_penawaran' => $subtotal + $ppn,
+            'ppn_persen' => $ppnPersen,
+            'ppn_nominal' => $ppnNominal,
+            'total_penawaran' => $subtotal + $ppnNominal,
             'catatan' => 'Harga berlaku selama 30 hari kalender.',
+
+            // Berkas penawaran
             'file_name' => 'penawaran_harga.pdf',
             'file_path' => null,
             'mime_type' => 'application/pdf',
             'file_size' => 420000,
+
+            // Status kirim dan evaluasi
             'status' => ParticipationOffer::STATUS_TERKIRIM,
+            'evaluation_status' => null,
+            'evaluated_by' => null,
+            'evaluated_at' => null,
             'submitted_at' => now(),
         ];
+    }
+
+    /**
+     * Tandai penawaran masih berstatus draf.
+     */
+    public function draft(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => ParticipationOffer::STATUS_DRAF,
+            'submitted_at' => null,
+        ]);
     }
 }

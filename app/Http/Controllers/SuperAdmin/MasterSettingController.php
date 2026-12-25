@@ -3,16 +3,13 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\SuperAdmin\UpdateSystemParametersRequest;
 use App\Models\AuditLog;
 use App\Models\BusinessCategory;
 use App\Models\BusinessEntityType;
 use App\Models\Package;
 use App\Models\ProcurementCategory;
 use App\Models\RequirementDocumentType;
-use App\Models\SystemSetting;
 use App\Models\Vendor;
-use App\Models\VendorEvaluationAspect;
 use App\Models\VendorLegalDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,8 +26,6 @@ class MasterSettingController extends Controller
         $documents = RequirementDocumentType::query()->orderBy('created_at')->orderBy('nama')->get();
         $businessEntities = BusinessEntityType::query()->orderBy('created_at')->orderBy('nama')->get();
         $businessCategories = BusinessCategory::query()->orderBy('created_at')->orderBy('nama')->get();
-        $aspects = VendorEvaluationAspect::query()->orderBy('created_at')->orderBy('nama')->get();
-        $settings = SystemSetting::allAsMap();
 
         $selectedCategoryId = trim($request->string('category')->toString()) ?: trim((string) old('edit_category_id', ''));
         $selectedCategory = $selectedCategoryId !== ''
@@ -52,26 +47,15 @@ class MasterSettingController extends Controller
             ? $businessCategories->firstWhere('id', $selectedBusinessCategoryId)
             : $businessCategories->first();
 
-        $activeFormats = array_values(array_filter(array_map(
-            static fn (string $v): string => strtoupper(trim($v)),
-            explode(',', $settings['format_unggah'] ?? 'PDF,JPG,PNG')
-        )));
-
         return view('superadmin.settings.index', [
             'categories' => $categories,
             'documents' => $documents,
             'businessEntities' => $businessEntities,
             'businessCategories' => $businessCategories,
-            'aspects' => $aspects,
             'selectedCategory' => $selectedCategory,
             'selectedDocument' => $selectedDocument,
             'selectedBusinessEntity' => $selectedBusinessEntity,
             'selectedBusinessCategory' => $selectedBusinessCategory,
-            'settings' => $settings,
-            'activeFormats' => $activeFormats,
-            'availableFormats' => SystemSetting::AVAILABLE_FORMATS,
-            'evaluatorNoteModes' => SystemSetting::EVALUATOR_NOTE_MODES,
-            'immutableRules' => SystemSetting::IMMUTABLE_RULES,
         ]);
     }
 
@@ -148,6 +132,29 @@ class MasterSettingController extends Controller
         return redirect()
             ->route('superadmin.settings.index', ['category' => $category->id])
             ->with('status', "Kategori pengadaan \"{$category->nama}\" berhasil diperbarui.");
+    }
+
+    public function destroyCategory(Request $request, ProcurementCategory $category): RedirectResponse
+    {
+        $deletedName = $category->nama;
+        $before = ['nama' => $category->nama, 'status' => $category->status];
+
+        DB::transaction(function () use ($category, $deletedName, $before, $request): void {
+            $category->delete();
+
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'action' => AuditLog::ACTION_MASTER_CATEGORY,
+                'target_label' => "Kategori: {$deletedName}",
+                'reason' => "Menghapus kategori pengadaan \"{$deletedName}\" dari master data.",
+                'changes' => ['before' => $before, 'after' => null],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return redirect()
+            ->route('superadmin.settings.index')
+            ->with('status', "Kategori pengadaan \"{$deletedName}\" berhasil dihapus.");
     }
 
     public function storeBusinessEntity(Request $request): RedirectResponse
@@ -521,124 +528,5 @@ class MasterSettingController extends Controller
                 'category' => $request->input('category'),
             ]))
             ->with('status', $statusMessage);
-    }
-
-    public function storeAspect(Request $request): RedirectResponse
-    {
-        $validated = $request->validateWithBag('createAspect', [
-            'nama' => ['required', 'string', 'max:150', 'unique:vendor_evaluation_aspects,nama'],
-            'is_required' => ['required', 'boolean'],
-        ], [
-            'nama.required' => 'Nama aspek penilaian wajib diisi.',
-            'nama.unique' => 'Aspek penilaian ini sudah terdaftar.',
-        ]);
-
-        $aspect = DB::transaction(function () use ($validated, $request): VendorEvaluationAspect {
-            $aspect = VendorEvaluationAspect::create([
-                'nama' => trim($validated['nama']),
-                'skala_min' => 1,
-                'skala_max' => 5,
-                'is_required' => (bool) $validated['is_required'],
-                'status' => VendorEvaluationAspect::STATUS_AKTIF,
-            ]);
-
-            AuditLog::create([
-                'actor_id' => $request->user()->id,
-                'action' => AuditLog::ACTION_MASTER_ASPECT,
-                'target_label' => "Aspek penilaian: {$aspect->nama}",
-                'reason' => "Menambahkan aspek penilaian vendor (skala 1–5, wajib: {$aspect->wajib_label}).",
-                'changes' => ['nama' => $aspect->nama, 'is_required' => $aspect->is_required],
-                'ip_address' => $request->ip(),
-            ]);
-
-            return $aspect;
-        });
-
-        return redirect()
-            ->route('superadmin.settings.index')
-            ->with('status', "Aspek penilaian \"{$aspect->nama}\" berhasil ditambahkan.");
-    }
-
-    public function updateAspect(Request $request, VendorEvaluationAspect $aspect): RedirectResponse
-    {
-        $validated = $request->validateWithBag('updateAspect', [
-            'nama' => ['required', 'string', 'max:150', Rule::unique('vendor_evaluation_aspects', 'nama')->ignore($aspect->id)],
-            'is_required' => ['required', 'boolean'],
-            'status' => ['nullable', Rule::in([VendorEvaluationAspect::STATUS_AKTIF, VendorEvaluationAspect::STATUS_NONAKTIF])],
-        ], [
-            'nama.required' => 'Nama aspek penilaian wajib diisi.',
-            'nama.unique' => 'Nama aspek penilaian ini sudah digunakan.',
-        ]);
-
-        $before = ['nama' => $aspect->nama, 'is_required' => $aspect->is_required, 'status' => $aspect->status];
-
-        DB::transaction(function () use ($aspect, $validated, $before, $request): void {
-            $aspect->update([
-                'nama' => trim($validated['nama']),
-                'is_required' => (bool) $validated['is_required'],
-                'status' => $validated['status'] ?? $aspect->status,
-            ]);
-
-            AuditLog::create([
-                'actor_id' => $request->user()->id,
-                'action' => AuditLog::ACTION_MASTER_ASPECT,
-                'target_label' => "Aspek penilaian: {$aspect->nama}",
-                'reason' => "Memperbarui aspek penilaian vendor (wajib: {$aspect->wajib_label}).",
-                'changes' => [
-                    'before' => $before,
-                    'after' => ['nama' => $aspect->nama, 'is_required' => $aspect->is_required, 'status' => $aspect->status],
-                ],
-                'ip_address' => $request->ip(),
-            ]);
-        });
-
-        return redirect()
-            ->route('superadmin.settings.index')
-            ->with('status', "Aspek penilaian \"{$aspect->nama}\" berhasil diperbarui.");
-    }
-
-    public function updateParameters(UpdateSystemParametersRequest $request): RedirectResponse
-    {
-        $validated = $request->validated();
-        $before = SystemSetting::allAsMap();
-
-        $newValues = [
-            'ambang_nilai_pengadaan' => $validated['ambang_nilai_pengadaan'] !== null
-                ? (string) $validated['ambang_nilai_pengadaan']
-                : '',
-            'peringatan_bawah_hps' => (string) $validated['peringatan_bawah_hps'],
-            'format_unggah' => implode(',', $validated['format_unggah']),
-            'ukuran_maks_berkas_mb' => (string) $validated['ukuran_maks_berkas_mb'],
-            'tarif_ppn' => (string) $validated['tarif_ppn'],
-            'notifikasi_in_app' => $validated['notifikasi_in_app'] ? '1' : '0',
-            'notifikasi_email' => $validated['notifikasi_email'] ? '1' : '0',
-            'kolom_catatan_evaluator' => $validated['kolom_catatan_evaluator'],
-        ];
-
-        DB::transaction(function () use ($newValues, $before, $validated, $request): void {
-            foreach ($newValues as $key => $value) {
-                SystemSetting::setValue($key, $value);
-            }
-
-            $reason = $validated['alasan_perubahan'] !== ''
-                ? $validated['alasan_perubahan']
-                : 'Pembaruan parameter dan konfigurasi sistem SIMPEL oleh Super Admin.';
-
-            AuditLog::create([
-                'actor_id' => $request->user()->id,
-                'action' => AuditLog::ACTION_SETTINGS_UPDATED,
-                'target_label' => 'Parameter & pengaturan sistem',
-                'reason' => $reason,
-                'changes' => [
-                    'before' => $before,
-                    'after' => $newValues,
-                ],
-                'ip_address' => $request->ip(),
-            ]);
-        });
-
-        return redirect()
-            ->route('superadmin.settings.index')
-            ->with('status', 'Pengaturan parameter sistem berhasil disimpan dan dicatat ke log audit.');
     }
 }

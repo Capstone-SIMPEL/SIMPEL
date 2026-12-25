@@ -375,11 +375,11 @@
         </section>
 
         {{-- 4. Persyaratan administrasi --}}
-        <section class="pbj-card">
+        <section class="pbj-card" id="persyaratan-section">
             <div class="pbj-card-header">
                 <div>
                     <h2 class="pbj-card-title">Persyaratan administrasi</h2>
-                    <p class="pbj-card-subtitle">Atur dokumen yang harus dipenuhi peserta pada paket ini.</p>
+                    <p class="pbj-card-subtitle">Pilih dokumen perusahaan dari Master Data atau tambahkan dokumen lain yang harus dipenuhi peserta pada paket ini.</p>
                 </div>
                 <label class="pbj-select-all-label">
                     <input type="checkbox" id="check-all-requirements" @checked($checkedAllInitial)>
@@ -400,29 +400,16 @@
 
                 @foreach($requirementOptions as $option)
                     @php
-                        $isCore = (bool) ($option['is_core'] ?? false);
-                        $isChecked = $isCore || (is_array($selectedRequirements) && in_array($option['label'], $selectedRequirements, true));
+                        $isChecked = is_array($selectedRequirements) && in_array($option['label'], $selectedRequirements, true);
                     @endphp
                     <label class="pbj-req-item">
-                        @if($isCore)
-                            <input type="hidden" name="persyaratan[]" value="{{ $option['label'] }}">
-                            <input
-                                type="checkbox"
-                                value="{{ $option['label'] }}"
-                                class="pbj-req-checkbox"
-                                data-req-core="1"
-                                checked
-                                disabled
-                            >
-                        @else
-                            <input
-                                type="checkbox"
-                                name="persyaratan[]"
-                                value="{{ $option['label'] }}"
-                                class="pbj-req-checkbox"
-                                @checked($isChecked)
-                            >
-                        @endif
+                        <input
+                            type="checkbox"
+                            name="persyaratan[]"
+                            value="{{ $option['label'] }}"
+                            class="pbj-req-checkbox"
+                            @checked($isChecked)
+                        >
                         <span>{{ $option['label'] }}</span>
                     </label>
                 @endforeach
@@ -464,6 +451,12 @@
 
             <p id="custom-req-error" class="pbj-field-error" style="margin: -4px 0 10px;"></p>
 
+            <p
+                id="req-section-error"
+                @class(['pbj-field-error', 'is-visible' => $errors->has('persyaratan')])
+                style="margin: 0 0 10px;"
+            >{{ $errors->first('persyaratan') ?: 'Pilih minimal 1 dokumen persyaratan administrasi sebelum mempublikasikan paket.' }}</p>
+
             <p class="pbj-req-note">Dokumen wajib yang hilang atau tidak valid menyebabkan peserta gugur dan tidak dapat melanjutkan ke harga.</p>
         </section>
 
@@ -489,27 +482,11 @@
                         </tr>
                     </thead>
                     <tbody id="document-rows">
-                        @foreach($documentTypes as $docIndex => $docType)
-                            <tr data-doc-row data-doc-type="{{ $docType }}" data-doc-custom="0" data-doc-uploaded="0">
-                                <td>
-                                    <strong class="pbj-doc-type-label" data-doc-type-label>{{ $docType }}</strong>
-                                    <input type="hidden" name="dokumen[{{ $docIndex }}][jenis]" value="{{ $docType }}" data-doc-jenis-input>
-                                    <input
-                                        type="file"
-                                        name="dokumen[{{ $docIndex }}][file]"
-                                        accept=".pdf,.jpg,.jpeg,.png"
-                                        class="pbj-doc-file-input"
-                                        style="display: none;"
-                                    >
-                                </td>
-                                <td>
-                                    <span class="pbj-doc-filename is-empty">Belum ada berkas diunggah</span>
-                                </td>
-                                <td data-doc-actions-cell>
-                                    <button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>
-                                </td>
-                            </tr>
-                        @endforeach
+                        <tr id="doc-empty-row">
+                            <td colspan="3" class="pbj-doc-empty-cell">
+                                Belum ada dokumen paket diunggah. Klik tombol <strong>+ Unggah berkas</strong> untuk menambahkan.
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -1037,15 +1014,20 @@
         const customReqLevel = document.getElementById('custom-req-level');
         const addCustomReqBtn = document.getElementById('add-custom-req-btn');
         const customReqError = document.getElementById('custom-req-error');
+        const reqSectionError = document.getElementById('req-section-error');
 
-        function getOptionalReqCheckboxes() {
-            return Array.from(document.querySelectorAll('.pbj-req-checkbox:not([data-req-core="1"])'));
+        function getAllReqCheckboxes() {
+            return Array.from(document.querySelectorAll('.pbj-req-checkbox'));
         }
 
         function syncCheckAllState() {
-            if (!checkAllBox) return;
-            const list = getOptionalReqCheckboxes();
-            checkAllBox.checked = list.length > 0 && list.every((cb) => cb.checked);
+            const list = getAllReqCheckboxes();
+            if (checkAllBox) {
+                checkAllBox.checked = list.length > 0 && list.every((cb) => cb.checked);
+            }
+            if (reqSectionError && list.some((cb) => cb.checked)) {
+                reqSectionError.classList.remove('is-visible');
+            }
         }
 
         function normalizeReqName(val) {
@@ -1071,11 +1053,12 @@
         if (checkAllBox) {
             syncCheckAllState();
             checkAllBox.addEventListener('change', function () {
-                getOptionalReqCheckboxes().forEach((cb) => {
+                getAllReqCheckboxes().forEach((cb) => {
                     cb.checked = checkAllBox.checked;
                 });
+                syncCheckAllState();
             });
-            getOptionalReqCheckboxes().forEach((cb) => {
+            getAllReqCheckboxes().forEach((cb) => {
                 cb.addEventListener('change', syncCheckAllState);
             });
         }
@@ -1397,15 +1380,23 @@
 
             const tdActions = document.createElement('td');
             tdActions.setAttribute('data-doc-actions-cell', '');
-            tdActions.innerHTML = '<button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>';
+            tdActions.innerHTML = '<button type="button" class="pbj-doc-link is-danger" data-delete-doc>Hapus</button>';
             tdActions.querySelector('[data-delete-doc]')?.addEventListener('click', () => requestDeleteDoc(tr, type, false));
 
             tr.appendChild(tdType);
             tr.appendChild(tdName);
             tr.appendChild(tdActions);
             documentRows.appendChild(tr);
+            syncDocEmptyRow();
 
             return tr;
+        }
+
+        function syncDocEmptyRow() {
+            const emptyRow = document.getElementById('doc-empty-row');
+            if (!emptyRow || !documentRows) return;
+            const hasRows = documentRows.querySelectorAll('[data-doc-row]').length > 0;
+            emptyRow.hidden = hasRows;
         }
 
         function removeDocRow(row, type) {
@@ -1415,6 +1406,7 @@
             }
             docStateByType.delete(type);
             row.remove();
+            syncDocEmptyRow();
             if (docSectionError && areAllDocsUploaded()) {
                 docSectionError.classList.remove('is-visible');
             }
@@ -1518,25 +1510,6 @@
             if (docSectionError && areAllDocsUploaded()) {
                 docSectionError.classList.remove('is-visible');
             }
-        }
-
-        function clearRowUpload(row, type) {
-            const fileInput = row.querySelector('.pbj-doc-file-input');
-            const nameEl = row.querySelector('.pbj-doc-filename');
-            const actionsCell = row.querySelector('[data-doc-actions-cell]');
-
-            if (fileInput) fileInput.value = '';
-            row.setAttribute('data-doc-uploaded', '0');
-
-            if (nameEl) {
-                nameEl.textContent = 'Belum ada berkas diunggah';
-                nameEl.classList.add('is-empty');
-            }
-            if (actionsCell) {
-                actionsCell.innerHTML = '<button type="button" class="pbj-doc-link" style="color: #dc2626;" data-delete-doc>Hapus</button>';
-                actionsCell.querySelector('[data-delete-doc]')?.addEventListener('click', () => requestDeleteDoc(row, type, false));
-            }
-            docStateByType.delete(type);
         }
 
         function areAllDocsUploaded() {
@@ -1794,11 +1767,7 @@
                     }
                     if (!targetRow) return;
 
-                    if (oldIsCustom) {
-                        removeDocRow(oldRow, activeEditType);
-                    } else {
-                        clearRowUpload(oldRow, activeEditType);
-                    }
+                    removeDocRow(oldRow, activeEditType);
                     applyFileToRow(targetRow, newType, nextFile);
                 }
 
@@ -1940,18 +1909,30 @@
             });
         }
 
-        // Validasi Dokumen Paket (selalu wajib lengkap) & Item DKH (wajib semua field saat Publikasikan paket)
+        // Validasi Persyaratan (minimal 1 saat publikasikan), Dokumen Paket (selalu wajib lengkap) & Item DKH (wajib semua field saat Publikasikan paket)
         form.addEventListener('submit', function (event) {
             let firstSectionInvalid = null;
+
+            const submitAction = event.submitter ? event.submitter.value : 'draft';
+            if (submitAction === 'publish') {
+                const hasCheckedReq = getAllReqCheckboxes().some((cb) => cb.checked);
+                if (!hasCheckedReq) {
+                    if (reqSectionError) {
+                        reqSectionError.classList.add('is-visible');
+                    }
+                    firstSectionInvalid = document.getElementById('persyaratan-section');
+                }
+            }
 
             if (!areAllDocsUploaded()) {
                 if (docSectionError) {
                     docSectionError.classList.add('is-visible');
                 }
-                firstSectionInvalid = document.getElementById('dokumen-section');
+                if (!firstSectionInvalid) {
+                    firstSectionInvalid = document.getElementById('dokumen-section');
+                }
             }
 
-            const submitAction = event.submitter ? event.submitter.value : 'draft';
             if (submitAction === 'publish') {
                 const dkhRowList = dkhRows ? Array.from(dkhRows.querySelectorAll('[data-dkh-row]')) : [];
                 let dkhInvalid = dkhRowList.length === 0;

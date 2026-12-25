@@ -5,9 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\ProcurementCategory;
 use App\Models\RequirementDocumentType;
-use App\Models\SystemSetting;
 use App\Models\User;
-use App\Models\VendorEvaluationAspect;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -32,8 +30,9 @@ class SuperAdminMasterSettingsTest extends TestCase
                 ->assertForbidden();
 
             $this->actingAs($nonSuperadmin)
-                ->put(route('superadmin.settings.parameters.update'), [
-                    'peringatan_bawah_hps' => 15,
+                ->post(route('superadmin.settings.categories.store'), [
+                    'nama' => 'Kategori Tidak Sah',
+                    'status' => 'aktif',
                 ])
                 ->assertForbidden();
         }
@@ -43,13 +42,15 @@ class SuperAdminMasterSettingsTest extends TestCase
             ->assertOk()
             ->assertSee('Master data &amp; pengaturan', false)
             ->assertSee('Kategori pengadaan')
-            ->assertSee('Jenis dokumen persyaratan')
-            ->assertSee('Parameter yang dapat dikelola')
-            ->assertSee('Aturan tetap sistem')
-            ->assertSee('Template penilaian vendor');
+            ->assertSee('Dokumen legalitas perusahaan')
+            ->assertSee('Bentuk badan usaha')
+            ->assertSee('Kategori usaha')
+            ->assertDontSee('Template penilaian vendor')
+            ->assertDontSee('Parameter yang dapat dikelola')
+            ->assertDontSee('Aturan tetap sistem');
     }
 
-    public function test_superadmin_can_manage_categories_documents_aspects_and_parameters(): void
+    public function test_superadmin_can_manage_categories_and_documents(): void
     {
         $this->seed(DatabaseSeeder::class);
         $superadmin = User::where('email', 'superadmin@gmail.com')->firstOrFail();
@@ -85,6 +86,13 @@ class SuperAdminMasterSettingsTest extends TestCase
             ->assertOk()
             ->assertDontSee('value="Jasa konsultansi teknis"', false);
 
+        // Hapus kategori pengadaan
+        $this->actingAs($superadmin)
+            ->delete(route('superadmin.settings.categories.destroy', $category))
+            ->assertRedirect(route('superadmin.settings.index'));
+
+        $this->assertDatabaseMissing('procurement_categories', ['id' => $category->id]);
+
         // 2. Tambah & ubah jenis dokumen persyaratan
         $this->actingAs($superadmin)
             ->post(route('superadmin.settings.documents.store'), [
@@ -103,52 +111,9 @@ class SuperAdminMasterSettingsTest extends TestCase
         $doc->refresh();
         $this->assertFalse($doc->is_required);
 
-        // 3. Tambah & ubah aspek penilaian vendor
-        $this->actingAs($superadmin)
-            ->post(route('superadmin.settings.aspects.store'), [
-                'nama' => 'Layanan purna jual',
-                'is_required' => '1',
-            ])
-            ->assertRedirect();
-
-        $aspect = VendorEvaluationAspect::where('nama', 'Layanan purna jual')->firstOrFail();
-        $this->actingAs($superadmin)
-            ->put(route('superadmin.settings.aspects.update', $aspect), [
-                'nama' => 'Layanan purna jual & garansi',
-                'is_required' => '0',
-                'status' => 'aktif',
-            ])
-            ->assertRedirect();
-
-        $aspect->refresh();
-        $this->assertSame('Layanan purna jual & garansi', $aspect->nama);
-        $this->assertFalse($aspect->is_required);
-
-        // 4. Simpan parameter sistem + cek AuditLog
-        $this->actingAs($superadmin)
-            ->put(route('superadmin.settings.parameters.update'), [
-                'ambang_nilai_pengadaan' => '250.000.000',
-                'peringatan_bawah_hps' => '15',
-                'format_unggah' => ['PDF', 'PNG', 'DOCX'],
-                'ukuran_maks_berkas_mb' => '15',
-                'tarif_ppn' => '12',
-                'notifikasi_in_app' => '1',
-                'notifikasi_email' => '1',
-                'kolom_catatan_evaluator' => 'opsional',
-                'alasan_perubahan' => 'Penetapan batas nilai pengadaan sesuai SK Dekan.',
-            ])
-            ->assertRedirect(route('superadmin.settings.index'));
-
-        $settings = SystemSetting::allAsMap();
-        $this->assertSame('250000000', $settings['ambang_nilai_pengadaan']);
-        $this->assertSame('15', $settings['peringatan_bawah_hps']);
-        $this->assertSame('PDF,PNG,DOCX', $settings['format_unggah']);
-        $this->assertSame('opsional', $settings['kolom_catatan_evaluator']);
-
         $this->assertDatabaseHas('audit_logs', [
             'actor_id' => $superadmin->id,
-            'action' => AuditLog::ACTION_SETTINGS_UPDATED,
-            'reason' => 'Penetapan batas nilai pengadaan sesuai SK Dekan.',
+            'action' => AuditLog::ACTION_MASTER_DOCUMENT,
         ]);
     }
 }

@@ -55,6 +55,8 @@
             <a href="{{ route('vendor.dashboard') }}" class="btn btn-yellow">Buka Dashboard Vendor</a>
         @elseif (auth()->user()->isSuperadmin())
             <a href="{{ route('superadmin.users.index') }}" class="btn btn-yellow">Ruang Super Admin</a>
+        @elseif (auth()->user()->isAdminPbj())
+            <a href="{{ route('pbj.monitoring.index') }}" class="btn btn-yellow">Ruang Admin PBJ</a>
         @endguest
     </div>
 @endsection

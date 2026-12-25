@@ -357,8 +357,34 @@ class Package extends Model
     {
         $state = $this->resolveScheduleState();
 
-        if ($state && $state['active_deadline'] instanceof Carbon) {
-            return $state['active_deadline'];
+        if ($state !== null) {
+            if ($state['phase'] === 'belum_mulai' && $state['active_index'] !== null) {
+                $firstStage = collect($this->parseScheduledStages())
+                    ->firstWhere('index', $state['active_index']);
+
+                if ($firstStage && $firstStage['selesai'] instanceof Carbon) {
+                    return $firstStage['selesai']->copy();
+                }
+            }
+
+            if ($state['active_deadline'] instanceof Carbon) {
+                return $state['active_deadline']->copy();
+            }
+        }
+
+        if ($this->result_published_at !== null) {
+            return $this->result_published_at->copy()->timezone('Asia/Jakarta');
+        }
+
+        if ($this->tahap === self::TAHAP_EVALUASI) {
+            $evalDeadline = ($this->awarded_at !== null ? $this->extractScheduleEnd('penetapan') : null)
+                ?? $this->extractScheduleEnd('negosiasi')
+                ?? $this->extractScheduleEnd('penawaran')
+                ?? $this->extractScheduleEnd('evaluasi');
+
+            if ($evalDeadline !== null) {
+                return $evalDeadline;
+            }
         }
 
         return $this->admin_deadline;
@@ -604,7 +630,7 @@ class Package extends Model
             return null;
         }
 
-        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $nowWib = self::normalizeWibMinute($now);
 
         $windows = [];
         foreach ($timed as $idx => $stage) {
@@ -767,7 +793,7 @@ class Package extends Model
      */
     public function getScheduleTimeline(?Carbon $now = null): array
     {
-        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $nowWib = self::normalizeWibMinute($now);
         $stages = $this->parseScheduledStages();
         $hasTimed = $this->hasTimedSchedule();
         $isPublishedDone = $this->result_published_at !== null || $this->is_selesai;
@@ -841,6 +867,12 @@ class Package extends Model
             return false;
         }
 
+        if (! $this->exists) {
+            $this->forceFill(['tahap' => $state['tahap']]);
+
+            return true;
+        }
+
         self::withoutTimestamps(function () use ($state): void {
             $this->forceFill(['tahap' => $state['tahap']])->saveQuietly();
         });
@@ -853,7 +885,7 @@ class Package extends Model
      */
     public static function syncPublishedStages(?Carbon $now = null): int
     {
-        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $nowWib = self::normalizeWibMinute($now);
         $updated = 0;
 
         $packages = self::query()
@@ -878,7 +910,7 @@ class Package extends Model
      */
     public function canAcceptRegistration(?Carbon $now = null): array
     {
-        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $nowWib = self::normalizeWibMinute($now);
         $this->syncStageFromSchedule($nowWib);
 
         if ($this->is_selesai) {
@@ -938,7 +970,7 @@ class Package extends Model
             ];
         }
 
-        if ($this->batas_administrasi && $nowWib->greaterThan($this->batas_administrasi->copy()->timezone('Asia/Jakarta'))) {
+        if ($this->batas_administrasi && $nowWib->greaterThan(self::normalizeWibMinute($this->batas_administrasi))) {
             return [
                 'allowed' => false,
                 'reason' => 'Batas waktu pendaftaran paket ini telah berakhir.',
@@ -984,14 +1016,14 @@ class Package extends Model
             return false;
         }
 
-        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $nowWib = self::normalizeWibMinute($now);
 
-        return $nowWib->lessThan($start);
+        return $nowWib->lessThan(self::normalizeWibMinute($start));
     }
 
     public function isAdminStageActive(?Carbon $now = null): bool
     {
-        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $nowWib = self::normalizeWibMinute($now);
 
         if ($this->is_selesai) {
             return false;
@@ -999,7 +1031,10 @@ class Package extends Model
 
         $row = $this->findAdminUploadStageRow();
         if ($row !== null && $row['mulai'] !== null && $row['selesai'] !== null) {
-            return $nowWib->betweenIncluded($row['mulai'], $row['selesai']);
+            return $nowWib->betweenIncluded(
+                self::normalizeWibMinute($row['mulai']),
+                self::normalizeWibMinute($row['selesai'])
+            );
         }
 
         return $this->tahap === self::TAHAP_ADMINISTRASI;
@@ -1037,9 +1072,9 @@ class Package extends Model
             return false;
         }
 
-        $nowWib = ($now ?? now('Asia/Jakarta'))->copy()->timezone('Asia/Jakarta');
+        $nowWib = self::normalizeWibMinute($now);
 
-        return $nowWib->lessThan($start);
+        return $nowWib->lessThan(self::normalizeWibMinute($start));
     }
 
     /**
@@ -1050,17 +1085,7 @@ class Package extends Model
     public function getResolvedDocumentRequirementsAttribute(): array
     {
         $rawRequirements = is_array($this->persyaratan) ? $this->persyaratan : [];
-        $coreItems = [];
         $seen = [];
-
-        foreach (self::CORE_REQUIRED_DOCUMENTS as $coreName) {
-            $coreItems[] = [
-                'name' => $coreName,
-                'is_required' => true,
-            ];
-            $seen[mb_strtolower(trim($coreName))] = true;
-        }
-
         $structured = [];
 
         foreach ($rawRequirements as $entry) {
@@ -1083,8 +1108,8 @@ class Package extends Model
             }
         }
 
-        if (! empty($structured) || ! empty($rawRequirements)) {
-            return array_merge($coreItems, $structured);
+        if (! empty($structured)) {
+            return $structured;
         }
 
         $masterDocs = RequirementDocumentType::query()
@@ -1093,10 +1118,10 @@ class Package extends Model
             ->orderBy('nama')
             ->get();
 
-        $items = $coreItems;
+        $items = [];
         foreach ($masterDocs as $doc) {
             $key = mb_strtolower(trim($doc->nama));
-            if (isset($seen[$key]) || in_array($key, self::EXCLUDED_MASTER_REQUIREMENTS, true)) {
+            if (isset($seen[$key])) {
                 continue;
             }
             $seen[$key] = true;
@@ -1244,6 +1269,18 @@ class Package extends Model
         return null;
     }
 
+    /**
+     * Normalisasi waktu server WIB ke presisi menit (detik 00) agar seluruh menit
+     * batas waktu selesai (mis. 10:10:00–10:10:59) bersifat inklusif dan baru berakhir pada 10:11:00.
+     */
+    public static function normalizeWibMinute(?Carbon $time = null): Carbon
+    {
+        return ($time ?? now('Asia/Jakarta'))
+            ->copy()
+            ->timezone('Asia/Jakarta')
+            ->startOfMinute();
+    }
+
     public static function parseWibDateTime(mixed $value): ?Carbon
     {
         $text = trim((string) $value);
@@ -1257,7 +1294,7 @@ class Package extends Model
         }
 
         try {
-            return Carbon::parse($text, 'Asia/Jakarta')->timezone('Asia/Jakarta');
+            return Carbon::parse($text, 'Asia/Jakarta')->timezone('Asia/Jakarta')->startOfMinute();
         } catch (\Throwable) {
             return null;
         }

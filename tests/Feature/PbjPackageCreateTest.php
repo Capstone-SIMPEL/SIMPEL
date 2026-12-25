@@ -48,7 +48,7 @@ class PbjPackageCreateTest extends TestCase
         ];
     }
 
-    public function test_pbj_index_links_to_create_form_with_expected_ui_and_no_pengalaman_sejenis(): void
+    public function test_pbj_index_links_to_create_form_with_expected_ui_and_unchecked_master_requirements(): void
     {
         $this->seed(DatabaseSeeder::class);
         $admin = $this->createAdminPbj();
@@ -76,12 +76,22 @@ class PbjPackageCreateTest extends TestCase
         $createResponse->assertSee('Pratinjau berkas');
         $createResponse->assertSee('Edit berkas');
         $createResponse->assertSee('Lainnya');
+        $createResponse->assertSee('id="doc-empty-row"', false);
+        $createResponse->assertDontSee('data-doc-uploaded="0"', false);
+
+        // Seluruh dokumen perusahaan aktif dari Master Data (Wajib & Opsional) tampil dan tidak tercentang / tidak disabled default
+        $createResponse->assertSee('NPWP perusahaan · Wajib');
+        $createResponse->assertSee('NIB perusahaan · Wajib');
+        $createResponse->assertSee('Surat pernyataan · Wajib');
+        $createResponse->assertSee('Pengalaman sejenis · Opsional');
+        $createResponse->assertDontSee('data-req-core="1"', false);
+        $this->assertDoesNotMatchRegularExpression('/class="pbj-req-checkbox"[^>]*checked/s', $createResponse->getContent());
+        $this->assertDoesNotMatchRegularExpression('/class="pbj-req-checkbox"[^>]*disabled/s', $createResponse->getContent());
 
         $createResponse->assertDontSee('RAB acuan internal');
         $createResponse->assertDontSee('Pilih akses');
         $createResponse->assertDontSee('Edit paket pengadaan');
         $createResponse->assertDontSee('Tahun pengadaan');
-        $createResponse->assertDontSee('Pengalaman sejenis');
         $createResponse->assertDontSee('Ganti / edit');
     }
 

@@ -8,7 +8,6 @@ use App\Models\Package;
 use App\Models\Participation;
 use App\Models\ParticipationDocument;
 use App\Models\ParticipationOffer;
-use App\Models\SystemSetting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,9 +44,8 @@ class PriceEvaluationController extends Controller
                 : $packages->first();
         }
 
-        $settings = SystemSetting::allAsMap();
-        $ppnRate = max(0, min(30, (int) ($settings['tarif_ppn'] ?? Package::PPN_RATE)));
-        $lowPriceThreshold = max(1, min(90, (int) ($settings['peringatan_bawah_hps'] ?? 20)));
+        $ppnRate = Package::PPN_RATE;
+        $lowPriceThreshold = 20;
 
         $hpsSebelumPpn = null;
         $hpsSetelahPpn = null;
@@ -261,17 +259,6 @@ class PriceEvaluationController extends Controller
                 'low_price_reviewed_by' => $user->id,
                 'low_price_reviewed_at' => $now,
             ]);
-        } else {
-            SystemSetting::updateOrCreate(
-                ['key' => "price_eval_note_{$package->id}"],
-                [
-                    'value' => json_encode([
-                        'note' => $note,
-                        'author_name' => $user->name,
-                        'saved_at' => $now->toIso8601String(),
-                    ], JSON_UNESCAPED_UNICODE),
-                ]
-            );
         }
 
         AuditLog::create([
@@ -401,7 +388,7 @@ class PriceEvaluationController extends Controller
     }
 
     /**
-     * Ambil catatan tinjauan harga rendah dari kolom packages atau fallback system_settings.
+     * Ambil catatan tinjauan harga rendah dari kolom packages.
      *
      * @return array{0: string, 1: ?string, 2: ?Carbon}
      */
@@ -417,32 +404,6 @@ class PriceEvaluationController extends Controller
             ];
         }
 
-        $raw = SystemSetting::query()
-            ->where('key', "price_eval_note_{$package->id}")
-            ->value('value');
-
-        if (! is_string($raw) || $raw === '') {
-            return ['', null, null];
-        }
-
-        $decoded = json_decode($raw, true);
-        if (! is_array($decoded)) {
-            return ['', null, null];
-        }
-
-        $savedAt = null;
-        if (! empty($decoded['saved_at'])) {
-            try {
-                $savedAt = Carbon::parse($decoded['saved_at'], 'Asia/Jakarta');
-            } catch (\Throwable) {
-                $savedAt = null;
-            }
-        }
-
-        return [
-            (string) ($decoded['note'] ?? ''),
-            isset($decoded['author_name']) ? (string) $decoded['author_name'] : null,
-            $savedAt,
-        ];
+        return ['', null, null];
     }
 }

@@ -13,7 +13,7 @@ class AnnouncementFactory extends Factory
     protected $model = Announcement::class;
 
     /**
-     * Define the model's default state.
+     * Definisi atribut bawaan model Announcement.
      *
      * @return array<string, mixed>
      */
@@ -26,9 +26,12 @@ class AnnouncementFactory extends Factory
         ];
     }
 
+    /**
+     * Tandai pengumuman sebagai draf (belum dipublikasikan).
+     */
     public function draft(): static
     {
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'published_at' => null,
         ]);
     }

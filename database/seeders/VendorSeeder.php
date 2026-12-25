@@ -10,11 +10,63 @@ use Illuminate\Database\Seeder;
 class VendorSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Isi data awal akun vendor, profil perusahaan, dan riwayat keikutsertaan.
      */
     public function run(): void
     {
-        $vendors = [
+        foreach ($this->vendorDataset() as $item) {
+            $user = User::updateOrCreate(
+                ['email' => $item['email']],
+                [
+                    'name' => $item['name'],
+                    'role' => User::ROLE_VENDOR,
+                    'status' => $item['status'],
+                    'password' => 'password123',
+                    'email_verified_at' => now(),
+                ]
+            );
+
+            $vendor = Vendor::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'nama_perusahaan' => $item['company'],
+                    'bentuk_badan_usaha' => $item['type'],
+                    'tahun_berdiri' => $item['tahun_berdiri'],
+                    'kategori_usaha' => $item['category'],
+                    'kategori_usaha_tags' => $item['category_tags'],
+                    'nib' => $item['nib'],
+                    'npwp' => $item['npwp'],
+                    'alamat' => $item['alamat'],
+                    'kota_kabupaten' => $item['kota_kabupaten'],
+                    'provinsi' => $item['provinsi'],
+                    'kode_pos' => $item['kode_pos'],
+                    'nama_penanggung_jawab' => $item['name'],
+                    'nomor_telepon' => $item['phone'],
+                    'email_perusahaan' => $item['email'],
+                    'legalitas' => $item['legalitas'],
+                    'status_verifikasi' => $item['verifikasi'],
+                    'persetujuan_privasi_at' => now(),
+                ]
+            );
+
+            foreach ($item['histories'] as $history) {
+                VendorHistory::updateOrCreate(
+                    [
+                        'vendor_id' => $vendor->id,
+                        'nama_paket' => $history['nama_paket'],
+                    ],
+                    $history
+                );
+            }
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function vendorDataset(): array
+    {
+        return [
             [
                 'email' => 'vendor@gmail.com',
                 'name' => 'Dimas Pratama',
@@ -31,7 +83,6 @@ class VendorSeeder extends Seeder
                 'provinsi' => 'Jawa Barat',
                 'kode_pos' => '16415',
                 'phone' => '02100000140',
-                'company_email' => 'pengadaan@cakranusantara.example',
                 'verifikasi' => Vendor::STATUS_TERVERIFIKASI,
                 'legalitas' => [
                     [
@@ -96,7 +147,6 @@ class VendorSeeder extends Seeder
                 'provinsi' => 'Jawa Barat',
                 'kode_pos' => '16424',
                 'phone' => '02100000251',
-                'company_email' => 'pengadaan@arunasistem.example',
                 'verifikasi' => Vendor::STATUS_TERVERIFIKASI,
                 'legalitas' => [
                     [
@@ -140,7 +190,6 @@ class VendorSeeder extends Seeder
                 'provinsi' => 'DKI Jakarta',
                 'kode_pos' => '12560',
                 'phone' => '02100000319',
-                'company_email' => 'kontak@lenteradata.example',
                 'verifikasi' => Vendor::STATUS_TERVERIFIKASI,
                 'legalitas' => [
                     [
@@ -184,7 +233,6 @@ class VendorSeeder extends Seeder
                 'provinsi' => null,
                 'kode_pos' => null,
                 'phone' => '081300000488',
-                'company_email' => 'nadia.binasolusi@gmail.com',
                 'verifikasi' => Vendor::STATUS_BELUM_LENGKAP,
                 'legalitas' => [],
                 'histories' => [],
@@ -205,7 +253,6 @@ class VendorSeeder extends Seeder
                 'provinsi' => 'Jawa Barat',
                 'kode_pos' => '16431',
                 'phone' => '081500000362',
-                'company_email' => 'rizal.pilarkomputasi@gmail.com',
                 'verifikasi' => Vendor::STATUS_TERVERIFIKASI,
                 'legalitas' => [
                     [
@@ -242,7 +289,6 @@ class VendorSeeder extends Seeder
                 'provinsi' => 'Jawa Barat',
                 'kode_pos' => '16451',
                 'phone' => '02100000504',
-                'company_email' => 'sales@karyaperabot.example',
                 'verifikasi' => Vendor::STATUS_TERVERIFIKASI,
                 'legalitas' => [
                     [
@@ -278,51 +324,5 @@ class VendorSeeder extends Seeder
                 ],
             ],
         ];
-
-        foreach ($vendors as $item) {
-            $user = User::updateOrCreate(
-                ['email' => $item['email']],
-                [
-                    'name' => $item['name'],
-                    'role' => User::ROLE_VENDOR,
-                    'status' => $item['status'],
-                    'password' => 'password123',
-                    'email_verified_at' => now(),
-                ]
-            );
-
-            $vendor = Vendor::updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'nama_perusahaan' => $item['company'],
-                    'bentuk_badan_usaha' => $item['type'],
-                    'tahun_berdiri' => $item['tahun_berdiri'],
-                    'kategori_usaha' => $item['category'],
-                    'kategori_usaha_tags' => $item['category_tags'],
-                    'nib' => $item['nib'],
-                    'npwp' => $item['npwp'],
-                    'alamat' => $item['alamat'],
-                    'kota_kabupaten' => $item['kota_kabupaten'],
-                    'provinsi' => $item['provinsi'],
-                    'kode_pos' => $item['kode_pos'],
-                    'nama_penanggung_jawab' => $item['name'],
-                    'nomor_telepon' => $item['phone'],
-                    'email_perusahaan' => $item['email'],
-                    'legalitas' => $item['legalitas'],
-                    'status_verifikasi' => $item['verifikasi'],
-                    'persetujuan_privasi_at' => now(),
-                ]
-            );
-
-            foreach ($item['histories'] as $history) {
-                VendorHistory::updateOrCreate(
-                    [
-                        'vendor_id' => $vendor->id,
-                        'nama_paket' => $history['nama_paket'],
-                    ],
-                    $history
-                );
-            }
-        }
     }
 }

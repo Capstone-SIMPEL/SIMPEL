@@ -919,3 +919,14 @@
         font-size: 12px;
         color: var(--ink-soft);
     }
+
+    .pbj-doc-empty-cell {
+        text-align: center;
+        color: var(--muted);
+        padding: 20px 12px;
+        font-size: 13px;
+    }
+
+    .pbj-doc-link.is-danger {
+        color: var(--danger);
+    }

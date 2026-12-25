@@ -493,4 +493,57 @@ class PackageScheduleStageSyncTest extends TestCase
         $this->assertSame(0, $offer->ppn_nominal);
         $this->assertSame(30000000, $offer->total_penawaran);
     }
+
+    public function test_create_form_has_empty_default_schedule_times_and_minute_inclusive_stage_boundaries(): void
+    {
+        $admin = $this->createAdminPbj();
+        $createRes = $this->actingAs($admin)->get(route('pbj.packages.create'));
+        $createRes->assertOk();
+        $createRes->assertSee('name="jadwal[0][mulai]"', false);
+        $this->assertDoesNotMatchRegularExpression('/name="jadwal\[\d+\]\[(mulai|selesai)\]"[^>]*value="\d{4}-\d{2}-\d{2}T/s', $createRes->getContent());
+
+        $package = Package::factory()->make([
+            'tahap' => Package::TAHAP_PENDAFTARAN,
+            'batas_administrasi' => Carbon::parse('2026-12-25 10:20:00', 'Asia/Jakarta'),
+            'jadwal' => [
+                ['tahap' => 'Publikasi & pendaftaran', 'mulai' => '2026-12-25T10:00', 'selesai' => '2026-12-25T10:10'],
+                ['tahap' => 'Administrasi & batas unggah', 'mulai' => '2026-12-25T10:11', 'selesai' => '2026-12-25T10:20'],
+                ['tahap' => 'Penawaran harga', 'mulai' => '2026-12-25T10:21', 'selesai' => '2026-12-25T10:30'],
+            ],
+        ]);
+
+        // 09:59:59 -> belum masuk tahap pendaftaran
+        $before = Carbon::parse('2026-12-25 09:59:59', 'Asia/Jakarta');
+        $this->assertSame('belum_mulai', $package->resolveScheduleState($before)['phase']);
+        $this->assertFalse($package->canAcceptRegistration($before)['allowed']);
+
+        // 10:00:00 dan 10:10:59 -> masih masuk tahap pendaftaran (inklusif seluruh menit selesai)
+        foreach (['10:00:00', '10:10:00', '10:10:59'] as $timeStr) {
+            $t = Carbon::parse("2026-12-25 {$timeStr}", 'Asia/Jakarta');
+            $this->assertSame('Pendaftaran', $package->resolveScheduleState($t)['badge_label']);
+            $this->assertTrue($package->canAcceptRegistration($t)['allowed']);
+            $this->assertTrue($package->isAdminUploadNotStarted($t));
+        }
+
+        // 10:11:00 -> pendaftaran ditutup, masuk tahap Administrasi (inklusif sampai 10:20:59)
+        $at1011 = Carbon::parse('2026-12-25 10:11:00', 'Asia/Jakarta');
+        $this->assertFalse($package->canAcceptRegistration($at1011)['allowed']);
+        $this->assertSame('Administrasi', $package->resolveScheduleState($at1011)['badge_label']);
+        $this->assertFalse($package->isAdminUploadNotStarted($at1011));
+        $this->assertTrue($package->isAdminStageActive($at1011));
+
+        $at102059 = Carbon::parse('2026-12-25 10:20:59', 'Asia/Jakarta');
+        $this->assertSame('Administrasi', $package->resolveScheduleState($at102059)['badge_label']);
+        $this->assertTrue($package->isAdminStageActive($at102059));
+
+        // 10:21:00 -> Administrasi ditutup, masuk Penawaran harga (inklusif sampai 10:30:59)
+        $at1021 = Carbon::parse('2026-12-25 10:21:00', 'Asia/Jakarta');
+        $this->assertSame('Penawaran harga', $package->resolveScheduleState($at1021)['badge_label']);
+        $this->assertFalse($package->isAdminStageActive($at1021));
+        $this->assertFalse($package->isOfferNotStarted($at1021));
+
+        // 10:31:00 -> selesai
+        $at1031 = Carbon::parse('2026-12-25 10:31:00', 'Asia/Jakarta');
+        $this->assertSame('Selesai', $package->resolveScheduleState($at1031)['badge_label']);
+    }
 }
