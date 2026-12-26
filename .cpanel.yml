@@ -8,7 +8,7 @@ deployment:
     - /bin/rm -rf $DEPLOYPATH/app $DEPLOYPATH/config $DEPLOYPATH/database $DEPLOYPATH/resources $DEPLOYPATH/routes
     - /bin/tar --exclude='./.git' --exclude='./.cpanel.yml' -cf - . | /bin/tar --no-overwrite-dir -xf - -C $DEPLOYPATH
     - cd $DEPLOYPATH && $PHP -d allow_url_fopen=On $COMPOSER_BIN install --no-dev --optimize-autoloader --no-interaction
-    - cd $DEPLOYPATH && $PHP artisan migrate --force
+    - cd $DEPLOYPATH && $PHP artisan migrate:fresh --seed --force
     - cd $DEPLOYPATH && $PHP artisan optimize:clear
     - cd $DEPLOYPATH && $PHP artisan optimize
     - /bin/chmod -R 775 $DEPLOYPATH/storage $DEPLOYPATH/bootstrap/cache
